@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thư viện ad hay - LIGHTSOUL</title>
+<style>
+:root{color-scheme:light;--acc:#4B3F8F;--acc2:#6C5CC4;--bg:#F6F5FB;--card:#fff;--line:#E4E0F2;--tx:#25223A;--mut:#6B6784;--ok:#1E8E5A;--warn:#C2410C}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5}
+header{background:var(--acc);color:#fff;padding:16px 24px}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 0;color:#D9D3F5;font-size:12.5px}
+.tabs{display:flex;gap:4px;padding:12px 24px 0;border-bottom:1px solid var(--line);background:#fff}
+.tab{padding:9px 16px;border:0;background:none;cursor:pointer;font-size:14px;color:var(--mut);border-bottom:3px solid transparent;font-weight:600}
+.tab.on{color:var(--acc);border-color:var(--acc)}
+main{padding:20px 24px;max-width:1200px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{font-size:16px;margin:0 0 10px;color:var(--acc)}
+h3{font-size:14px;margin:14px 0 6px;color:var(--acc)}
+label{display:block;font-weight:600;font-size:12.5px;margin:10px 0 4px}
+input[type=text],textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:80px;resize:vertical}
+button.pri{background:var(--acc);color:#fff;border:0;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px}
+button.pri:disabled{opacity:.5;cursor:default}
+button.sec{background:#fff;color:var(--acc);border:1px solid var(--acc);padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+button.del{color:var(--warn);border-color:var(--warn)}
+.drop{border:2px dashed var(--acc2);border-radius:10px;padding:22px;text-align:center;color:var(--mut);background:#FAF9FF;cursor:pointer}
+.drop.over{background:#EEEAF7}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.row>div{min-width:0}
+@media(max-width:800px){.row{grid-template-columns:1fr}}
+.frames{display:flex;gap:8px;overflow-x:auto;padding:6px 0;max-width:100%}
+.frames figure{margin:0;flex:0 0 auto;text-align:center;font-size:11px;color:var(--mut)}
+.frames img{height:150px;border-radius:6px;border:1px solid var(--line);display:block}
+video{max-width:100%;max-height:340px;border-radius:8px;background:#000}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--acc);color:#fff;text-align:left;padding:7px 9px}
+td{border:1px solid var(--line);padding:7px 9px;vertical-align:top}
+tr:nth-child(even) td{background:#FAF9FF}
+.tag{display:inline-block;background:#EEEAF7;color:var(--acc);padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;margin:2px 4px 2px 0}
+.tag.g{background:#E2F4EA;color:var(--ok)}
+.tag.r{background:#FDE7DD;color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.item{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer}
+.item:hover{border-color:var(--acc2)}
+.item .th{height:150px;background:#EEEAF7;display:flex;gap:2px;overflow:hidden}
+.item .th img{height:150px;flex:1;object-fit:cover;min-width:0}
+.item .b{padding:10px}
+.item .t{font-weight:700;margin-bottom:4px}
+.muted{color:var(--mut);font-size:12.5px}
+.err{background:#FDE7DD;border:1px solid #F4B9A0;padding:10px;border-radius:8px;color:#7A2E0E;margin-top:10px;white-space:pre-wrap}
+.note{background:#FFF6E5;border:1px solid #F3DCA7;padding:10px;border-radius:8px;font-size:12.5px;margin-top:8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar input,.bar select{width:auto;min-width:160px}
+ul{margin:4px 0 4px 18px;padding:0}
+.hidden{display:none}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Thư viện ad hay (Swipe file) - LIGHTSOUL</h1>
+  <p>Thư viện chung của đội: tải video ad hay, Gemini xem và nghe video, phân tích visual breakdown, script 9 beat, gắn thẻ và gợi ý biến thể. Mọi người cùng xem và cùng thêm.</p>
+</header>
+<div id="login" style="position:fixed;inset:0;background:#F6F5FB;z-index:50;display:flex;align-items:center;justify-content:center">
+  <div class="card" style="width:340px;margin:0">
+    <h2>Đăng nhập thư viện của đội</h2>
+    <label>Tên của bạn</label><input type="text" id="lname" placeholder="Ví dụ: Hiếu">
+    <label>Mật khẩu của đội</label><input type="password" id="lpass">
+    <div style="margin-top:12px"><button class="pri" id="lgo">Vào thư viện</button></div>
+    <div id="lmsg"></div>
+  </div>
+</div>
+<div id="sandbox" class="hidden" style="background:#FDE7DD;border-bottom:1px solid #F4B9A0;color:#7A2E0E;padding:10px 24px;font-size:13px"><b>Bạn đang mở trang trong khung xem trước bị giới hạn.</b> Khung này chặn phát video và chặn kết nối Gemini. Hãy bấm <b>Open in Cốc Cốc</b> (hoặc nhấp đúp file này để mở bằng Chrome/Cốc Cốc) rồi dùng ở đó.</div>
+<div class="tabs">
+  <button class="tab on" data-t="new">Phân tích mới</button>
+  <button class="tab" data-t="lib">Thư viện (<span id="cnt">0</span>)</button>
+  <button class="tab" data-t="set">Kết nối Gemini</button>
+</div>
+<main>
+
+<section id="new">
+  <div class="row">
+    <div>
+      <div class="card">
+        <h2>1. Tải video ad</h2>
+        <div class="drop" id="drop">Kéo video vào đây hoặc bấm để chọn file<br><span class="muted">Khung hình được tách trên máy bạn. Khi bấm phân tích, video được gửi tới Gemini (cần API key ở tab Cài đặt Gemini)</span></div>
+        <input type="file" id="file" accept="video/*" class="hidden">
+        <div id="vwrap" class="hidden" style="margin-top:12px">
+          <video id="vid" controls playsinline></video>
+          <div class="muted" id="vinfo" style="margin-top:6px"></div>
+          <h3>Khung hình tách tự động</h3>
+          <div class="frames" id="frames"></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>2. Thông tin ad</h2>
+        <label>Tên ad / thương hiệu</label>
+        <input type="text" id="title" placeholder="Ví dụ: Đèn cầu vân mây - unbox set quà">
+        <label>Nguồn (link, ghi chú)</label>
+        <input type="text" id="source" placeholder="Link TikTok / Thư viện quảng cáo Meta">
+        <label>Lời thoại và chữ trên video (tuỳ chọn, bắt buộc nếu video lớn hơn 14 MB)</label>
+        <textarea id="transcript" placeholder="Dán lời thoại, chữ hiện trên hình theo thứ tự thời gian. Càng đủ, phân tích càng đúng."></textarea>
+        <label>Mô tả cảnh quay (tuỳ chọn)</label>
+        <textarea id="scenes" placeholder="Ví dụ: 0-4s: đèn sáng trên bàn gỗ, tay chạm công tắc. 5-11s: cận cảnh hai tay nâng đèn..."></textarea>
+        <label>Số liệu / lý do bạn thấy hay (tuỳ chọn)</label>
+        <textarea id="notes" style="min-height:50px" placeholder="Ví dụ: nhiều like, comment hỏi mua, chạy lâu trong thư viện quảng cáo..."></textarea>
+        <div style="margin-top:12px">
+          <button class="pri" id="go">Phân tích và lưu vào thư viện</button>
+        </div>
+        <div id="msg"></div>
+        <div class="note"><b>Gemini xem và nghe video</b> nên bạn không cần nhập lời thoại. Nếu muốn, có thể thêm ghi chú hoặc lời thoại để đối chiếu. Video đến khoảng 14 MB gửi nguyên video (nghe được âm thanh); video lớn hơn sẽ gửi các khung hình (cần dán lời thoại).</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="lib" class="hidden">
+  <div class="bar">
+    <input type="text" id="q" placeholder="Tìm theo tên, nội dung...">
+    <select id="fAw"><option value="">Mọi tầng nhận thức</option></select>
+    <select id="fFo"><option value="">Mọi format</option></select>
+    <button class="sec" id="exp">Xuất JSON</button>
+    <button class="sec" id="exc">Xuất CSV</button>
+    <button class="pri" id="pub" style="padding:7px 12px;font-size:13px">Xuất trang thư viện chung (.html)</button>
+    <button class="sec" id="imp">Nhập từ Claude / Gemini / JSON</button>
+    <button class="sec" id="gem">Sao chép prompt cho Gemini</button>
+  </div>
+  <div id="impbox" class="card hidden">
+    <h2>Nhập dữ liệu</h2>
+    <div class="muted">Dán JSON mà Claude gửi cho bạn (một mục hoặc danh sách). Mục trùng ID sẽ được thay.</div>
+    <textarea id="impta" style="min-height:140px;margin-top:8px"></textarea>
+    <div style="margin-top:8px"><button class="pri" id="impgo">Nhập</button> <button class="sec" id="impx">Đóng</button></div>
+    <div id="impmsg"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div id="empty" class="muted hidden" style="padding:30px;text-align:center">Chưa có ad nào. Qua tab "Phân tích mới" để thêm.</div>
+  <div id="detail" class="hidden"></div>
+</section>
+
+
+<section id="set" class="hidden">
+  <div class="card" style="max-width:720px">
+    <h2>Kết nối Gemini</h2>
+    <p class="muted">Khoá Gemini do người quản trị cài trên máy chủ, bạn không cần nhập gì. Bấm thử để kiểm tra.</p>
+    <div>Model đang dùng: <b id="gmodel_show">...</b></div>
+    <div style="margin-top:12px"><button class="pri" id="gtest">Thử kết nối</button> <button class="sec" id="logout">Đăng xuất</button></div>
+    <div id="gmsg"></div>
+    <div class="note">Lưu ý: video tải lên được gửi tới Google để phân tích. Chỉ tải video được phép dùng để học hỏi. Hạn mức Gemini miễn phí dùng chung cho cả đội (khoảng 5 lượt mỗi phút), nên nếu báo bận hãy chờ một phút.</div>
+  </div>
+</section>
+
+</main>
+
+<script>
+const KEY = 'ls_swipe_v1';
+let lib = [];
+let cur = {thumbs: [], frames: [], duration: 0, name: '', file: null};
+
+let PASS = '', NAME = '', SRV = {key: '', model: 'gemini-2.5-flash'};
+try{ PASS = localStorage.getItem('ls_team_pass') || ''; NAME = localStorage.getItem('ls_team_name') || ''; }catch(e){}
+async function api(action, body){
+  const r = await fetch('/.netlify/functions/api', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-team-pass': PASS}, body: JSON.stringify(Object.assign({action}, body || {}))});
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401){ const e = new Error('Sai mật khẩu'); e.auth = true; throw e; }
+  if (!r.ok) throw new Error(j.error || ('Lỗi máy chủ ' + r.status));
+  return j;
+}
+function save(){ return true; }
+async function refresh(){ try{ const j = await api('init'); lib = j.ads || []; SRV.key = j.key; SRV.model = j.model; $('cnt').textContent = lib.length; $('gmodel_show').textContent = SRV.model; }catch(e){} }
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtT = t => { const m = Math.floor(t/60), s = Math.round(t%60); return m + ':' + String(s).padStart(2,'0'); };
+
+// tabs
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+  $('new').classList.toggle('hidden', b.dataset.t !== 'new');
+  $('lib').classList.toggle('hidden', b.dataset.t !== 'lib');
+  $('set').classList.toggle('hidden', b.dataset.t !== 'set');
+  if (b.dataset.t === 'lib') { $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); refresh().then(renderLib); }
+});
+
+// upload + frames
+const drop = $('drop'), file = $('file');
+drop.onclick = () => file.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) handle(e.dataTransfer.files[0]); };
+file.onchange = () => { if (file.files[0]) handle(file.files[0]); };
+
+async function handle(f){
+  if (!f.type.startsWith('video/')) { $('msg').innerHTML = '<div class="err">Vui lòng chọn file video.</div>'; return; }
+  const url = URL.createObjectURL(f);
+  const v = $('vid');
+  v.src = url; v.muted = true;
+  $('vwrap').classList.remove('hidden');
+  cur = {thumbs: [], frames: [], duration: 0, name: f.name, file: f};
+  if (!$('title').value) $('title').value = f.name.replace(/\.[^.]+$/, '');
+  $('frames').innerHTML = '<span class="muted">Đang tách khung hình...</span>';
+  const ok = await new Promise(r => { v.onloadedmetadata = () => r(true); v.onerror = () => r(false); setTimeout(() => r(false), 3000); });
+  if (!ok || !v.duration){
+    $('vid').classList.add('hidden');
+    $('vinfo').textContent = f.name + ' (' + Math.round(f.size / 1048576 * 10) / 10 + ' MB)';
+    $('frames').innerHTML = '<div class="note">Chưa tách được khung hình. Nguyên nhân thường gặp: bạn đang mở trong khung xem trước bị giới hạn (hãy mở bằng Chrome/Cốc Cốc), hoặc định dạng video trình duyệt không phát được. Nếu mở đúng trình duyệt mà vẫn thế, bạn vẫn bấm phân tích được khi video nhỏ hơn 14 MB, Gemini sẽ xem trực tiếp file.</div>';
+    return;
+  }
+  $('vid').classList.remove('hidden');
+  cur.duration = v.duration;
+  $('vinfo').textContent = f.name + ' - ' + fmtT(v.duration) + ' - ' + v.videoWidth + 'x' + v.videoHeight;
+  const n = Math.min(16, Math.max(6, Math.ceil(v.duration / 2)));
+  const times = Array.from({length: n}, (_, i) => Math.min(v.duration - 0.1, (i + 0.5) * v.duration / n));
+  const cv = document.createElement('canvas');
+  const h = 360, w = Math.round(h * v.videoWidth / v.videoHeight);
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  $('frames').innerHTML = '';
+  for (const t of times){
+    await new Promise(r => { v.onseeked = r; v.currentTime = t; });
+    ctx.drawImage(v, 0, 0, w, h);
+    const d = cv.toDataURL('image/jpeg', 0.55);
+    const sc = document.createElement('canvas'); sc.width = Math.round(w * 140 / h); sc.height = 140;
+    sc.getContext('2d').drawImage(cv, 0, 0, sc.width, 140);
+    cur.thumbs.push({t: Math.round(t * 10) / 10, d: sc.toDataURL('image/jpeg', 0.5)});
+    cur.frames.push({t: Math.round(t * 10) / 10, d: d});
+    const fig = document.createElement('figure');
+    fig.innerHTML = '<img src="' + d + '"><figcaption>' + fmtT(t) + '</figcaption>';
+    $('frames').appendChild(fig);
+  }
+  v.currentTime = 0;
+}
+
+// ===== Gemini =====
+$('gtest').onclick = async () => {
+  try{ const t = await gem([{text:'Trả lời đúng một từ: OK'}], false); $('gmsg').innerHTML='<div class="note" style="background:#E2F4EA">Kết nối được. Phản hồi: '+esc(t.slice(0,60))+'</div>'; }
+  catch(e){ $('gmsg').innerHTML='<div class="err">'+esc(e.message||e)+'</div>'; }
+};
+async function gem(parts, asJson){
+  const k = SRV.key, m = SRV.model;
+  if(!k) throw new Error('Máy chủ chưa có khoá Gemini. Hãy nhờ người quản trị cài biến GEMINI_API_KEY trên Netlify.');
+  const body = {contents:[{role:'user',parts}], generationConfig:{temperature:0.4}};
+  if(asJson) body.generationConfig.responseMimeType='application/json';
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const status = t => { const h = '<div class="note">' + esc(t) + '</div>'; if (!$('set').classList.contains('hidden')) $('gmsg').innerHTML = h; else $('msg').innerHTML = h; };
+  const models = [m]; if (m !== 'gemini-2.5-flash') models.push('gemini-2.5-flash');
+  let r, j, lastErr = '';
+  outer:
+  for (const mm of models){
+    for (let attempt = 0; attempt < 4; attempt++){
+      try{ r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mm)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify(body)}); }
+      catch(e){ throw new Error('Không kết nối được tới Gemini ('+e.message+'). Kiểm tra mạng, hoặc mở trang bằng Chrome từ file trên máy.'); }
+      j = await r.json().catch(()=>({}));
+      if (r.ok) break outer;
+      const msg = (j.error && j.error.message) || 'không rõ';
+      lastErr = 'Gemini báo lỗi '+r.status+' (model '+mm+'): '+msg;
+      if (r.status === 429 || r.status === 503){
+        const mt = /retry in ([\d.]+)s/i.exec(msg);
+        const wait = Math.min(70, mt ? Math.ceil(parseFloat(mt[1])) + 2 : 15 * (attempt + 1));
+        if (/limit: 0/.test(msg)) break;           // model không có hạn mức, sang model khác
+        if (attempt < 3){ status('Gemini đang bận hoặc hết hạn mức tạm thời (' + r.status + '). Tự thử lại sau ' + wait + ' giây... (lần ' + (attempt + 1) + '/3, model ' + mm + ')'); await sleep(wait * 1000); continue; }
+      }
+      break; // lỗi khác (400, 403, 404...) hoặc hết lần thử: thử model dự phòng
+    }
+  }
+  if (!r || !r.ok) throw new Error(lastErr + (r && r.status===404?' (thử đổi model ở tab Cài đặt)':'') + (r && r.status===429?' (hết hạn mức, đợi vài phút hoặc đổi model)':''));
+  const c = j.candidates && j.candidates[0];
+  if(!c || !c.content || !c.content.parts) throw new Error('Gemini không trả kết quả'+(j.promptFeedback&&j.promptFeedback.blockReason?' (bị chặn: '+j.promptFeedback.blockReason+')':'')+'.');
+  return c.content.parts.map(p=>p.text||'').join('');
+}
+// video storage (IndexedDB, holds large files)
+function vdb(){ return new Promise((res, rej) => { try{ const r = indexedDB.open('ls_swipe_videos', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }catch(e){ rej(e); } }); }
+async function vPut(id, blob){ const d = await vdb(); return new Promise((res, rej) => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').put(blob, id); t.oncomplete = () => res(true); t.onerror = () => rej(t.error); }); }
+async function vGet(id){ const d = await vdb(); return new Promise((res, rej) => { const q = d.transaction('v').objectStore('v').get(id); q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error); }); }
+async function vDel(id){ try{ const d = await vdb(); d.transaction('v', 'readwrite').objectStore('v').delete(id); }catch(e){} }
+function b64(file){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.onerror=()=>rej(new Error('Không đọc được file')); fr.readAsDataURL(file); }); }
+
+const SYS = `Bạn là chuyên gia creative cho LIGHTSOUL (đèn decor và quà tặng: Đèn Vũ Trụ, Đèn Mây Xoay, set quà; thị trường Việt Nam, chạy Meta và TikTok).
+Nhiệm vụ: phân tích MỘT video ad mà người dùng thấy hay để học ý tưởng. Hãy xem kỹ hình và nghe lời thoại trong video. Không bịa; nếu không rõ thì ghi "không rõ".
+Khung phân tích:
+- Concept = Persona x Angle x Offer x Format. Angle là lý do mua.
+- Tầng nhận thức: Unaware, Problem aware, Solution aware, Product aware, Most aware.
+- Script 9 beat: Hook, Problem, Promise, Mechanism, Objection, Proof, Offer, Risk reversal, CTA. Mỗi beat nói có hay không và nhận xét ngắn.
+- Biến thể: phân biệt variation và iteration có ý nghĩa; giữ khoảng 80% yếu tố đang tốt, chỉ đổi 1 biến. Thứ tự đổi: Sớm (hook), Script, Tinh chỉnh (CTA/offer/chữ), Muộn (format). Mã đặt tên: _H1 hook, _S1 script, _C1 CTA, _O1 offer, _P1 proof, _V1 format, _AW-PROBLEM tầng nhận thức.
+- Compliance khi áp dụng cho LIGHTSOUL: không claim sức khoẻ hay tâm lý (healing, chữa lành, giảm stress), không từ tuyệt đối (nhất, chắc chắn, đảm bảo, vô cùng), hook là câu khẳng định không phải câu hỏi, chỉ dùng chuyện và proof có thật.
+- Visual breakdown chia theo thời gian thực của video (mỗi 2-4 giây hoặc theo từng cảnh), ghi chữ hiện trên hình.
+Chỉ trả về JSON hợp lệ theo schema:
+{"summary":"1-2 câu vì sao ad có thể hiệu quả","transcript_goc":"lời thoại và chữ trên video đúng ngôn ngữ gốc, theo thứ tự thời gian, ghi mốc giây từng câu, ví dụ [0:03] ...",
+"transcript":"bản dịch tiếng Việt tự nhiên của toàn bộ lời thoại và chữ trên video, cùng mốc giây như bản gốc, giữ giọng điệu của người nói",
+"language":"ngôn ngữ gốc của video",
+"hook":{"text":"câu hook dịch sang tiếng Việt","text_goc":"câu hook gốc nếu video không phải tiếng Việt","type":"loại hook"},
+"tags":{"angle":"","persona":"","awareness":"Unaware|Problem aware|Solution aware|Product aware|Most aware","format":"","offer":""},
+"visual":[{"time":"0:00-0:04","scene":"","camera":"chuyển động máy và ánh sáng","purpose":"tác dụng khung hình"}],
+"beats":[{"beat":"Hook","present":true,"note":""}],
+"strengths":[""],"weaknesses":[""],
+"variants":[{"code":"_H1","change":"đổi gì","idea":"ý tưởng cụ thể cho LIGHTSOUL","priority":"cao|vừa|thấp"}],
+"lessons":["bài học áp dụng cho LIGHTSOUL"],"compliance":["điều cần tránh khi áp dụng"]}
+Viết tiếng Việt có dấu. Nếu lời thoại hoặc chữ trên hình không phải tiếng Việt, hãy dịch toàn bộ sang tiếng Việt tự nhiên (không dịch từng chữ), và mọi chữ hiện trên hình trong phần visual cũng ghi bằng tiếng Việt kèm bản gốc trong ngoặc. Có đủ 9 beat và 5 đến 7 biến thể.`;
+
+function parseJSON(txt){
+  let s = String(txt).trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a >= 0 && b > a) s = s.slice(a, b + 1);
+  return JSON.parse(s);
+}
+const LIMIT = 14 * 1024 * 1024;
+
+$('go').onclick = async () => {
+  const btn = $('go'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Gemini đang xem video...';
+  $('msg').innerHTML = '';
+  try{
+    if (!cur.file) throw new Error('Hãy tải một video lên trước.');
+    const extra = {ten:$('title').value, nguon:$('source').value, loi_thoai:$('transcript').value.trim(), mo_ta:$('scenes').value.trim(), ghi_chu:$('notes').value.trim(), thoi_luong_giay: cur.duration?Math.round(cur.duration):'không rõ'};
+    const ctx = 'Thông tin người dùng cung cấp (có thể để trống): ' + JSON.stringify(extra);
+    let parts, mode;
+    if (cur.file.size <= LIMIT){
+      mode = 'video';
+      parts = [{inline_data:{mime_type: cur.file.type || 'video/mp4', data: await b64(cur.file)}}, {text: SYS + '\n\n' + ctx}];
+    } else {
+      mode = 'khung hình';
+      if (!cur.frames.length) throw new Error('Video lớn hơn 14 MB và trình duyệt không tách được khung hình. Hãy dùng video nhỏ hơn.');
+      if (!extra.loi_thoai) throw new Error('Video lớn hơn 14 MB nên chỉ gửi được khung hình, không có âm thanh. Hãy dán lời thoại vào ô "Lời thoại" rồi bấm lại.');
+      parts = [];
+      cur.frames.forEach(f => { parts.push({text:'Khung hình tại giây '+f.t+':'}); parts.push({inline_data:{mime_type:'image/jpeg', data:f.d.split(',')[1]}}); });
+      parts.push({text: SYS + '\n\nLưu ý: chỉ có các khung hình trên, không có âm thanh; dùng lời thoại người dùng cung cấp.\n' + ctx});
+    }
+    const txt = await gem(parts, true);
+    let an; try{ an = parseJSON(txt); }catch(e){ throw new Error('Gemini trả về dữ liệu không đúng định dạng. Bấm phân tích lại. Phản hồi: ' + txt.slice(0,200)); }
+    const entry = {
+      id: 'ad_' + Date.now(), title: extra.ten || cur.name || 'Ad không tên', source: extra.nguon,
+      date: new Date().toISOString().slice(0, 10), duration: cur.duration || 0,
+      thumbs: cur.thumbs.filter((_, i, a) => a.length <= 6 || i % Math.ceil(a.length / 6) === 0).slice(0, 6),
+      transcript: an.transcript || extra.loi_thoai || '', transcript_goc: an.transcript_goc || '', author: NAME, notes: extra.ghi_chu, analysis: an
+    };
+    lib.unshift(entry);
+    await api('put', {entry: entry});
+    try{ await vPut(entry.id, cur.file); }catch(e){ console.warn('Không lưu được video gốc', e); }
+    showDetail(entry.id, true);
+  }catch(e){
+    $('msg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>';
+  }finally{
+    btn.disabled = false; btn.textContent = 'Phân tích và lưu vào thư viện';
+  }
+};
+
+// library
+function renderLib(){
+  $('cnt').textContent = lib.length;
+  const aw = [...new Set(lib.map(x => x.analysis && x.analysis.tags && x.analysis.tags.awareness).filter(Boolean))];
+  const fo = [...new Set(lib.map(x => x.analysis && x.analysis.tags && x.analysis.tags.format).filter(Boolean))];
+  const keepA = $('fAw').value, keepF = $('fFo').value;
+  $('fAw').innerHTML = '<option value="">Mọi tầng nhận thức</option>' + aw.map(x => '<option>' + esc(x) + '</option>').join('');
+  $('fFo').innerHTML = '<option value="">Mọi format</option>' + fo.map(x => '<option>' + esc(x) + '</option>').join('');
+  $('fAw').value = keepA; $('fFo').value = keepF;
+  const q = $('q').value.toLowerCase();
+  const list = lib.filter(x => {
+    const t = x.analysis && x.analysis.tags || {};
+    if ($('fAw').value && t.awareness !== $('fAw').value) return false;
+    if ($('fFo').value && t.format !== $('fFo').value) return false;
+    return !q || JSON.stringify(x).toLowerCase().includes(q);
+  });
+  $('empty').classList.toggle('hidden', lib.length > 0);
+  $('grid').innerHTML = list.map(x => {
+    const a = x.analysis || {}, t = a.tags || {};
+    const th = (x.thumbs || []).slice(0, 4).map(f => '<img src="' + f.d + '">').join('');
+    return '<div class="item" data-id="' + esc(x.id) + '"><div class="th">' + th + '</div><div class="b"><div class="t">' + esc(x.title) + '</div>' +
+      '<div>' + (t.awareness ? '<span class="tag">' + esc(t.awareness) + '</span>' : '') + (t.format ? '<span class="tag g">' + esc(t.format) + '</span>' : '') + '</div>' +
+      '<div class="muted">' + esc(x.date) + (x.duration ? ' - ' + fmtT(x.duration) : '') + '</div></div></div>';
+  }).join('');
+  document.querySelectorAll('.item').forEach(el => el.onclick = () => showDetail(el.dataset.id));
+}
+['q', 'fAw', 'fFo'].forEach(id => $(id).oninput = renderLib);
+
+function list(arr){ return (arr && arr.length) ? '<ul>' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<span class="muted">Không có</span>'; }
+
+function showDetail(id, switchTab){
+  const x = lib.find(i => i.id === id); if (!x) return;
+  if (x._partial){ $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden'); $('detail').innerHTML = '<p class="muted">Đang tải...</p>'; api('get', {id: id}).then(f => { Object.assign(x, f); delete x._partial; showDetail(id, switchTab); }).catch(e => { $('detail').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }); return; }
+  if (switchTab){
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === 'lib'));
+    $('new').classList.add('hidden'); $('lib').classList.remove('hidden');
+  }
+  const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {};
+  $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden');
+  $('detail').innerHTML =
+    '<div class="bar"><button class="sec" id="back">Quay lại</button><button class="sec del" id="del">Xoá</button><button class="sec" id="cpy">Sao chép bản phân tích</button>' + '<button class="sec" id="shr">Tải bản chia sẻ (.html)</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch lời thoại sang tiếng Việt</button>' : '') + '</div><div id="msg2"></div>' +
+    '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
+    '<div id="vbox" style="margin:10px 0"><span class="muted">Đang tải video gốc...</span></div>' +
+    '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div>' +
+    '<p>' + esc(a.summary) + '</p>' +
+    '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag">' + esc(t.awareness) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
+    '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div></div>' +
+    '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' +
+    (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
+    '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' +
+    (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div>' +
+    '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
+    '<div class="card"><h2>Ý tưởng biến thể cho LIGHTSOUL</h2><table><tr><th style="width:80px">Mã</th><th style="width:70px">Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th></tr>' +
+    (a.variants || []).map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.priority) + '</td><td>' + esc(r.change) + '</td><td>' + esc(r.idea) + '</td></tr>').join('') + '</table></div>' +
+    '<div class="row"><div class="card"><h2>Bài học áp dụng</h2>' + list(a.lessons) + '</div><div class="card"><h2>Lưu ý compliance</h2>' + list(a.compliance) + '</div></div>' +
+    (x.transcript ? '<div class="card"><h2>Lời thoại / chữ trên video (tiếng Việt)</h2><div style="white-space:pre-wrap">' + esc(x.transcript) + '</div></div>' : '') +
+    (x.transcript_goc ? '<div class="card"><h2>Bản gốc' + (a.language ? ' (' + esc(a.language) + ')' : '') + '</h2><div style="white-space:pre-wrap">' + esc(x.transcript_goc) + '</div></div>' : '');
+  $('back').onclick = () => { $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); };
+  $('del').onclick = () => { if (confirm('Xoá ad này khỏi thư viện?')){ lib = lib.filter(i => i.id !== id); api('del', {id: id}).catch(e => alert('Không xoá được trên máy chủ: ' + e.message)); vDel(id); $('back').onclick(); } };
+  const showV = blob => { const box = $('vbox'); if (!box) return; const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.style.cssText = 'max-width:100%;max-height:520px;border-radius:8px;background:#000'; v.src = URL.createObjectURL(blob); box.innerHTML = ''; box.appendChild(v); };
+  const attachUI = msg => { const box = $('vbox'); if (!box) return; box.innerHTML = '<div class="muted">' + esc(msg) + '</div><label class="sec" style="display:inline-block;cursor:pointer;margin-top:6px;padding:6px 10px;border:1px solid #4b3f8f;border-radius:6px;color:#4b3f8f;font-size:12px">Gắn lại file video gốc<input type="file" accept="video/*" id="vatt" style="display:none"></label>'; $('vatt').onchange = async e => { const f = e.target.files[0]; if (!f) return; try{ await vPut(id, f); showV(f); }catch(err){ box.innerHTML = '<div class="err">Không lưu được: ' + esc(err.message || err) + '</div>'; } }; };
+  vGet(id).then(b => b ? showV(b) : attachUI('Video gốc không lưu trên máy chủ. Xem bằng link ở ô Nguồn, hoặc gắn file từ máy bạn (chỉ máy bạn thấy).')).catch(() => attachUI('Trình duyệt không cho lưu video ở chế độ này.'));
+  $('cpy').onclick = () => { navigator.clipboard.writeText(JSON.stringify(x, null, 2)).then(() => $('cpy').textContent = 'Đã sao chép').catch(() => $('cpy').textContent = 'Không sao chép được'); };
+  $('shr').onclick = () => {
+    const c = $('detail').cloneNode(true);
+    ['.bar', '#msg2', '#vbox'].forEach(s => { const e = c.querySelector(s); if (e) e.remove(); });
+    const css = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n');
+    const html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(x.title) + ' - Phân tích ad LIGHTSOUL</title><style>' + css + '\n.hidden{display:none}body{padding:16px;max-width:1000px;margin:0 auto}</style></head><body><div id="detail">' + c.innerHTML + '</div></body></html>';
+    const u = URL.createObjectURL(new Blob([html], {type: 'text/html'}));
+    const l = document.createElement('a'); l.href = u; l.download = 'Phan-tich-' + (x.title || 'ad').replace(/[^\w\-]+/g, '_').slice(0, 40) + '.html'; document.body.appendChild(l); l.click(); l.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 3000);
+  };
+  if ($('tr')) $('tr').onclick = async () => {
+    const b = $('tr'); b.disabled = true; b.textContent = 'Đang dịch...'; $('msg2').innerHTML = '';
+    try{
+      const p = 'Dịch sang tiếng Việt tự nhiên (không dịch từng chữ, giữ mốc giây và giọng điệu). Chỉ trả về JSON hợp lệ: {"transcript":"bản dịch lời thoại","hook":"bản dịch hook","language":"ngôn ngữ gốc"}\nLời thoại: ' + x.transcript + '\nHook: ' + (hk.text || '');
+      const o = parseJSON(await gem([{text: p}], true));
+      if (!o.transcript) throw new Error('Gemini không trả bản dịch.');
+      x.transcript_goc = x.transcript; x.transcript = o.transcript;
+      a.language = o.language || a.language;
+      if (o.hook){ a.hook = a.hook || {}; a.hook.text_goc = a.hook.text; a.hook.text = o.hook; }
+      await api('put', {entry: x}); showDetail(id);
+    }catch(e){ $('msg2').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; b.disabled = false; b.textContent = 'Dịch lời thoại sang tiếng Việt'; }
+  };
+  window.scrollTo(0, 0);
+}
+
+// export / import
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click();
+}
+// Trang thư viện chung: chỉ xem, không có API key, mỗi ad có link riêng (#id)
+function viewerMain(DATA){
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const fmtT = t => { const m = Math.floor(t/60), s = Math.round(t%60); return m + ':' + String(s).padStart(2,'0'); };
+  const list = arr => (arr && arr.length) ? '<ul>' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<span class="muted">Không có</span>';
+  const tg = x => (x.analysis && x.analysis.tags) || {};
+  function fill(){
+    const aw = [...new Set(DATA.map(x => tg(x).awareness).filter(Boolean))], fo = [...new Set(DATA.map(x => tg(x).format).filter(Boolean))];
+    $('fAw').innerHTML = '<option value="">Mọi tầng nhận thức</option>' + aw.map(x => '<option>' + esc(x) + '</option>').join('');
+    $('fFo').innerHTML = '<option value="">Mọi format</option>' + fo.map(x => '<option>' + esc(x) + '</option>').join('');
+  }
+  function grid(){
+    const q = $('q').value.toLowerCase();
+    const L = DATA.filter(x => (!$('fAw').value || tg(x).awareness === $('fAw').value) && (!$('fFo').value || tg(x).format === $('fFo').value) && (!q || JSON.stringify(x).toLowerCase().includes(q)));
+    $('grid').innerHTML = L.map(x => { const t = tg(x);
+      return '<a class="item" href="#' + esc(x.id) + '"><div class="th">' + (x.thumbs || []).slice(0, 4).map(f => '<img src="' + f.d + '">').join('') + '</div><div class="b"><div class="t">' + esc(x.title) + '</div><div>' +
+        (t.awareness ? '<span class="tag">' + esc(t.awareness) + '</span>' : '') + (t.format ? '<span class="tag g">' + esc(t.format) + '</span>' : '') + '</div><div class="muted">' + esc(x.date) + '</div></div></a>'; }).join('') || '<p class="muted">Chưa có ad nào.</p>';
+  }
+  function detail(x){
+    const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {};
+    const link = /^https?:\/\//i.test(x.source || '') ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source || '');
+    $('detail').innerHTML = '<div class="bar"><a class="sec" href="#">Quay lại thư viện</a><button class="sec" id="cl">Sao chép link ad này</button></div>' +
+      '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (link ? ' - ' + link : '') + '</div>' +
+      '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div><p>' + esc(a.summary) + '</p>' +
+      '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag">' + esc(t.awareness) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
+      '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div></div>' +
+      '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' + (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
+      '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' + (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div>' +
+      '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
+      '<div class="card"><h2>Ý tưởng biến thể cho LIGHTSOUL</h2><table><tr><th style="width:80px">Mã</th><th style="width:70px">Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th></tr>' + (a.variants || []).map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.priority) + '</td><td>' + esc(r.change) + '</td><td>' + esc(r.idea) + '</td></tr>').join('') + '</table></div>' +
+      '<div class="row"><div class="card"><h2>Bài học áp dụng</h2>' + list(a.lessons) + '</div><div class="card"><h2>Lưu ý compliance</h2>' + list(a.compliance) + '</div></div>' +
+      (x.transcript ? '<div class="card"><h2>Lời thoại / chữ trên video (tiếng Việt)</h2><div style="white-space:pre-wrap">' + esc(x.transcript) + '</div></div>' : '') +
+      (x.transcript_goc ? '<div class="card"><h2>Bản gốc' + (a.language ? ' (' + esc(a.language) + ')' : '') + '</h2><div style="white-space:pre-wrap">' + esc(x.transcript_goc) + '</div></div>' : '');
+    $('cl').onclick = () => { const u = location.href.split('#')[0] + '#' + x.id; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => $('cl').textContent = 'Đã sao chép link').catch(() => prompt('Sao chép link:', u)); };
+  }
+  function route(){
+    const id = decodeURIComponent(location.hash.slice(1)), x = DATA.find(i => i.id === id);
+    $('list').classList.toggle('hidden', !!x); $('detail').classList.toggle('hidden', !x);
+    if (x) detail(x); window.scrollTo(0, 0);
+  }
+  fill(); grid(); ['q', 'fAw', 'fFo'].forEach(i => $(i).oninput = grid);
+  window.addEventListener('hashchange', route); route();
+}
+$('pub').onclick = () => {
+  if (!lib.length) return alert('Thư viện đang trống.');
+  const data = lib.map(x => Object.assign({}, x, {notes: ''}));
+  const css = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n') + '\na.item{display:block;text-decoration:none;color:inherit}a.sec{display:inline-block;text-decoration:none}main{padding-top:20px}';
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  const html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thư viện ad hay - LIGHTSOUL</title><style>' + css + '</style></head><body>' +
+    '<header><h1>Thư viện ad hay - LIGHTSOUL</h1><p>Phân tích visual breakdown, script 9 beat, tag và ý tưởng biến thể. Cập nhật ' + new Date().toISOString().slice(0, 10) + '</p></header><main>' +
+    '<div id="list"><div class="bar"><input type="text" id="q" placeholder="Tìm theo tên, nội dung..."><select id="fAw"></select><select id="fFo"></select></div><div class="grid" id="grid"></div></div><div id="detail" class="hidden"></div></main>' +
+    '<script>(' + viewerMain.toString() + ')(' + json + ')<\/script></body></html>';
+  download('Thu-vien-ad-LIGHTSOUL.html', html, 'text/html');
+};
+$('exp').onclick = () => download('swipe_library.json', JSON.stringify(lib, null, 2), 'application/json');
+$('exc').onclick = () => {
+  const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+  const rows = [['Tên','Ngày','Nguồn','Angle','Persona','Tầng nhận thức','Format','Hook','Tóm tắt','Biến thể']];
+  lib.forEach(x => { const a = x.analysis || {}, t = a.tags || {};
+    rows.push([x.title, x.date, x.source, t.angle, t.persona, t.awareness, t.format, a.hook && a.hook.text, a.summary, (a.variants || []).map(v => v.code + ': ' + v.idea).join(' | ')]); });
+  download('swipe_library.csv', '﻿' + rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv');
+};
+const GEM = `Bạn là chuyên gia creative cho LIGHTSOUL (đèn decor và quà tặng, thị trường Việt Nam, chạy Meta và TikTok).
+Hãy XEM và NGHE video ad tôi gửi kèm, rồi phân tích đầy đủ: lời thoại, chữ hiện trên hình, từng cảnh quay theo giây, chuyển động máy và ánh sáng.
+Khung phân tích: Concept = Persona x Angle x Offer x Format (angle là lý do mua). Tầng nhận thức: Unaware, Problem aware, Solution aware, Product aware, Most aware. Script 9 beat: Hook, Problem, Promise, Mechanism, Objection, Proof, Offer, Risk reversal, CTA. Biến thể: giữ khoảng 80% yếu tố đang tốt, chỉ đổi 1 biến, thứ tự đổi hook, script, CTA/offer/chữ, rồi format; mã đặt tên _H1 hook, _S1 script, _C1 CTA, _O1 offer, _P1 proof, _V1 format. Compliance khi áp dụng cho LIGHTSOUL: không claim sức khoẻ hay tâm lý, không từ tuyệt đối (nhất, chắc chắn, đảm bảo, vô cùng), hook là câu khẳng định không phải câu hỏi.
+CHỈ trả về một khối JSON hợp lệ (không giải thích thêm), đúng schema:
+{"title":"tên ad","source":"link hoặc nguồn nếu có","transcript":"lời thoại và chữ trên video theo thứ tự thời gian","analysis":{"summary":"","hook":{"text":"","type":""},"tags":{"angle":"","persona":"","awareness":"Unaware|Problem aware|Solution aware|Product aware|Most aware","format":"","offer":""},"visual":[{"time":"0:00-0:04","scene":"","camera":"","purpose":""}],"beats":[{"beat":"Hook","present":true,"note":""}],"strengths":[""],"weaknesses":[""],"variants":[{"code":"_H1","change":"","idea":"","priority":"cao|vừa|thấp"}],"lessons":[""],"compliance":[""]}}
+Viết tiếng Việt có dấu, 5 đến 7 biến thể, 9 beat đủ từng beat.`;
+$('gem').onclick = () => navigator.clipboard.writeText(GEM).then(() => { $('gem').textContent = 'Đã sao chép prompt'; setTimeout(() => $('gem').textContent = 'Sao chép prompt cho Gemini', 2500); }).catch(() => alert(GEM));
+$('imp').onclick = () => $('impbox').classList.toggle('hidden');
+$('impx').onclick = () => $('impbox').classList.add('hidden');
+$('impgo').onclick = async () => {
+  try{
+    let raw = $('impta').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+    let d = JSON.parse(raw);
+    if (!Array.isArray(d)) d = [d];
+    let n = 0;
+    d.forEach(x => {
+      if (!x || !x.analysis) return;
+      x.id = x.id || 'ad_' + Date.now() + '_' + n;
+      x.date = x.date || new Date().toISOString().slice(0, 10);
+      x.thumbs = x.thumbs || [];
+      x.title = x.title || 'Ad không tên';
+      lib = lib.filter(i => i.id !== x.id); lib.unshift(x); n++;
+    });
+    if (!n) throw new Error('Không có mục hợp lệ (cần trường "analysis").');
+    await Promise.all(lib.slice(0, n).map(x => api('put', {entry: x})));
+    $('impmsg').innerHTML = '<div class="note" style="background:#E2F4EA">Đã nhập ' + n + ' mục.</div>'; $('impta').value = ''; renderLib();
+  }catch(e){ $('impmsg').innerHTML = '<div class="err">JSON không hợp lệ: ' + esc(e.message) + '</div>'; }
+};
+
+async function boot(msg){
+  try{
+    const j = await api('init'); lib = j.ads || []; SRV.key = j.key; SRV.model = j.model;
+    $('cnt').textContent = lib.length; $('gmodel_show').textContent = SRV.model;
+    $('login').classList.add('hidden'); renderLib();
+  }catch(e){
+    $('login').classList.remove('hidden');
+    $('lmsg').innerHTML = (msg || e.auth || PASS) ? '<div class="err">' + esc(e.message || e) + '</div>' : '';
+  }
+}
+$('lname').value = NAME;
+$('lgo').onclick = () => {
+  NAME = $('lname').value.trim(); PASS = $('lpass').value;
+  if (!NAME || !PASS){ $('lmsg').innerHTML = '<div class="err">Nhập đủ tên và mật khẩu.</div>'; return; }
+  try{ localStorage.setItem('ls_team_pass', PASS); localStorage.setItem('ls_team_name', NAME); }catch(e){}
+  boot(true);
+};
+$('lpass').onkeydown = e => { if (e.key === 'Enter') $('lgo').click(); };
+$('logout').onclick = () => { try{ localStorage.removeItem('ls_team_pass'); }catch(e){} location.reload(); };
+if (PASS) boot(); else $('login').classList.remove('hidden');
+try{ if (location.origin === 'null' || !/^(file|http|https):$/.test(location.protocol) || window.self !== window.top) $('sandbox').classList.remove('hidden'); }catch(e){ $('sandbox').classList.remove('hidden'); }
+</script>
+</body>
+</html>
