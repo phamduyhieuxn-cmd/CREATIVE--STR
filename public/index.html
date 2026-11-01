@@ -71,6 +71,39 @@ button.pri:hover{background:var(--acc2)}
 .dbar .sp{flex:1}
 .dbar .grp{display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:10px;background:#F4F1FC}
 .dbar .grp .lbl{font-size:12px;font-weight:700;color:var(--acc)}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 3px rgba(75,63,143,.06)}
+.stat .sn{font-size:26px;font-weight:800;color:var(--acc);line-height:1.1}
+.stat .sl{color:var(--mut);font-size:12.5px;margin-top:4px}
+.pbar{height:6px;background:#EEEAF7;border-radius:99px;margin-top:8px;overflow:hidden}
+.pbar div{height:100%;background:linear-gradient(90deg,#6C5CC4,#4B3F8F)}
+.dist .card{margin-bottom:12px}
+.bar-r{display:grid;grid-template-columns:minmax(80px,38%) 1fr 28px;gap:8px;align-items:center;margin:6px 0;font-size:12.5px}
+.bar-r .bk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-r .bt{height:8px;background:#EEEAF7;border-radius:99px;overflow:hidden}
+.bar-r .bf{height:100%;background:var(--acc2);border-radius:99px}
+.bar-r .bv{text-align:right;font-weight:700;color:var(--acc)}
+.hero{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 1px 4px rgba(75,63,143,.07)}
+.hero-t{margin:0 0 2px;font-size:20px;color:var(--tx)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.kpi{background:#FAF9FF;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi .kl{font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.kpi .kv{font-size:15px;font-weight:700;color:var(--acc);margin-top:2px;word-break:break-word}
+.bm{display:flex;gap:3px;margin-top:6px}
+.bm i{flex:1;height:6px;border-radius:3px;background:#E4E0F2;display:block}
+.bm i.on{background:var(--ok)}
+.keybox{border-left:5px solid var(--acc2);background:linear-gradient(90deg,#F1EEFC,#FAF9FF);border-radius:10px;padding:12px 14px;margin:6px 0 14px}
+.keybox .kb-l{font-size:11px;font-weight:800;color:var(--acc2);letter-spacing:.7px}
+.keybox .kb-t{font-size:15px;font-weight:600;margin-top:4px;color:var(--tx)}
+.keybox.empty{border-left-color:#CFC9E8;background:#FAF9FF;color:var(--mut);font-size:12.5px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.sum{margin:0 0 10px}
+.dtabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px;padding:5px;background:#fff;border:1px solid var(--line);border-radius:12px;width:fit-content;max-width:100%}
+.dtab{border:0;background:none;padding:8px 14px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600;color:var(--mut)}
+.dtab:hover{background:#F4F1FC}
+.dtab.on{background:var(--acc);color:#fff}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.kpis,.stats{grid-template-columns:1fr 1fr}}
 .item{border-radius:14px;transition:box-shadow .15s,transform .15s}
 .item:hover{box-shadow:0 6px 18px rgba(75,63,143,.14);transform:translateY(-2px)}
 @media(max-width:800px){.tb-filters{grid-template-columns:1fr 1fr}}
@@ -142,6 +175,8 @@ button.pri:hover{background:var(--acc2)}
 </section>
 
 <section id="lib" class="hidden">
+  <div id="libtop">
+  <div id="stats"></div>
   <div class="toolbar">
     <div class="tb-filters">
       <input type="text" id="q" placeholder="Tìm theo tên, nội dung...">
@@ -169,6 +204,7 @@ button.pri:hover{background:var(--acc2)}
     <textarea id="impta" style="min-height:140px;margin-top:8px"></textarea>
     <div style="margin-top:8px"><button class="pri" id="impgo">Nhập</button> <button class="sec" id="impx">Đóng</button></div>
     <div id="impmsg"></div>
+  </div>
   </div>
   <div class="grid" id="grid"></div>
   <div id="empty" class="muted hidden" style="padding:30px;text-align:center">Chưa có ad nào. Qua tab "Phân tích mới" để thêm.</div>
@@ -333,12 +369,14 @@ Chỉ trả về JSON hợp lệ theo schema:
 "hook":{"text":"câu hook dịch sang tiếng Việt","text_goc":"câu hook gốc nếu video không phải tiếng Việt","type":"loại hook","concept":"concept của hook: ý tưởng và cơ chế khiến người xem dừng lại ở 3 giây đầu, 1-2 câu","first3s":"hình ảnh, chữ và âm thanh trong 3 giây đầu"},
 ${MECH_SCHEMA}
 "tags":{"angle":"","persona":"","awareness":"Unaware|Problem aware|Solution aware|Product aware|Most aware","format":"","offer":""},
+"key_factor":"MỘT yếu tố quyết định nhất khiến ad hiệu quả, 1-2 câu, đây là nhận định chứ không phải số liệu",
+"emotion":[{"time":"0:00","level":3,"label":"cảm xúc người xem ở mốc này (nỗi đau, tò mò, hy vọng...)"}],
 "visual":[{"time":"0:00-0:04","scene":"","camera":"chuyển động máy và ánh sáng","purpose":"tác dụng khung hình"}],
 "beats":[{"beat":"Hook","present":true,"note":""}],
 "strengths":[""],"weaknesses":[""],
-"variants":[{"code":"_H1","change":"đổi gì","idea":"ý tưởng cụ thể cho LIGHTSOUL","priority":"cao|vừa|thấp"}],
+"variants":[{"code":"_H1","change":"đổi gì","idea":"ý tưởng cụ thể cho LIGHTSOUL","hypothesis":"giả thuyết cần kiểm chứng của biến thể này","priority":"cao|vừa|thấp"}],
 "lessons":["bài học áp dụng cho LIGHTSOUL"],"compliance":["điều cần tránh khi áp dụng"]}
-Viết tiếng Việt có dấu. Nếu lời thoại hoặc chữ trên hình không phải tiếng Việt, hãy dịch toàn bộ sang tiếng Việt tự nhiên (không dịch từng chữ), và mọi chữ hiện trên hình trong phần visual cũng ghi bằng tiếng Việt kèm bản gốc trong ngoặc. Có đủ 9 beat và 5 đến 7 biến thể.`;
+Viết tiếng Việt có dấu. Nếu lời thoại hoặc chữ trên hình không phải tiếng Việt, hãy dịch toàn bộ sang tiếng Việt tự nhiên (không dịch từng chữ), và mọi chữ hiện trên hình trong phần visual cũng ghi bằng tiếng Việt kèm bản gốc trong ngoặc. Có đủ 9 beat và 5 đến 7 biến thể. Phần emotion có 6 đến 9 mốc dọc theo video, level từ 0 đến 10 là ước lượng cảm xúc người xem, không phải số liệu đo.`;
 
 function parseJSON(txt){
   let s = String(txt).trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
@@ -387,7 +425,20 @@ $('go').onclick = async () => {
 };
 
 // library
+function renderStats(){
+  const el = $('stats'); const n = lib.length;
+  if (!n){ el.innerHTML = ''; return; }
+  const withC = lib.filter(x => x.mechBy === 'Claude').length;
+  const bt = lib.map(x => (x.analysis && x.analysis.beats) || []).filter(b => b.length);
+  const avgB = bt.length ? (bt.reduce((s, b) => s + b.filter(r => r.present).length, 0) / bt.length) : 0;
+  const withN = lib.filter(x => x.myIdea).length;
+  const count = f => { const m = {}; lib.forEach(x => { const v = x.analysis && x.analysis.tags && x.analysis.tags[f]; if (v) m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((p, q) => q[1] - p[1]).slice(0, 5); };
+  const bars = arr => arr.length ? arr.map(kv => '<div class="bar-r"><div class="bk" title="' + esc(kv[0]) + '">' + esc(kv[0]) + '</div><div class="bt"><div class="bf" style="width:' + Math.round(kv[1] / n * 100) + '%"></div></div><div class="bv">' + kv[1] + '</div></div>').join('') : '<span class="muted">Chưa có dữ liệu</span>';
+  const tile = (num, lbl, extra) => '<div class="stat"><div class="sn">' + num + '</div><div class="sl">' + lbl + '</div>' + (extra || '') + '</div>';
+  el.innerHTML = '<div class="stats">' + tile(n, 'Ad trong thư viện') + tile(withC + '/' + n, 'Đã có phần Claude', '<div class="pbar"><div style="width:' + Math.round(withC / n * 100) + '%"></div></div>') + tile(avgB ? avgB.toFixed(1) + '/9' : '-', 'Beat có mặt trung bình') + tile(withN, 'Ad có nhận xét của đội') + '</div><div class="row dist"><div class="card"><h2>Tầng nhận thức</h2>' + bars(count('awareness')) + '</div><div class="card"><h2>Format phổ biến</h2>' + bars(count('format')) + '</div></div>';
+}
 function renderLib(){
+  $('libtop').classList.remove('hidden'); renderStats();
   $('cnt').textContent = lib.length;
   const aw = [...new Set(lib.map(x => x.analysis && x.analysis.tags && x.analysis.tags.awareness).filter(Boolean))];
   const fo = [...new Set(lib.map(x => x.analysis && x.analysis.tags && x.analysis.tags.format).filter(Boolean))];
@@ -418,7 +469,7 @@ function renderLib(){
 
 // ---- Hỏi Claude: copy 1 ad / copy lô / dán hàng loạt ----
 const CLAUDE_ASK = 'Hãy làm phần "cơ chế và áp dụng" cho các ad dưới đây theo đúng kiến thức LIGHTSOUL: tách lớp (persona, angle, hook, format, offer, proof), tìm lớp tạo hiệu quả, viết cơ chế một câu không gắn sản phẩm, rồi áp dụng cho Đèn Mây Xoay và Đèn Vũ Trụ Spacelamp (hook + script đủ 9 beat, chỗ cần dữ liệu thật để [chèn ...]). Tuân thủ compliance: hook là câu khẳng định, không claim sức khỏe/tâm lý, không tuyệt đối hóa, không bịa số liệu hay lời khách. ' +
-  'Chỉ trả về MỘT khối JSON dạng mảng, mỗi phần tử: {"id":"(giữ nguyên id)","hook":{"type","concept","first3s"},"tags":{"awareness","format"},"mechanism":{"sentence","driver","needs":[],"keep":[],"change":[],"drop":[]},"adaptations":[{"product","fits":true,"ingredients":[],"hook","script":[{"beat","line"}],"note"}]}.';
+  'Với mỗi ad, thêm "key_factor" (một yếu tố quyết định nhất, 1-2 câu), "emotion" (6 đến 9 mốc cảm xúc người xem theo thời gian, level 0-10 là ước lượng) và "hypotheses" (giả thuyết cần kiểm chứng cho từng biến thể, theo mã). Chỉ trả về MỘT khối JSON dạng mảng, mỗi phần tử: {"id":"(giữ nguyên id)","key_factor":"","emotion":[{"time":"0:00","level":3,"label":""}],"hypotheses":{"_H1":""},"hook":{"type","concept","first3s"},"tags":{"awareness","format"},"mechanism":{"sentence","driver","needs":[],"keep":[],"change":[],"drop":[]},"adaptations":[{"product","fits":true,"ingredients":[],"hook","script":[{"beat","line"}],"note"}]}.';
 function briefOf(x){
   const a = x.analysis || {};
   return {id: x.id, title: x.title, summary: a.summary, tags: a.tags, hook: a.hook, beats: a.beats, variants: a.variants, lessons: a.lessons, transcript: x.transcript_goc ? (x.transcript + '\n' + x.transcript_goc) : x.transcript, ghi_chu_cua_doi: x.myIdea || ''};
@@ -428,7 +479,7 @@ async function copyClip(text){
   catch(e){ const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(t); t.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(_){} t.remove(); return ok; }
 }
 $('bcopy').onclick = async () => {
-  const todo = lib.filter(x => x.mechBy !== 'Claude');
+  const todo = lib.filter(x => x.mechBy !== 'Claude' || !(x.analysis && x.analysis.key_factor));
   if (!todo.length){ $('bmsg').innerHTML = '<div class="card">Tất cả ad đã có phần Claude.</div>'; return; }
   const n = Math.min(8, todo.length), pick = todo.slice(0, n);
   const full = [];
@@ -453,13 +504,7 @@ $('bpaste').onclick = () => {
         const x = lib.find(i => i.id === String(o.id));
         if (!x){ miss.push(o.id); continue; }
         if (x._partial){ Object.assign(x, await api('get', {id: x.id})); delete x._partial; }
-        const a = x.analysis = x.analysis || {};
-        if (o.mechanism) a.mechanism = o.mechanism;
-        if (o.adaptations) a.adaptations = o.adaptations;
-        if (o.hook) a.hook = Object.assign({}, a.hook || {}, o.hook);
-        if (o.tags) a.tags = Object.assign({}, a.tags || {}, o.tags);
-        if (!o.mechanism && !o.adaptations){ miss.push(o.id); continue; }
-        x.mechBy = 'Claude';
+        if (!applyClaude(x, o)){ miss.push(o.id); continue; }
         await api('put', {entry: x}); ok++;
       }
       out.innerHTML = '<div class="card">Đã lưu ' + ok + ' ad.' + (miss.length ? ' Bỏ qua (không khớp id hoặc thiếu nội dung): ' + esc(miss.join(', ')) : '') + '</div>';
@@ -470,10 +515,49 @@ $('bpaste').onclick = () => {
   (async () => {
     try{
       const t = await navigator.clipboard.readText();
-      if (t && /"mechanism"|"adaptations"/.test(t) && /"id"/.test(t)){ $('bpta').value = t; $('bpgo').onclick(); }
+      if (t && /"mechanism"|"adaptations"|"key_factor"/.test(t) && /"id"/.test(t)){ $('bpta').value = t; $('bpgo').onclick(); }
     }catch(e){ $('bpmsg').innerHTML = '<div class="muted">Trình duyệt chưa cho đọc clipboard, hãy dán tay vào ô rồi bấm Lưu.</div>'; }
   })();
 };
+
+
+function keyBox(a){
+  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  return a && a.key_factor ? '<div class="keybox"><div class="kb-l">YẾU TỐ QUYẾT ĐỊNH NHẤT</div><div class="kb-t">' + E(a.key_factor) + '</div></div>' : '';
+}
+function beatMeter(a){
+  const b = (a && a.beats) || [];
+  if (!b.length) return '';
+  return '<div class="bm">' + b.map(r => '<i class="' + (r.present ? 'on' : '') + '" title="' + String(r.beat || '').replace(/"/g, '') + '"></i>').join('') + '</div>';
+}
+function emoChart(a){
+  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const d = ((a && a.emotion) || []).map(p => ({t: String(p.time || ''), v: Math.max(0, Math.min(10, Number(p.level) || 0)), l: String(p.label || '')}));
+  if (d.length < 2) return '';
+  const W = 680, H = 210, L = 34, R = 24, T = 18, B = 62, n = d.length;
+  const px = i => L + (W - L - R) * (i / (n - 1)), py = v => T + (H - T - B) * (1 - v / 10);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto" role="img">';
+  [0, 5, 10].forEach(g => { s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + py(g) + '" y2="' + py(g) + '" stroke="#E4E0F2" stroke-dasharray="3 4"/><text x="' + (L - 8) + '" y="' + (py(g) + 4) + '" text-anchor="end" font-size="10" fill="#6B6784">' + g + '</text>'; });
+  const pts = d.map((p, i) => px(i) + ',' + py(p.v)).join(' ');
+  s += '<polygon points="' + px(0) + ',' + py(0) + ' ' + pts + ' ' + px(n - 1) + ',' + py(0) + '" fill="#EEEAF7" opacity=".8"/>';
+  s += '<polyline points="' + pts + '" fill="none" stroke="#6C5CC4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+  d.forEach((p, i) => { s += '<circle cx="' + px(i) + '" cy="' + py(p.v) + '" r="5" fill="#fff" stroke="#4B3F8F" stroke-width="2.5"/><text x="' + px(i) + '" y="' + (H - 34) + '" text-anchor="middle" font-size="10.5" fill="#25223A" font-weight="600">' + E(p.l.length > 13 ? p.l.slice(0, 12) + '…' : p.l) + '</text><text x="' + px(i) + '" y="' + (H - 18) + '" text-anchor="middle" font-size="10" fill="#6B6784">' + E(p.t) + '</text>'; });
+  return '<div class="card"><h2>Biểu đồ cảm xúc <span class="muted" style="font-weight:400">(ước lượng của AI, 0 thấp đến 10 cao)</span></h2>' + s + '</svg></div>';
+}
+function applyClaude(x, o){
+  const a = x.analysis = x.analysis || {};
+  let did = false;
+  if (o.mechanism){ a.mechanism = o.mechanism; did = true; }
+  if (o.adaptations){ a.adaptations = o.adaptations; did = true; }
+  if (o.key_factor){ a.key_factor = o.key_factor; did = true; }
+  if (Array.isArray(o.emotion) && o.emotion.length){ a.emotion = o.emotion; did = true; }
+  if (o.hypotheses && a.variants){ a.variants.forEach(v => { if (o.hypotheses[v.code]) v.hypothesis = o.hypotheses[v.code]; }); did = true; }
+  if (!did) return false;
+  if (o.hook) a.hook = Object.assign({}, a.hook || {}, o.hook);
+  if (o.tags) a.tags = Object.assign({}, a.tags || {}, o.tags);
+  x.mechBy = 'Claude';
+  return true;
+}
 
 function mechCard(a){
   const m = a.mechanism, ad = a.adaptations;
@@ -499,7 +583,7 @@ function renderEdit(x){
   const delb = '<td style="width:34px"><button class="sec del" data-del style="padding:3px 8px">x</button></td>';
   const vRow = r => '<tr data-k="visual">' + cell('time', r.time, 80) + cell('scene', r.scene, 200) + cell('camera', r.camera, 150) + cell('purpose', r.purpose, 150) + delb + '</tr>';
   const bRow = r => '<tr data-k="beats"><td><input type="text" data-f="beat" value="' + esc(r.beat) + '" readonly style="background:#F6F5FB"></td><td style="text-align:center"><input type="checkbox" data-f="present"' + (r.present ? ' checked' : '') + '></td>' + cell('note', r.note, 300) + '</tr>';
-  const pRow = r => '<tr data-k="variants">' + cell('code', r.code, 60) + cell('priority', r.priority, 60) + cell('change', r.change, 160) + cell('idea', r.idea, 260) + delb + '</tr>';
+  const pRow = r => '<tr data-k="variants">' + cell('code', r.code, 60) + cell('priority', r.priority, 60) + cell('change', r.change, 160) + cell('idea', r.idea, 260) + cell('hypothesis', r.hypothesis, 220) + delb + '</tr>';
   const lines = arr => (arr || []).join('\n');
   const adBlock = p => '<div class="card" data-ad style="margin:10px 0 0"><div style="display:flex;gap:8px;align-items:center"><input type="text" data-af="product" value="' + esc(p.product) + '" placeholder="Tên sản phẩm" style="flex:1"><label style="margin:0;white-space:nowrap;display:flex;gap:4px;align-items:center"><input type="checkbox" data-af="fits"' + (p.fits !== false ? ' checked' : '') + '> Hợp</label><button class="sec del" data-delad style="padding:3px 8px">x</button></div><label>Nguyên liệu thật dùng được (mỗi dòng một ý)</label><textarea data-af="ingredients" rows="2" style="min-height:0">' + esc((p.ingredients || []).join('\n')) + '</textarea><label>Hook</label><input type="text" data-af="hook" value="' + esc(p.hook) + '"><label>Script (mỗi dòng: Beat | lời hoặc cảnh)</label><textarea data-af="script" rows="6" style="min-height:0">' + esc((p.script || []).map(r => (r.beat || '') + ' | ' + (r.line || '')).join('\n')) + '</textarea><label>Ghi chú</label><textarea data-af="note" rows="2" style="min-height:0">' + esc(p.note) + '</textarea></div>';
   $('detail').innerHTML =
@@ -509,6 +593,7 @@ function renderEdit(x){
     '<div><label>Tầng nhận thức</label><select id="e_aw">' + ['Unaware', 'Problem aware', 'Solution aware', 'Product aware', 'Most aware'].map(o => '<option' + (a.tags.awareness === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select><label>Format</label>' + inp('e_format', a.tags.format) + '</div></div></div>' +
     '<div class="card"><h2>Hook</h2><label>Câu hook</label>' + inp('e_htext', a.hook.text) + '<label>Câu gốc (nếu có)</label>' + inp('e_hgoc', a.hook.text_goc) + '<label>Loại hook</label>' + inp('e_htype', a.hook.type) +
     '<label>Concept của hook (ý tưởng và cơ chế giữ người xem)</label>' + ta('e_hconcept', a.hook.concept, 3) + '<label>3 giây đầu (hình, chữ, âm thanh)</label>' + ta('e_hfirst', a.hook.first3s, 2) + '</div>' +
+    '<div class="card"><h2>Yếu tố quyết định nhất và cảm xúc</h2><label>Yếu tố quyết định nhất</label>' + ta('e_key', a.key_factor, 2) + '<label>Biểu đồ cảm xúc (mỗi dòng: mốc giây | mức 0-10 | nhãn cảm xúc)</label>' + ta('e_emo', (a.emotion || []).map(p => (p.time || '') + ' | ' + (p.level == null ? '' : p.level) + ' | ' + (p.label || '')).join('\n'), 6) + '</div>' +
     '<div class="card"><h2>Cơ chế và áp dụng cho sản phẩm</h2><label>Cơ chế (một câu, không chứa tên sản phẩm)</label>' + ta('e_msent', (a.mechanism || {}).sentence, 2) + '<label>Lớp tạo ra hiệu quả</label>' + inp('e_mdriver', (a.mechanism || {}).driver) +
     '<div class="row"><div><label>Nguyên liệu cần có (mỗi dòng một ý)</label>' + ta('e_mneeds', lines((a.mechanism || {}).needs), 3) + '<label>Bỏ vì compliance</label>' + ta('e_mdrop', lines((a.mechanism || {}).drop), 3) + '</div><div><label>Giữ khoảng 80%</label>' + ta('e_mkeep', lines((a.mechanism || {}).keep), 3) + '<label>Đổi khoảng 20%</label>' + ta('e_mchange', lines((a.mechanism || {}).change), 3) + '</div></div>' +
     '<h3>Áp dụng cho từng sản phẩm</h3><div id="adbox">' + (a.adaptations || []).map(adBlock).join('') + '</div><button class="sec" id="add_ad" style="margin-top:8px">+ Thêm sản phẩm</button></div>' +
@@ -516,7 +601,7 @@ function renderEdit(x){
     '<div class="card"><h2>Visual breakdown</h2><div style="overflow-x:auto"><table id="t_visual"><tr><th>Thời gian</th><th>Cảnh quay</th><th>Máy và ánh sáng</th><th>Tác dụng</th><th></th></tr>' + (a.visual || []).map(vRow).join('') + '</table></div><button class="sec" id="add_visual" style="margin-top:8px">+ Thêm dòng</button></div>' +
     '<div class="card"><h2>Script theo 9 beat</h2><div style="overflow-x:auto"><table id="t_beats"><tr><th style="width:120px">Beat</th><th style="width:60px">Có?</th><th>Nhận xét</th></tr>' + (a.beats || []).map(bRow).join('') + '</table></div></div>' +
     '<div class="row"><div class="card"><h2>Điểm mạnh</h2><p class="muted">Mỗi dòng một ý</p>' + ta('e_str', lines(a.strengths), 5) + '</div><div class="card"><h2>Điểm yếu</h2><p class="muted">Mỗi dòng một ý</p>' + ta('e_weak', lines(a.weaknesses), 5) + '</div></div>' +
-    '<div class="card"><h2>Ý tưởng biến thể</h2><div style="overflow-x:auto"><table id="t_variants"><tr><th>Mã</th><th>Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th><th></th></tr>' + (a.variants || []).map(pRow).join('') + '</table></div><button class="sec" id="add_variants" style="margin-top:8px">+ Thêm biến thể</button></div>' +
+    '<div class="card"><h2>Ý tưởng biến thể</h2><div style="overflow-x:auto"><table id="t_variants"><tr><th>Mã</th><th>Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th><th>Giả thuyết</th><th></th></tr>' + (a.variants || []).map(pRow).join('') + '</table></div><button class="sec" id="add_variants" style="margin-top:8px">+ Thêm biến thể</button></div>' +
     '<div class="row"><div class="card"><h2>Bài học áp dụng</h2><p class="muted">Mỗi dòng một ý</p>' + ta('e_les', lines(a.lessons), 5) + '</div><div class="card"><h2>Lưu ý compliance</h2><p class="muted">Mỗi dòng một ý</p>' + ta('e_comp', lines(a.compliance), 5) + '</div></div>' +
     '<div class="card"><h2>Lời thoại / chữ trên video (tiếng Việt)</h2>' + ta('e_trans', x.transcript, 8) + '</div>';
   const bindDel = () => document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => b.closest('tr').remove());
@@ -547,6 +632,8 @@ function renderEdit(x){
       an.visual = rows('visual').filter(r => r.time || r.scene);
       an.beats = rows('beats');
       an.variants = rows('variants').filter(r => r.code || r.idea);
+      an.key_factor = $('e_key').value.trim();
+      an.emotion = ln('e_emo').map(s => { const q = s.split('|').map(t => t.trim()); return {time: q[0] || '', level: Number(q[1]) || 0, label: q[2] || ''}; });
       an.strengths = ln('e_str'); an.weaknesses = ln('e_weak'); an.lessons = ln('e_les'); an.compliance = ln('e_comp');
       const L = id => ln(id);
       const adCards = Array.from(document.querySelectorAll('[data-ad]')).map(c => { const g = f => c.querySelector('[data-af="' + f + '"]'); const lns = v => v.split('\n').map(t => t.trim()).filter(Boolean);
@@ -565,34 +652,43 @@ function renderEdit(x){
 
 function showDetail(id, switchTab){
   const x = lib.find(i => i.id === id); if (!x) return;
-  if (x._partial){ $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden'); $('detail').innerHTML = '<p class="muted">Đang tải...</p>'; api('get', {id: id}).then(f => { Object.assign(x, f); delete x._partial; showDetail(id, switchTab); }).catch(e => { $('detail').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }); return; }
+  if (x._partial){ $('libtop').classList.add('hidden'); $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden'); $('detail').innerHTML = '<p class="muted">Đang tải...</p>'; api('get', {id: id}).then(f => { Object.assign(x, f); delete x._partial; showDetail(id, switchTab); }).catch(e => { $('detail').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }); return; }
   if (switchTab){
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === 'lib'));
     $('new').classList.add('hidden'); $('lib').classList.remove('hidden');
   }
   const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {};
   $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden');
+  $('libtop').classList.add('hidden');
+  const nb = (a.beats || []).filter(r => r.present).length, nbt = (a.beats || []).length || 9;
+  const kpi = (l, v) => '<div class="kpi"><div class="kl">' + l + '</div><div class="kv">' + esc(v || '-') + '</div></div>';
+  const mc = mechCard(a);
   $('detail').innerHTML =
     '<div class="dbar"><button class="sec" id="back">&larr; Quay lại</button><span class="sp"></span><div class="grp"><span class="lbl">Claude</span><button class="pri" id="ask" style="padding:7px 12px;font-size:13px">Copy để hỏi Claude</button><button class="sec" id="pad">Dán kết quả</button></div><button class="sec" id="edt">Chỉnh sửa</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch sang tiếng Việt</button>' : '') + '<button class="sec del" id="del">Xoá</button></div><div id="msg2"></div>' +
-    '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
-    '<div id="nbox" style="margin:12px 0;padding:12px;border:1px solid #6C5CC4;border-radius:10px;background:#FAF9FF"><div style="font-weight:700;color:#4B3F8F;margin-bottom:6px">Nhận xét và ý tưởng (cả đội cùng xem)</div>' +
+    '<div class="hero"><h1 class="hero-t">' + esc(x.title) + '</h1><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
+    '<div class="kpis">' + kpi('Tầng nhận thức', t.awareness) + kpi('Loại hook', hk.type) + '<div class="kpi"><div class="kl">Beat có mặt</div><div class="kv">' + nb + '/' + nbt + '</div>' + beatMeter(a) + '</div>' + kpi('Phần Claude', x.mechBy === 'Claude' ? 'Đã có' : 'Chưa có') + '</div>' +
+    (a.key_factor ? keyBox(a) : '<div class="keybox empty">Chưa có "Yếu tố quyết định nhất". Bấm "Copy để hỏi Claude" để bổ sung.</div>') +
+    '<div class="hero-grid"><div><div id="vbox" style="margin:0 0 10px"><span class="muted">Đang tải video gốc...</span></div>' +
+    '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div></div>' +
+    '<div><p class="sum">' + esc(a.summary) + '</p>' +
+    '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
+    '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + '</div>' + (hk.concept ? '<h3>Concept của hook</h3><div>' + esc(hk.concept) + '</div>' : '') + (hk.first3s ? '<h3>3 giây đầu</h3><div>' + esc(hk.first3s) + '</div>' : '') + '</div></div>' +
+    '<div id="nbox" style="margin-top:14px;padding:12px;border:1px solid #6C5CC4;border-radius:10px;background:#FAF9FF"><div style="font-weight:700;color:#4B3F8F;margin-bottom:6px">Nhận xét và ý tưởng (cả đội cùng xem)</div>' +
     '<textarea id="nnote" rows="3" style="min-height:0" placeholder="Viết nhận xét, ý tưởng của bạn về ad này để cả đội hiểu rõ hơn...">' + esc(x.myIdea) + '</textarea>' +
-    '<div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="pri" id="nsave" style="padding:6px 14px;font-size:13px">Lưu nhận xét</button><span class="muted" id="nmeta">' + (x.noteBy ? 'Cập nhật bởi ' + esc(x.noteBy) + (x.noteAt ? ' lúc ' + esc(x.noteAt.slice(0, 16).replace('T', ' ')) : '') : 'Chưa có nhận xét') + '</span></div></div>' +
-    '<div id="vbox" style="margin:10px 0"><span class="muted">Đang tải video gốc...</span></div>' +
-    '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div>' +
-    '<p>' + esc(a.summary) + '</p>' +
-    '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag">' + esc(t.awareness) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
-    '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div>' + (hk.concept ? '<h3>Concept của hook</h3><div>' + esc(hk.concept) + '</div>' : '') + (hk.first3s ? '<h3>3 giây đầu</h3><div>' + esc(hk.first3s) + '</div>' : '') + '</div>' + '' +
-    mechCard(a) + '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' +
-    (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
+    '<div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="pri" id="nsave" style="padding:6px 14px;font-size:13px">Lưu nhận xét</button><span class="muted" id="nmeta">' + (x.noteBy ? 'Cập nhật bởi ' + esc(x.noteBy) + (x.noteAt ? ' lúc ' + esc(x.noteAt.slice(0, 16).replace('T', ' ')) : '') : 'Chưa có nhận xét') + '</span></div></div></div>' +
+    '<div class="dtabs"><button class="dtab on" data-p="ov">Tổng quan</button><button class="dtab" data-p="vs">Visual và Script</button><button class="dtab" data-p="mc">Cơ chế và áp dụng</button><button class="dtab" data-p="vr">Biến thể</button><button class="dtab" data-p="tx">Lời thoại</button></div>' +
+    '<div class="dpanel" data-p="ov">' + (emoChart(a) || '') + '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
+    '<div class="row"><div class="card"><h2>Bài học áp dụng</h2>' + list(a.lessons) + '</div><div class="card"><h2>Lưu ý compliance</h2>' + list(a.compliance) + '</div></div></div>' +
+    '<div class="dpanel hidden" data-p="vs"><div class="card"><h2>Visual breakdown</h2><div style="overflow-x:auto"><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' +
+    (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div></div>' +
     '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' +
-    (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div>' +
-    '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
-    '<div class="card"><h2>Ý tưởng biến thể cho LIGHTSOUL</h2><table><tr><th style="width:80px">Mã</th><th style="width:70px">Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th></tr>' +
-    (a.variants || []).map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.priority) + '</td><td>' + esc(r.change) + '</td><td>' + esc(r.idea) + '</td></tr>').join('') + '</table></div>' +
-    '<div class="row"><div class="card"><h2>Bài học áp dụng</h2>' + list(a.lessons) + '</div><div class="card"><h2>Lưu ý compliance</h2>' + list(a.compliance) + '</div></div>' +
-    (x.transcript ? '<div class="card"><h2>Lời thoại / chữ trên video (tiếng Việt)</h2><div style="white-space:pre-wrap">' + esc(x.transcript) + '</div></div>' : '') +
-    (x.transcript_goc ? '<div class="card"><h2>Bản gốc' + (a.language ? ' (' + esc(a.language) + ')' : '') + '</h2><div style="white-space:pre-wrap">' + esc(x.transcript_goc) + '</div></div>' : '');
+    (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div></div>' +
+    '<div class="dpanel hidden" data-p="mc">' + (mc || '<div class="card muted">Chưa có phần cơ chế và áp dụng. Bấm "Copy để hỏi Claude" ở trên.</div>') + '</div>' +
+    '<div class="dpanel hidden" data-p="vr"><div class="card"><h2>Ý tưởng biến thể cho LIGHTSOUL</h2><div style="overflow-x:auto"><table><tr><th style="width:70px">Mã</th><th style="width:70px">Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th><th>Giả thuyết cần kiểm chứng</th></tr>' +
+    (a.variants || []).map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.priority) + '</td><td>' + esc(r.change) + '</td><td>' + esc(r.idea) + '</td><td>' + esc(r.hypothesis) + '</td></tr>').join('') + '</table></div></div></div>' +
+    '<div class="dpanel hidden" data-p="tx">' + (x.transcript ? '<div class="card"><h2>Lời thoại / chữ trên video (tiếng Việt)</h2><div style="white-space:pre-wrap">' + esc(x.transcript) + '</div></div>' : '<div class="card muted">Chưa có lời thoại.</div>') +
+    (x.transcript_goc ? '<div class="card"><h2>Bản gốc' + (a.language ? ' (' + esc(a.language) + ')' : '') + '</h2><div style="white-space:pre-wrap">' + esc(x.transcript_goc) + '</div></div>' : '') + '</div>';
+  document.querySelectorAll('.dtab').forEach(b => b.onclick = () => { document.querySelectorAll('.dtab').forEach(c => c.classList.toggle('on', c === b)); document.querySelectorAll('.dpanel').forEach(pn => pn.classList.toggle('hidden', pn.dataset.p !== b.dataset.p)); });
   $('back').onclick = () => { $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); };
   $('del').onclick = () => { if (confirm('Xoá ad này khỏi thư viện?')){ lib = lib.filter(i => i.id !== id); api('del', {id: id}).catch(e => alert('Không xoá được trên máy chủ: ' + e.message)); vDel(id); $('back').onclick(); } };
   const showV = blob => { const box = $('vbox'); if (!box) return; const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.style.cssText = 'max-width:100%;max-height:520px;border-radius:8px;background:#000'; v.src = URL.createObjectURL(blob); box.innerHTML = ''; box.appendChild(v); };
@@ -619,12 +715,7 @@ function showDetail(id, switchTab){
       try{
         const raw = $('padta').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
         let o = JSON.parse(raw); if (Array.isArray(o)) o = o.find(i => String(i.id) === String(id)) || o[0] || {};
-        if (!o.mechanism && !o.adaptations) throw new Error('Cần có trường mechanism hoặc adaptations.');
-        if (o.mechanism) a.mechanism = o.mechanism;
-        if (o.adaptations) a.adaptations = o.adaptations;
-        if (o.hook) a.hook = Object.assign({}, a.hook || {}, o.hook);
-        if (o.tags) a.tags = Object.assign({}, a.tags || {}, o.tags);
-        x.mechBy = 'Claude';
+        if (!applyClaude(x, o)) throw new Error('Cần có ít nhất một trong: mechanism, adaptations, key_factor, emotion.');
         await api('put', {entry: x});
         showDetail(id);
       }catch(e){ $('padmsg').innerHTML = '<div class="err">Không lưu được: ' + esc(e.message || e) + '</div>'; }
@@ -675,13 +766,13 @@ function viewerMain(DATA){
     const link = /^https?:\/\//i.test(x.source || '') ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source || '');
     $('detail').innerHTML = '<div class="bar"><a class="sec" href="#">Quay lại thư viện</a><button class="sec" id="cl">Sao chép link ad này</button></div>' +
       '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (link ? ' - ' + link : '') + '</div>' +
-      '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div><p>' + esc(a.summary) + '</p>' +
+      '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div><p>' + esc(a.summary) + '</p>' + keyBox(a) + beatMeter(a) +
       '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag">' + esc(t.awareness) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
       '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div>' + (hk.concept ? '<h3>Concept của hook</h3><div>' + esc(hk.concept) + '</div>' : '') + (hk.first3s ? '<h3>3 giây đầu</h3><div>' + esc(hk.first3s) + '</div>' : '') + '</div>' + (x.myIdea ? '<div class="card" style="border-color:#6C5CC4"><h2>Idea của tôi</h2><div style="white-space:pre-wrap">' + esc(x.myIdea) + '</div></div>' : '') +
-      mechCard(a) + '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' + (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
+      emoChart(a) + mechCard(a) + '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' + (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
       '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' + (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div>' +
       '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
-      '<div class="card"><h2>Ý tưởng biến thể cho LIGHTSOUL</h2><table><tr><th style="width:80px">Mã</th><th style="width:70px">Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th></tr>' + (a.variants || []).map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.priority) + '</td><td>' + esc(r.change) + '</td><td>' + esc(r.idea) + '</td></tr>').join('') + '</table></div>' +
+      '<div class="card"><h2>Ý tưởng biến thể cho LIGHTSOUL</h2><table><tr><th style="width:80px">Mã</th><th style="width:70px">Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th><th>Giả thuyết</th></tr>' + (a.variants || []).map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.priority) + '</td><td>' + esc(r.change) + '</td><td>' + esc(r.idea) + '</td><td>' + esc(r.hypothesis) + '</td></tr>').join('') + '</table></div>' +
       '<div class="row"><div class="card"><h2>Bài học áp dụng</h2>' + list(a.lessons) + '</div><div class="card"><h2>Lưu ý compliance</h2>' + list(a.compliance) + '</div></div>' +
       (x.transcript ? '<div class="card"><h2>Lời thoại / chữ trên video (tiếng Việt)</h2><div style="white-space:pre-wrap">' + esc(x.transcript) + '</div></div>' : '') +
       (x.transcript_goc ? '<div class="card"><h2>Bản gốc' + (a.language ? ' (' + esc(a.language) + ')' : '') + '</h2><div style="white-space:pre-wrap">' + esc(x.transcript_goc) + '</div></div>' : '');
@@ -715,7 +806,7 @@ $('pub').onclick = () => {
   const html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thư viện ad hay - LIGHTSOUL</title><style>' + css + '</style></head><body>' +
     '<header><h1>Thư viện ad hay - LIGHTSOUL</h1><p>Phân tích visual breakdown, script 9 beat, tag và ý tưởng biến thể. Cập nhật ' + new Date().toISOString().slice(0, 10) + '</p></header><main>' +
     '<div id="list"><div class="bar"><input type="text" id="q" placeholder="Tìm theo tên, nội dung..."><select id="fAw"></select><select id="fFo"></select></div><div class="grid" id="grid"></div></div><div id="detail" class="hidden"></div></main>' +
-    '<script>(' + viewerMain.toString() + ')(' + json + ')<\/script></body></html>';
+    '<script>' + [keyBox, emoChart, beatMeter].map(f => f.toString()).join('\n') + '\n(' + viewerMain.toString() + ')(' + json + ')<\/script></body></html>';
   download('Thu-vien-ad-LIGHTSOUL.html', html, 'text/html');
 };
 $('exp').onclick = () => download('swipe_library.json', JSON.stringify(lib, null, 2), 'application/json');
