@@ -55,6 +55,8 @@ tr:nth-child(even) td{background:#FAF9FF}
 .bar input,.bar select{width:auto;min-width:160px}
 ul{margin:4px 0 4px 18px;padding:0}
 .hidden{display:none}
+#login{display:flex}
+#login.hidden{display:none}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes s{to{transform:rotate(360deg)}}
 </style>
@@ -64,7 +66,7 @@ ul{margin:4px 0 4px 18px;padding:0}
   <h1>Thư viện ad hay (Swipe file) - LIGHTSOUL</h1>
   <p>Thư viện chung của đội: tải video ad hay, Gemini xem và nghe video, phân tích visual breakdown, script 9 beat, gắn thẻ và gợi ý biến thể. Mọi người cùng xem và cùng thêm.</p>
 </header>
-<div id="login" style="position:fixed;inset:0;background:#F6F5FB;z-index:50;display:flex;align-items:center;justify-content:center">
+<div id="login" style="position:fixed;inset:0;background:#F6F5FB;z-index:50;align-items:center;justify-content:center">
   <div class="card" style="width:340px;margin:0">
     <h2>Đăng nhập thư viện của đội</h2>
     <label>Tên của bạn</label><input type="text" id="lname" placeholder="Ví dụ: Hiếu">
