@@ -24,7 +24,8 @@ export default async (req) => {
       const light = ads.map((a) => ({ ...a, thumbs: (a.thumbs || []).slice(0, 4), _partial: (a.thumbs || []).length > 4 }));
       return json({
         key: process.env.GEMINI_API_KEY || "",
-        model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+        model: process.env.GEMINI_MODEL || "gemini-flash-latest",
+        fallback: process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest",
         ads: light,
       });
     }
