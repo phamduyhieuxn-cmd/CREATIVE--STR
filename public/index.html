@@ -8,9 +8,9 @@
 :root{color-scheme:light;--acc:#4B3F8F;--acc2:#6C5CC4;--bg:#F6F5FB;--card:#fff;--line:#E4E0F2;--tx:#25223A;--mut:#6B6784;--ok:#1E8E5A;--warn:#C2410C}
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5}
-header{background:var(--acc);color:#fff;padding:16px 24px}
-header h1{margin:0;font-size:20px}
-header p{margin:2px 0 0;color:#D9D3F5;font-size:12.5px}
+header{background:linear-gradient(120deg,#3A2F7A 0%,#4B3F8F 55%,#6C5CC4 100%);color:#fff;padding:22px 24px 20px}
+header h1{margin:0;font-size:22px;letter-spacing:.2px}
+header p{margin:4px 0 0;color:#DDD7F7;font-size:13px}
 .tabs{display:flex;gap:4px;padding:12px 24px 0;border-bottom:1px solid var(--line);background:#fff}
 .tab{padding:9px 16px;border:0;background:none;cursor:pointer;font-size:14px;color:var(--mut);border-bottom:3px solid transparent;font-weight:600}
 .tab.on{color:var(--acc);border-color:var(--acc)}
@@ -55,6 +55,26 @@ tr:nth-child(even) td{background:#FAF9FF}
 .bar input,.bar select{width:auto;min-width:160px}
 ul{margin:4px 0 4px 18px;padding:0}
 .hidden{display:none}
+.tabs{box-shadow:0 1px 0 var(--line)}
+.toolbar{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px;box-shadow:0 1px 3px rgba(75,63,143,.06)}
+.tb-filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}
+.tb-filters input,.tb-filters select{width:100%;min-width:0;background:#FAF9FF}
+.tb-claude{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,#F1EEFC,#F8F6FE);border:1px solid #DDD6F5}
+.tb-claude .lbl{font-weight:700;color:var(--acc);font-size:13px;margin-right:4px}
+.tb-more{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.tb-more .lbl{color:var(--mut);font-size:12px;margin-right:2px}
+button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line);padding:5px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600}
+button.ghost:hover{color:var(--acc);border-color:var(--acc2)}
+button.sec:hover{background:#F4F1FC}
+button.pri:hover{background:var(--acc2)}
+.dbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:14px;box-shadow:0 1px 3px rgba(75,63,143,.06)}
+.dbar .sp{flex:1}
+.dbar .grp{display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:10px;background:#F4F1FC}
+.dbar .grp .lbl{font-size:12px;font-weight:700;color:var(--acc)}
+.item{border-radius:14px;transition:box-shadow .15s,transform .15s}
+.item:hover{box-shadow:0 6px 18px rgba(75,63,143,.14);transform:translateY(-2px)}
+@media(max-width:800px){.tb-filters{grid-template-columns:1fr 1fr}}
+
 #login{display:flex}
 #login.hidden{display:none}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}
@@ -122,18 +142,25 @@ ul{margin:4px 0 4px 18px;padding:0}
 </section>
 
 <section id="lib" class="hidden">
-  <div class="bar">
-    <input type="text" id="q" placeholder="Tìm theo tên, nội dung...">
-    <select id="fAw"><option value="">Mọi tầng nhận thức</option></select>
-    <select id="fFo"><option value="">Mọi format</option></select>
-    <select id="fCl"><option value="">Tất cả ad</option><option value="no">Chưa có phần Claude</option><option value="yes">Đã có phần Claude</option></select>
-    <button class="pri" id="bcopy" style="padding:7px 12px;font-size:13px">Copy lô ad chưa có phần Claude</button>
-    <button class="sec" id="bpaste">Dán hàng loạt từ Claude</button>
-    <button class="sec" id="exp">Xuất JSON</button>
-    <button class="sec" id="exc">Xuất CSV</button>
-    <button class="pri" id="pub" style="padding:7px 12px;font-size:13px">Xuất trang thư viện chung (.html)</button>
-    <button class="sec" id="imp">Nhập từ Claude / Gemini / JSON</button>
-    <button class="sec" id="gem">Sao chép prompt cho Gemini</button>
+  <div class="toolbar">
+    <div class="tb-filters">
+      <input type="text" id="q" placeholder="Tìm theo tên, nội dung...">
+      <select id="fAw"><option value="">Mọi tầng nhận thức</option></select>
+      <select id="fFo"><option value="">Mọi format</option></select>
+      <select id="fCl"><option value="">Tất cả ad</option><option value="no">Chưa có phần Claude</option><option value="yes">Đã có phần Claude</option></select>
+    </div>
+    <div class="tb-claude">
+      <span class="lbl">Làm việc với Claude</span>
+      <button class="pri" id="bcopy" style="padding:8px 14px;font-size:13px">1. Copy lô ad chưa có phần Claude</button>
+      <button class="pri" id="bpaste" style="padding:8px 14px;font-size:13px;background:var(--acc2)">2. Dán kết quả từ Claude</button>
+    </div>
+    <div class="tb-more">
+      <span class="lbl">Khác:</span>
+      <button class="ghost" id="exp">Xuất JSON</button>
+      <button class="ghost" id="exc">Xuất CSV</button>
+      <button class="ghost" id="pub">Xuất thư viện chung (.html)</button>
+      <button class="ghost" id="imp">Nhập JSON</button>
+    </div>
   </div>
   <div id="bmsg"></div>
   <div id="impbox" class="card hidden">
@@ -410,7 +437,7 @@ $('bcopy').onclick = async () => {
     for (const x of pick){ if (x._partial){ Object.assign(x, await api('get', {id: x.id})); delete x._partial; } full.push(briefOf(x)); }
     const text = CLAUDE_ASK + '\n\nDANH SÁCH AD:\n' + JSON.stringify(full);
     const ok = await copyClip(text);
-    $('bmsg').innerHTML = '<div class="card">' + (ok ? 'Đã copy ' + n + ' ad' : 'Không tự copy được, hãy copy ô bên dưới') + (todo.length > n ? ' (còn ' + (todo.length - n) + ' ad chưa có, làm lô tiếp sau khi dán xong)' : '') + '. Dán vào chat với Claude, rồi quay lại bấm "Dán hàng loạt từ Claude".' + (ok ? '' : '<textarea rows="6" style="min-height:0">' + esc(text) + '</textarea>') + '</div>';
+    $('bmsg').innerHTML = '<div class="card">' + (ok ? 'Đã copy ' + n + ' ad' : 'Không tự copy được, hãy copy ô bên dưới') + (todo.length > n ? ' (còn ' + (todo.length - n) + ' ad chưa có, làm lô tiếp sau khi dán xong)' : '') + '. Dán vào chat với Claude, rồi quay lại bấm "2. Dán kết quả từ Claude".' + (ok ? '' : '<textarea rows="6" style="min-height:0">' + esc(text) + '</textarea>') + '</div>';
   }catch(e){ $('bmsg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; }
 };
 $('bpaste').onclick = () => {
@@ -546,7 +573,7 @@ function showDetail(id, switchTab){
   const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {};
   $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden');
   $('detail').innerHTML =
-    '<div class="bar"><button class="sec" id="back">Quay lại</button><button class="sec del" id="del">Xoá</button><button class="sec" id="cpy">Sao chép bản phân tích</button>' + '<button class="pri" id="ask" style="padding:7px 12px;font-size:13px">Copy để hỏi Claude</button><button class="sec" id="pad">Dán phần do Claude viết</button><button class="sec" id="edt">Chỉnh sửa</button><button class="sec" id="shr">Tải bản chia sẻ (.html)</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch lời thoại sang tiếng Việt</button>' : '') + '</div><div id="msg2"></div>' +
+    '<div class="dbar"><button class="sec" id="back">&larr; Quay lại</button><span class="sp"></span><div class="grp"><span class="lbl">Claude</span><button class="pri" id="ask" style="padding:7px 12px;font-size:13px">Copy để hỏi Claude</button><button class="sec" id="pad">Dán kết quả</button></div><button class="sec" id="edt">Chỉnh sửa</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch sang tiếng Việt</button>' : '') + '<button class="sec del" id="del">Xoá</button></div><div id="msg2"></div>' +
     '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
     '<div id="nbox" style="margin:12px 0;padding:12px;border:1px solid #6C5CC4;border-radius:10px;background:#FAF9FF"><div style="font-weight:700;color:#4B3F8F;margin-bottom:6px">Nhận xét và ý tưởng (cả đội cùng xem)</div>' +
     '<textarea id="nnote" rows="3" style="min-height:0" placeholder="Viết nhận xét, ý tưởng của bạn về ad này để cả đội hiểu rõ hơn...">' + esc(x.myIdea) + '</textarea>' +
@@ -604,16 +631,6 @@ function showDetail(id, switchTab){
     };
   };
   $('edt').onclick = () => renderEdit(x);
-  $('cpy').onclick = () => { navigator.clipboard.writeText(JSON.stringify(x, null, 2)).then(() => $('cpy').textContent = 'Đã sao chép').catch(() => $('cpy').textContent = 'Không sao chép được'); };
-  $('shr').onclick = () => {
-    const c = $('detail').cloneNode(true);
-    ['.bar', '#msg2', '#vbox'].forEach(s => { const e = c.querySelector(s); if (e) e.remove(); });
-    const css = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n');
-    const html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(x.title) + ' - Phân tích ad LIGHTSOUL</title><style>' + css + '\n.hidden{display:none}body{padding:16px;max-width:1000px;margin:0 auto}</style></head><body><div id="detail">' + c.innerHTML + '</div></body></html>';
-    const u = URL.createObjectURL(new Blob([html], {type: 'text/html'}));
-    const l = document.createElement('a'); l.href = u; l.download = 'Phan-tich-' + (x.title || 'ad').replace(/[^\w\-]+/g, '_').slice(0, 40) + '.html'; document.body.appendChild(l); l.click(); l.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 3000);
-  };
   if ($('tr')) $('tr').onclick = async () => {
     const b = $('tr'); b.disabled = true; b.textContent = 'Đang dịch...'; $('msg2').innerHTML = '';
     try{
@@ -715,7 +732,6 @@ Khung phân tích: Concept = Persona x Angle x Offer x Format (angle là lý do 
 CHỈ trả về một khối JSON hợp lệ (không giải thích thêm), đúng schema:
 {"title":"tên ad","source":"link hoặc nguồn nếu có","transcript":"lời thoại và chữ trên video theo thứ tự thời gian","analysis":{"summary":"","hook":{"text":"","type":""},"tags":{"angle":"","persona":"","awareness":"Unaware|Problem aware|Solution aware|Product aware|Most aware","format":"","offer":""},"visual":[{"time":"0:00-0:04","scene":"","camera":"","purpose":""}],"beats":[{"beat":"Hook","present":true,"note":""}],"strengths":[""],"weaknesses":[""],"variants":[{"code":"_H1","change":"","idea":"","priority":"cao|vừa|thấp"}],"lessons":[""],"compliance":[""]}}
 Viết tiếng Việt có dấu, 5 đến 7 biến thể, 9 beat đủ từng beat.`;
-$('gem').onclick = () => navigator.clipboard.writeText(GEM).then(() => { $('gem').textContent = 'Đã sao chép prompt'; setTimeout(() => $('gem').textContent = 'Sao chép prompt cho Gemini', 2500); }).catch(() => alert(GEM));
 $('imp').onclick = () => $('impbox').classList.toggle('hidden');
 $('impx').onclick = () => $('impbox').classList.add('hidden');
 $('impgo').onclick = async () => {
