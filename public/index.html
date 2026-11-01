@@ -481,7 +481,7 @@ function showDetail(id, switchTab){
   const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {};
   $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden');
   $('detail').innerHTML =
-    '<div class="bar"><button class="sec" id="back">Quay lại</button><button class="sec del" id="del">Xoá</button><button class="sec" id="cpy">Sao chép bản phân tích</button>' + '<button class="sec" id="gad">' + (a.mechanism ? 'Tạo lại phần áp dụng sản phẩm (AI)' : 'Tạo phần áp dụng sản phẩm (AI)') + '</button><button class="sec" id="edt">Chỉnh sửa</button><button class="sec" id="shr">Tải bản chia sẻ (.html)</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch lời thoại sang tiếng Việt</button>' : '') + '</div><div id="msg2"></div>' +
+    '<div class="bar"><button class="sec" id="back">Quay lại</button><button class="sec del" id="del">Xoá</button><button class="sec" id="cpy">Sao chép bản phân tích</button>' + '<button class="sec" id="pad">Dán phần do Claude viết</button><button class="sec" id="gad">' + (a.mechanism ? 'Tạo lại phần áp dụng sản phẩm (AI)' : 'Tạo phần áp dụng sản phẩm (AI)') + '</button><button class="sec" id="edt">Chỉnh sửa</button><button class="sec" id="shr">Tải bản chia sẻ (.html)</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch lời thoại sang tiếng Việt</button>' : '') + '</div><div id="msg2"></div>' +
     '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
     '<div id="nbox" style="margin:12px 0;padding:12px;border:1px solid #6C5CC4;border-radius:10px;background:#FAF9FF"><div style="font-weight:700;color:#4B3F8F;margin-bottom:6px">Nhận xét và ý tưởng (cả đội cùng xem)</div>' +
     '<textarea id="nnote" rows="3" style="min-height:0" placeholder="Viết nhận xét, ý tưởng của bạn về ad này để cả đội hiểu rõ hơn...">' + esc(x.myIdea) + '</textarea>' +
@@ -515,6 +515,24 @@ function showDetail(id, switchTab){
       $('nmeta').textContent = 'Đã lưu. Cập nhật bởi ' + NAME + ' lúc ' + x.noteAt.slice(0, 16).replace('T', ' ');
     }catch(e){ $('nmeta').innerHTML = '<span style="color:#C2410C">Không lưu được: ' + esc(e.message || e) + '</span>'; }
     b.disabled = false; b.textContent = 'Lưu nhận xét';
+  };
+  $('pad').onclick = () => {
+    $('msg2').innerHTML = '<div class="card"><h2>Dán phần cơ chế và áp dụng do Claude viết (JSON)</h2><textarea id="padta" rows="8" style="min-height:0" placeholder="Dán JSON có mechanism, adaptations (và hook nếu có)..."></textarea><div style="margin-top:8px"><button class="pri" id="padgo">Lưu vào ad này</button> <button class="sec" id="padx">Đóng</button></div><div id="padmsg"></div></div>';
+    $('padx').onclick = () => { $('msg2').innerHTML = ''; };
+    $('padgo').onclick = async () => {
+      try{
+        const raw = $('padta').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+        const o = JSON.parse(raw);
+        if (!o.mechanism && !o.adaptations) throw new Error('Cần có trường mechanism hoặc adaptations.');
+        if (o.mechanism) a.mechanism = o.mechanism;
+        if (o.adaptations) a.adaptations = o.adaptations;
+        if (o.hook) a.hook = Object.assign({}, a.hook || {}, o.hook);
+        if (o.tags) a.tags = Object.assign({}, a.tags || {}, o.tags);
+        x.mechBy = 'Claude';
+        await api('put', {entry: x});
+        showDetail(id);
+      }catch(e){ $('padmsg').innerHTML = '<div class="err">Không lưu được: ' + esc(e.message || e) + '</div>'; }
+    };
   };
   $('gad').onclick = async () => {
     if (a.mechanism && !confirm('Tạo lại sẽ ghi đè phần cơ chế và áp dụng hiện có. Tiếp tục?')) return;
