@@ -282,6 +282,9 @@ async function vGet(id){ const d = await vdb(); return new Promise((res, rej) =>
 async function vDel(id){ try{ const d = await vdb(); d.transaction('v', 'readwrite').objectStore('v').delete(id); }catch(e){} }
 function b64(file){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.onerror=()=>rej(new Error('Không đọc được file')); fr.readAsDataURL(file); }); }
 
+const PRODUCTS_TXT = 'Đèn Mây Xoay (440k-527k, đế xoay 360 độ, 3 chế độ ánh sáng, vân mây làm thủ công, màu Pink/Macaron/Blue, dùng decor hoặc tặng quà); Đèn Vũ Trụ Spacelamp (430k-450k, đóng hộp quà kèm thiệp, hợp tặng quà). Offer hiện tại: khách mới giảm 10%.';
+const MECH_RULE = '- Cơ chế chuyển giao: tách content thành các lớp (persona, angle, hook, format, offer, proof) và tìm lớp tạo ra hiệu quả; viết cơ chế thành MỘT câu không chứa tên sản phẩm; kiểm tra từng sản phẩm LIGHTSOUL có nguyên liệu THẬT để chạy cơ chế đó không (nếu không có thì fits=false và nói rõ vì sao); giữ khoảng 80% khung, chỉ đổi khoảng 20%; bỏ phần vi phạm compliance (ví dụ phần y tế). Sản phẩm LIGHTSOUL: ' + PRODUCTS_TXT + ' Không bịa số liệu hay lời khách, chỗ cần dữ liệu thật ghi [chèn ...]. Hook của sản phẩm là câu khẳng định.';
+const MECH_SCHEMA = '"mechanism":{"sentence":"cơ chế một câu, không chứa tên sản phẩm","driver":"lớp tạo ra hiệu quả (hook, angle, format, offer, proof hoặc persona) và vì sao","needs":["nguyên liệu thật sản phẩm cần có để chạy cơ chế"],"keep":["phần giữ lại, khoảng 80%"],"change":["phần đổi, khoảng 20%"],"drop":["phần phải bỏ vì compliance"]},\n"adaptations":[{"product":"Đèn Mây Xoay","fits":true,"ingredients":["nguyên liệu thật dùng được"],"hook":"câu hook khẳng định","script":[{"beat":"Hook","line":"lời hoặc cảnh"}],"note":"lưu ý, chỗ cần chèn dữ liệu thật"}],';
 const SYS = `Bạn là chuyên gia creative cho LIGHTSOUL (đèn decor và quà tặng: Đèn Vũ Trụ, Đèn Mây Xoay, set quà; thị trường Việt Nam, chạy Meta và TikTok).
 Nhiệm vụ: phân tích MỘT video ad mà người dùng thấy hay để học ý tưởng. Hãy xem kỹ hình và nghe lời thoại trong video. Không bịa; nếu không rõ thì ghi "không rõ".
 Khung phân tích:
@@ -291,11 +294,13 @@ Khung phân tích:
 - Biến thể: phân biệt variation và iteration có ý nghĩa; giữ khoảng 80% yếu tố đang tốt, chỉ đổi 1 biến. Thứ tự đổi: Sớm (hook), Script, Tinh chỉnh (CTA/offer/chữ), Muộn (format). Mã đặt tên: _H1 hook, _S1 script, _C1 CTA, _O1 offer, _P1 proof, _V1 format, _AW-PROBLEM tầng nhận thức.
 - Compliance khi áp dụng cho LIGHTSOUL: không claim sức khoẻ hay tâm lý (healing, chữa lành, giảm stress), không từ tuyệt đối (nhất, chắc chắn, đảm bảo, vô cùng), hook là câu khẳng định không phải câu hỏi, chỉ dùng chuyện và proof có thật.
 - Visual breakdown chia theo thời gian thực của video (mỗi 2-4 giây hoặc theo từng cảnh), ghi chữ hiện trên hình.
+${MECH_RULE}
 Chỉ trả về JSON hợp lệ theo schema:
 {"summary":"1-2 câu vì sao ad có thể hiệu quả","transcript_goc":"lời thoại và chữ trên video đúng ngôn ngữ gốc, theo thứ tự thời gian, ghi mốc giây từng câu, ví dụ [0:03] ...",
 "transcript":"bản dịch tiếng Việt tự nhiên của toàn bộ lời thoại và chữ trên video, cùng mốc giây như bản gốc, giữ giọng điệu của người nói",
 "language":"ngôn ngữ gốc của video",
 "hook":{"text":"câu hook dịch sang tiếng Việt","text_goc":"câu hook gốc nếu video không phải tiếng Việt","type":"loại hook","concept":"concept của hook: ý tưởng và cơ chế khiến người xem dừng lại ở 3 giây đầu, 1-2 câu","first3s":"hình ảnh, chữ và âm thanh trong 3 giây đầu"},
+${MECH_SCHEMA}
 "tags":{"angle":"","persona":"","awareness":"Unaware|Problem aware|Solution aware|Product aware|Most aware","format":"","offer":""},
 "visual":[{"time":"0:00-0:04","scene":"","camera":"chuyển động máy và ánh sáng","purpose":"tác dụng khung hình"}],
 "beats":[{"beat":"Hook","present":true,"note":""}],
@@ -378,6 +383,18 @@ function renderLib(){
 }
 ['q', 'fAw', 'fFo'].forEach(id => $(id).oninput = renderLib);
 
+function mechCard(a){
+  const m = a.mechanism, ad = a.adaptations;
+  if (!m && !(ad && ad.length)) return '';
+  let h = '<div class="card" style="border-color:#6C5CC4"><h2>Cơ chế và áp dụng cho sản phẩm</h2>';
+  if (m){
+    h += '<h3>Cơ chế (không gắn sản phẩm)</h3><div>' + esc(m.sentence) + '</div>';
+    if (m.driver) h += '<h3>Lớp tạo ra hiệu quả</h3><div>' + esc(m.driver) + '</div>';
+    h += '<div class="row"><div><h3>Nguyên liệu cần có</h3>' + list(m.needs) + '<h3>Bỏ vì compliance</h3>' + list(m.drop) + '</div><div><h3>Giữ (khoảng 80%)</h3>' + list(m.keep) + '<h3>Đổi (khoảng 20%)</h3>' + list(m.change) + '</div></div>';
+  }
+  (ad || []).forEach(p => { h += '<div class="card" style="margin:10px 0 0"><h3 style="margin-top:0">' + esc(p.product) + ' ' + (p.fits === false ? '<span class="tag r">Không hợp</span>' : '<span class="tag g">Hợp</span>') + '</h3>' + ((p.ingredients || []).length ? '<div class="muted">Nguyên liệu: ' + esc(p.ingredients.join('; ')) + '</div>' : '') + (p.hook ? '<div style="margin-top:6px"><b>Hook:</b> ' + esc(p.hook) + '</div>' : '') + ((p.script || []).length ? '<table style="margin-top:6px"><tr><th style="width:120px">Beat</th><th>Lời / cảnh</th></tr>' + p.script.map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + esc(r.line) + '</td></tr>').join('') + '</table>' : '') + (p.note ? '<div class="muted" style="margin-top:6px">' + esc(p.note) + '</div>' : '') + '</div>'; });
+  return h + '</div>';
+}
 function list(arr){ return (arr && arr.length) ? '<ul>' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<span class="muted">Không có</span>'; }
 
 
@@ -392,6 +409,7 @@ function renderEdit(x){
   const bRow = r => '<tr data-k="beats"><td><input type="text" data-f="beat" value="' + esc(r.beat) + '" readonly style="background:#F6F5FB"></td><td style="text-align:center"><input type="checkbox" data-f="present"' + (r.present ? ' checked' : '') + '></td>' + cell('note', r.note, 300) + '</tr>';
   const pRow = r => '<tr data-k="variants">' + cell('code', r.code, 60) + cell('priority', r.priority, 60) + cell('change', r.change, 160) + cell('idea', r.idea, 260) + delb + '</tr>';
   const lines = arr => (arr || []).join('\n');
+  const adBlock = p => '<div class="card" data-ad style="margin:10px 0 0"><div style="display:flex;gap:8px;align-items:center"><input type="text" data-af="product" value="' + esc(p.product) + '" placeholder="Tên sản phẩm" style="flex:1"><label style="margin:0;white-space:nowrap;display:flex;gap:4px;align-items:center"><input type="checkbox" data-af="fits"' + (p.fits !== false ? ' checked' : '') + '> Hợp</label><button class="sec del" data-delad style="padding:3px 8px">x</button></div><label>Nguyên liệu thật dùng được (mỗi dòng một ý)</label><textarea data-af="ingredients" rows="2" style="min-height:0">' + esc((p.ingredients || []).join('\n')) + '</textarea><label>Hook</label><input type="text" data-af="hook" value="' + esc(p.hook) + '"><label>Script (mỗi dòng: Beat | lời hoặc cảnh)</label><textarea data-af="script" rows="6" style="min-height:0">' + esc((p.script || []).map(r => (r.beat || '') + ' | ' + (r.line || '')).join('\n')) + '</textarea><label>Ghi chú</label><textarea data-af="note" rows="2" style="min-height:0">' + esc(p.note) + '</textarea></div>';
   $('detail').innerHTML =
     '<div class="bar"><button class="pri" id="esave">Lưu chỉnh sửa</button><button class="sec" id="ecancel">Huỷ</button>' + (x.analysis_ai ? '<button class="sec del" id="ereset">Khôi phục bản AI gốc</button>' : '') + '</div><div id="emsg"></div>' +
     '<div class="card"><h2>Thông tin chung</h2><label>Tên ad</label>' + inp('e_title', x.title) + '<label>Nguồn (link video gốc)</label>' + inp('e_source', x.source, 'Link Drive, YouTube hoặc ghi chú') + '<label>Tóm tắt</label>' + ta('e_summary', a.summary, 3) +
@@ -399,6 +417,9 @@ function renderEdit(x){
     '<div><label>Tầng nhận thức</label><select id="e_aw">' + ['Unaware', 'Problem aware', 'Solution aware', 'Product aware', 'Most aware'].map(o => '<option' + (a.tags.awareness === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select><label>Format</label>' + inp('e_format', a.tags.format) + '</div></div></div>' +
     '<div class="card"><h2>Hook</h2><label>Câu hook</label>' + inp('e_htext', a.hook.text) + '<label>Câu gốc (nếu có)</label>' + inp('e_hgoc', a.hook.text_goc) + '<label>Loại hook</label>' + inp('e_htype', a.hook.type) +
     '<label>Concept của hook (ý tưởng và cơ chế giữ người xem)</label>' + ta('e_hconcept', a.hook.concept, 3) + '<label>3 giây đầu (hình, chữ, âm thanh)</label>' + ta('e_hfirst', a.hook.first3s, 2) + '</div>' +
+    '<div class="card"><h2>Cơ chế và áp dụng cho sản phẩm</h2><label>Cơ chế (một câu, không chứa tên sản phẩm)</label>' + ta('e_msent', (a.mechanism || {}).sentence, 2) + '<label>Lớp tạo ra hiệu quả</label>' + inp('e_mdriver', (a.mechanism || {}).driver) +
+    '<div class="row"><div><label>Nguyên liệu cần có (mỗi dòng một ý)</label>' + ta('e_mneeds', lines((a.mechanism || {}).needs), 3) + '<label>Bỏ vì compliance</label>' + ta('e_mdrop', lines((a.mechanism || {}).drop), 3) + '</div><div><label>Giữ khoảng 80%</label>' + ta('e_mkeep', lines((a.mechanism || {}).keep), 3) + '<label>Đổi khoảng 20%</label>' + ta('e_mchange', lines((a.mechanism || {}).change), 3) + '</div></div>' +
+    '<h3>Áp dụng cho từng sản phẩm</h3><div id="adbox">' + (a.adaptations || []).map(adBlock).join('') + '</div><button class="sec" id="add_ad" style="margin-top:8px">+ Thêm sản phẩm</button></div>' +
     '<div class="card" style="border-color:#6C5CC4"><h2>Nhận xét và ý tưởng</h2><p class="muted">Hiện ở đầu trang chi tiết cho cả đội. Hướng làm cho LIGHTSOUL, thứ muốn giữ, thứ muốn đổi.</p>' + ta('e_myidea', x.myIdea, 5) + '</div>' +
     '<div class="card"><h2>Visual breakdown</h2><div style="overflow-x:auto"><table id="t_visual"><tr><th>Thời gian</th><th>Cảnh quay</th><th>Máy và ánh sáng</th><th>Tác dụng</th><th></th></tr>' + (a.visual || []).map(vRow).join('') + '</table></div><button class="sec" id="add_visual" style="margin-top:8px">+ Thêm dòng</button></div>' +
     '<div class="card"><h2>Script theo 9 beat</h2><div style="overflow-x:auto"><table id="t_beats"><tr><th style="width:120px">Beat</th><th style="width:60px">Có?</th><th>Nhận xét</th></tr>' + (a.beats || []).map(bRow).join('') + '</table></div></div>' +
@@ -411,6 +432,9 @@ function renderEdit(x){
   const addRow = (kind, html) => { const t = $('t_' + kind); t.insertAdjacentHTML('beforeend', html); bindDel(); };
   $('add_visual').onclick = () => addRow('visual', vRow({time: '', scene: '', camera: '', purpose: ''}));
   $('add_variants').onclick = () => addRow('variants', pRow({code: '', priority: 'vừa', change: '', idea: ''}));
+  const bindAd = () => document.querySelectorAll('[data-delad]').forEach(b => b.onclick = () => b.closest('[data-ad]').remove());
+  bindAd();
+  $('add_ad').onclick = () => { $('adbox').insertAdjacentHTML('beforeend', adBlock({product: '', fits: true})); bindAd(); };
   $('ecancel').onclick = () => showDetail(x.id);
   if ($('ereset')) $('ereset').onclick = async () => {
     if (!confirm('Khôi phục toàn bộ về bản phân tích gốc của AI? Chỉnh sửa của bạn sẽ mất.')) return;
@@ -432,6 +456,13 @@ function renderEdit(x){
       an.beats = rows('beats');
       an.variants = rows('variants').filter(r => r.code || r.idea);
       an.strengths = ln('e_str'); an.weaknesses = ln('e_weak'); an.lessons = ln('e_les'); an.compliance = ln('e_comp');
+      const L = id => ln(id);
+      const adCards = Array.from(document.querySelectorAll('[data-ad]')).map(c => { const g = f => c.querySelector('[data-af="' + f + '"]'); const lns = v => v.split('\n').map(t => t.trim()).filter(Boolean);
+        return {product: g('product').value.trim(), fits: g('fits').checked, ingredients: lns(g('ingredients').value), hook: g('hook').value.trim(),
+          script: lns(g('script').value).map(t => { const i = t.indexOf('|'); return i < 0 ? {beat: '', line: t} : {beat: t.slice(0, i).trim(), line: t.slice(i + 1).trim()}; }), note: g('note').value.trim()}; }).filter(r => r.product);
+      const mech = {sentence: $('e_msent').value.trim(), driver: $('e_mdriver').value.trim(), needs: L('e_mneeds'), keep: L('e_mkeep'), change: L('e_mchange'), drop: L('e_mdrop')};
+      if (mech.sentence || mech.driver || mech.needs.length || mech.keep.length || mech.change.length || mech.drop.length) an.mechanism = mech; else delete an.mechanism;
+      an.adaptations = adCards;
       x.editedBy = NAME; x.editedAt = new Date().toISOString();
       await api('put', {entry: x});
       showDetail(x.id);
@@ -450,7 +481,7 @@ function showDetail(id, switchTab){
   const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {};
   $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden');
   $('detail').innerHTML =
-    '<div class="bar"><button class="sec" id="back">Quay lại</button><button class="sec del" id="del">Xoá</button><button class="sec" id="cpy">Sao chép bản phân tích</button>' + '<button class="sec" id="edt">Chỉnh sửa</button><button class="sec" id="shr">Tải bản chia sẻ (.html)</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch lời thoại sang tiếng Việt</button>' : '') + '</div><div id="msg2"></div>' +
+    '<div class="bar"><button class="sec" id="back">Quay lại</button><button class="sec del" id="del">Xoá</button><button class="sec" id="cpy">Sao chép bản phân tích</button>' + '<button class="sec" id="gad">' + (a.mechanism ? 'Tạo lại phần áp dụng sản phẩm (AI)' : 'Tạo phần áp dụng sản phẩm (AI)') + '</button><button class="sec" id="edt">Chỉnh sửa</button><button class="sec" id="shr">Tải bản chia sẻ (.html)</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch lời thoại sang tiếng Việt</button>' : '') + '</div><div id="msg2"></div>' +
     '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
     '<div id="nbox" style="margin:12px 0;padding:12px;border:1px solid #6C5CC4;border-radius:10px;background:#FAF9FF"><div style="font-weight:700;color:#4B3F8F;margin-bottom:6px">Nhận xét và ý tưởng (cả đội cùng xem)</div>' +
     '<textarea id="nnote" rows="3" style="min-height:0" placeholder="Viết nhận xét, ý tưởng của bạn về ad này để cả đội hiểu rõ hơn...">' + esc(x.myIdea) + '</textarea>' +
@@ -460,7 +491,7 @@ function showDetail(id, switchTab){
     '<p>' + esc(a.summary) + '</p>' +
     '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag">' + esc(t.awareness) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
     '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div>' + (hk.concept ? '<h3>Concept của hook</h3><div>' + esc(hk.concept) + '</div>' : '') + (hk.first3s ? '<h3>3 giây đầu</h3><div>' + esc(hk.first3s) + '</div>' : '') + '</div>' + '' +
-    '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' +
+    mechCard(a) + '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' +
     (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
     '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' +
     (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div>' +
@@ -484,6 +515,18 @@ function showDetail(id, switchTab){
       $('nmeta').textContent = 'Đã lưu. Cập nhật bởi ' + NAME + ' lúc ' + x.noteAt.slice(0, 16).replace('T', ' ');
     }catch(e){ $('nmeta').innerHTML = '<span style="color:#C2410C">Không lưu được: ' + esc(e.message || e) + '</span>'; }
     b.disabled = false; b.textContent = 'Lưu nhận xét';
+  };
+  $('gad').onclick = async () => {
+    if (a.mechanism && !confirm('Tạo lại sẽ ghi đè phần cơ chế và áp dụng hiện có. Tiếp tục?')) return;
+    const b = $('gad'); b.disabled = true; b.textContent = 'Gemini đang phân tích...'; $('msg2').innerHTML = '';
+    try{
+      const brief = {summary: a.summary, tags: a.tags, hook: a.hook, beats: a.beats, variants: a.variants, transcript: x.transcript, ghi_chu_cua_doi: x.myIdea || ''};
+      const prompt = 'Bạn là chuyên gia creative cho LIGHTSOUL. Dựa trên bản phân tích một ad dưới đây, hãy làm phần chuyển giao cơ chế sang từng sản phẩm.\n' + MECH_RULE + '\nChỉ trả về JSON hợp lệ: {' + MECH_SCHEMA.replace(/,\s*$/, '') + '}\nViết tiếng Việt có dấu. Mỗi sản phẩm có script đủ 9 beat (Hook, Problem, Promise, Mechanism, Objection, Proof, Offer, Risk reversal, CTA).\nBản phân tích: ' + JSON.stringify(brief);
+      const o = parseJSON(await gem([{text: prompt}], true));
+      if (!o.mechanism && !o.adaptations) throw new Error('Gemini không trả kết quả đúng định dạng. Bấm lại.');
+      a.mechanism = o.mechanism || a.mechanism; a.adaptations = o.adaptations || [];
+      await api('put', {entry: x}); showDetail(id);
+    }catch(e){ $('msg2').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; b.disabled = false; b.textContent = 'Tạo phần áp dụng sản phẩm (AI)'; }
   };
   $('edt').onclick = () => renderEdit(x);
   $('cpy').onclick = () => { navigator.clipboard.writeText(JSON.stringify(x, null, 2)).then(() => $('cpy').textContent = 'Đã sao chép').catch(() => $('cpy').textContent = 'Không sao chép được'); };
@@ -543,7 +586,7 @@ function viewerMain(DATA){
       '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div><p>' + esc(a.summary) + '</p>' +
       '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag">' + esc(t.awareness) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
       '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div>' + (hk.concept ? '<h3>Concept của hook</h3><div>' + esc(hk.concept) + '</div>' : '') + (hk.first3s ? '<h3>3 giây đầu</h3><div>' + esc(hk.first3s) + '</div>' : '') + '</div>' + (x.myIdea ? '<div class="card" style="border-color:#6C5CC4"><h2>Idea của tôi</h2><div style="white-space:pre-wrap">' + esc(x.myIdea) + '</div></div>' : '') +
-      '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' + (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
+      mechCard(a) + '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' + (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
       '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' + (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div>' +
       '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
       '<div class="card"><h2>Ý tưởng biến thể cho LIGHTSOUL</h2><table><tr><th style="width:80px">Mã</th><th style="width:70px">Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th></tr>' + (a.variants || []).map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.priority) + '</td><td>' + esc(r.change) + '</td><td>' + esc(r.idea) + '</td></tr>').join('') + '</table></div>' +
@@ -551,6 +594,18 @@ function viewerMain(DATA){
       (x.transcript ? '<div class="card"><h2>Lời thoại / chữ trên video (tiếng Việt)</h2><div style="white-space:pre-wrap">' + esc(x.transcript) + '</div></div>' : '') +
       (x.transcript_goc ? '<div class="card"><h2>Bản gốc' + (a.language ? ' (' + esc(a.language) + ')' : '') + '</h2><div style="white-space:pre-wrap">' + esc(x.transcript_goc) + '</div></div>' : '');
     $('cl').onclick = () => { const u = location.href.split('#')[0] + '#' + x.id; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => $('cl').textContent = 'Đã sao chép link').catch(() => prompt('Sao chép link:', u)); };
+  }
+function mechCard(a){
+    const m = a.mechanism, ad = a.adaptations;
+    if (!m && !(ad && ad.length)) return '';
+    let h = '<div class="card" style="border-color:#6C5CC4"><h2>Cơ chế và áp dụng cho sản phẩm</h2>';
+    if (m){
+      h += '<h3>Cơ chế (không gắn sản phẩm)</h3><div>' + esc(m.sentence) + '</div>';
+      if (m.driver) h += '<h3>Lớp tạo ra hiệu quả</h3><div>' + esc(m.driver) + '</div>';
+      h += '<div class="row"><div><h3>Nguyên liệu cần có</h3>' + list(m.needs) + '<h3>Bỏ vì compliance</h3>' + list(m.drop) + '</div><div><h3>Giữ (khoảng 80%)</h3>' + list(m.keep) + '<h3>Đổi (khoảng 20%)</h3>' + list(m.change) + '</div></div>';
+    }
+    (ad || []).forEach(p => { h += '<div class="card" style="margin:10px 0 0"><h3 style="margin-top:0">' + esc(p.product) + ' ' + (p.fits === false ? '<span class="tag r">Không hợp</span>' : '<span class="tag g">Hợp</span>') + '</h3>' + ((p.ingredients || []).length ? '<div class="muted">Nguyên liệu: ' + esc(p.ingredients.join('; ')) + '</div>' : '') + (p.hook ? '<div style="margin-top:6px"><b>Hook:</b> ' + esc(p.hook) + '</div>' : '') + ((p.script || []).length ? '<table style="margin-top:6px"><tr><th style="width:120px">Beat</th><th>Lời / cảnh</th></tr>' + p.script.map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + esc(r.line) + '</td></tr>').join('') + '</table>' : '') + (p.note ? '<div class="muted" style="margin-top:6px">' + esc(p.note) + '</div>' : '') + '</div>'; });
+    return h + '</div>';
   }
   function route(){
     const id = decodeURIComponent(location.hash.slice(1)), x = DATA.find(i => i.id === id);
