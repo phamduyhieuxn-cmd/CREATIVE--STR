@@ -439,6 +439,13 @@ $('bpaste').onclick = () => {
       renderLib();
     }catch(e){ out.innerHTML = '<div class="err">Không lưu được: ' + esc(e.message || e) + '</div>'; }
   };
+  // tự đọc clipboard: nếu đã copy JSON của Claude thì lưu luôn, không cần dán tay
+  (async () => {
+    try{
+      const t = await navigator.clipboard.readText();
+      if (t && /"mechanism"|"adaptations"/.test(t) && /"id"/.test(t)){ $('bpta').value = t; $('bpgo').onclick(); }
+    }catch(e){ $('bpmsg').innerHTML = '<div class="muted">Trình duyệt chưa cho đọc clipboard, hãy dán tay vào ô rồi bấm Lưu.</div>'; }
+  })();
 };
 
 function mechCard(a){
@@ -539,7 +546,7 @@ function showDetail(id, switchTab){
   const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {};
   $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden');
   $('detail').innerHTML =
-    '<div class="bar"><button class="sec" id="back">Quay lại</button><button class="sec del" id="del">Xoá</button><button class="sec" id="cpy">Sao chép bản phân tích</button>' + '<button class="pri" id="ask" style="padding:7px 12px;font-size:13px">Copy để hỏi Claude</button><button class="sec" id="pad">Dán phần do Claude viết</button><button class="sec" id="gad">' + (a.mechanism ? 'Tạo lại phần áp dụng sản phẩm (AI)' : 'Tạo phần áp dụng sản phẩm (AI)') + '</button><button class="sec" id="edt">Chỉnh sửa</button><button class="sec" id="shr">Tải bản chia sẻ (.html)</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch lời thoại sang tiếng Việt</button>' : '') + '</div><div id="msg2"></div>' +
+    '<div class="bar"><button class="sec" id="back">Quay lại</button><button class="sec del" id="del">Xoá</button><button class="sec" id="cpy">Sao chép bản phân tích</button>' + '<button class="pri" id="ask" style="padding:7px 12px;font-size:13px">Copy để hỏi Claude</button><button class="sec" id="pad">Dán phần do Claude viết</button><button class="sec" id="edt">Chỉnh sửa</button><button class="sec" id="shr">Tải bản chia sẻ (.html)</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch lời thoại sang tiếng Việt</button>' : '') + '</div><div id="msg2"></div>' +
     '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
     '<div id="nbox" style="margin:12px 0;padding:12px;border:1px solid #6C5CC4;border-radius:10px;background:#FAF9FF"><div style="font-weight:700;color:#4B3F8F;margin-bottom:6px">Nhận xét và ý tưởng (cả đội cùng xem)</div>' +
     '<textarea id="nnote" rows="3" style="min-height:0" placeholder="Viết nhận xét, ý tưởng của bạn về ad này để cả đội hiểu rõ hơn...">' + esc(x.myIdea) + '</textarea>' +
@@ -595,18 +602,6 @@ function showDetail(id, switchTab){
         showDetail(id);
       }catch(e){ $('padmsg').innerHTML = '<div class="err">Không lưu được: ' + esc(e.message || e) + '</div>'; }
     };
-  };
-  $('gad').onclick = async () => {
-    if (a.mechanism && !confirm('Tạo lại sẽ ghi đè phần cơ chế và áp dụng hiện có. Tiếp tục?')) return;
-    const b = $('gad'); b.disabled = true; b.textContent = 'Gemini đang phân tích...'; $('msg2').innerHTML = '';
-    try{
-      const brief = {summary: a.summary, tags: a.tags, hook: a.hook, beats: a.beats, variants: a.variants, transcript: x.transcript, ghi_chu_cua_doi: x.myIdea || ''};
-      const prompt = 'Bạn là chuyên gia creative cho LIGHTSOUL. Dựa trên bản phân tích một ad dưới đây, hãy làm phần chuyển giao cơ chế sang từng sản phẩm.\n' + MECH_RULE + '\nChỉ trả về JSON hợp lệ: {' + MECH_SCHEMA.replace(/,\s*$/, '') + '}\nViết tiếng Việt có dấu. Mỗi sản phẩm có script đủ 9 beat (Hook, Problem, Promise, Mechanism, Objection, Proof, Offer, Risk reversal, CTA).\nBản phân tích: ' + JSON.stringify(brief);
-      const o = parseJSON(await gem([{text: prompt}], true));
-      if (!o.mechanism && !o.adaptations) throw new Error('Gemini không trả kết quả đúng định dạng. Bấm lại.');
-      a.mechanism = o.mechanism || a.mechanism; a.adaptations = o.adaptations || [];
-      await api('put', {entry: x}); showDetail(id);
-    }catch(e){ $('msg2').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; b.disabled = false; b.textContent = 'Tạo phần áp dụng sản phẩm (AI)'; }
   };
   $('edt').onclick = () => renderEdit(x);
   $('cpy').onclick = () => { navigator.clipboard.writeText(JSON.stringify(x, null, 2)).then(() => $('cpy').textContent = 'Đã sao chép').catch(() => $('cpy').textContent = 'Không sao chép được'); };
