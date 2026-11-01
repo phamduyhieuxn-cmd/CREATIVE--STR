@@ -173,7 +173,7 @@ async function api(action, body){
   return j;
 }
 function save(){ return true; }
-async function refresh(){ try{ const j = await api('init'); lib = j.ads || []; SRV.key = j.key; SRV.model = j.model; $('cnt').textContent = lib.length; $('gmodel_show').textContent = SRV.model; }catch(e){} }
+async function refresh(){ try{ const j = await api('init'); lib = j.ads || []; SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback; $('cnt').textContent = lib.length; $('gmodel_show').textContent = SRV.model; }catch(e){} }
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtT = t => { const m = Math.floor(t/60), s = Math.round(t%60); return m + ':' + String(s).padStart(2,'0'); };
@@ -248,8 +248,8 @@ async function gem(parts, asJson){
   if(asJson) body.generationConfig.responseMimeType='application/json';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const status = t => { const h = '<div class="note">' + esc(t) + '</div>'; if (!$('set').classList.contains('hidden')) $('gmsg').innerHTML = h; else $('msg').innerHTML = h; };
-  const models = [m]; if (m !== 'gemini-2.5-flash') models.push('gemini-2.5-flash');
-  let r, j, lastErr = '';
+  const models = [m]; (SRV.fallback || 'gemini-flash-lite-latest').split(',').map(s => s.trim()).filter(s => s && !models.includes(s)).forEach(s => models.push(s));
+  let r, j, lastErr = '', firstErr = '';
   outer:
   for (const mm of models){
     for (let attempt = 0; attempt < 4; attempt++){
@@ -259,6 +259,8 @@ async function gem(parts, asJson){
       if (r.ok) break outer;
       const msg = (j.error && j.error.message) || 'không rõ';
       lastErr = 'Gemini báo lỗi '+r.status+' (model '+mm+'): '+msg;
+      if (!firstErr) firstErr = lastErr;
+      if (r.status === 404) break;                // model không còn, sang model dự phòng
       if (r.status === 429 || r.status === 503){
         const mt = /retry in ([\d.]+)s/i.exec(msg);
         const wait = Math.min(70, mt ? Math.ceil(parseFloat(mt[1])) + 2 : 15 * (attempt + 1));
@@ -268,7 +270,7 @@ async function gem(parts, asJson){
       break; // lỗi khác (400, 403, 404...) hoặc hết lần thử: thử model dự phòng
     }
   }
-  if (!r || !r.ok) throw new Error(lastErr + (r && r.status===404?' (thử đổi model ở tab Cài đặt)':'') + (r && r.status===429?' (hết hạn mức, đợi vài phút hoặc đổi model)':''));
+  if (!r || !r.ok) throw new Error((firstErr || lastErr) + (/ 404 /.test(firstErr) ? ' (model này không còn, nhờ quản trị đổi biến GEMINI_MODEL trên Netlify)' : '') + (/ 503 /.test(firstErr) ? ' (Google đang quá tải, thử lại sau vài phút)' : '') + (/ 429 /.test(firstErr) ? ' (hết hạn mức, đợi một phút rồi bấm lại)' : ''));
   const c = j.candidates && j.candidates[0];
   if(!c || !c.content || !c.content.parts) throw new Error('Gemini không trả kết quả'+(j.promptFeedback&&j.promptFeedback.blockReason?' (bị chặn: '+j.promptFeedback.blockReason+')':'')+'.');
   return c.content.parts.map(p=>p.text||'').join('');
@@ -534,7 +536,7 @@ $('impgo').onclick = async () => {
 
 async function boot(msg){
   try{
-    const j = await api('init'); lib = j.ads || []; SRV.key = j.key; SRV.model = j.model;
+    const j = await api('init'); lib = j.ads || []; SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback;
     $('cnt').textContent = lib.length; $('gmodel_show').textContent = SRV.model;
     $('login').classList.add('hidden'); renderLib();
   }catch(e){
