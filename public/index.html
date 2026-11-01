@@ -295,7 +295,7 @@ Chỉ trả về JSON hợp lệ theo schema:
 {"summary":"1-2 câu vì sao ad có thể hiệu quả","transcript_goc":"lời thoại và chữ trên video đúng ngôn ngữ gốc, theo thứ tự thời gian, ghi mốc giây từng câu, ví dụ [0:03] ...",
 "transcript":"bản dịch tiếng Việt tự nhiên của toàn bộ lời thoại và chữ trên video, cùng mốc giây như bản gốc, giữ giọng điệu của người nói",
 "language":"ngôn ngữ gốc của video",
-"hook":{"text":"câu hook dịch sang tiếng Việt","text_goc":"câu hook gốc nếu video không phải tiếng Việt","type":"loại hook"},
+"hook":{"text":"câu hook dịch sang tiếng Việt","text_goc":"câu hook gốc nếu video không phải tiếng Việt","type":"loại hook","concept":"concept của hook: ý tưởng và cơ chế khiến người xem dừng lại ở 3 giây đầu, 1-2 câu","first3s":"hình ảnh, chữ và âm thanh trong 3 giây đầu"},
 "tags":{"angle":"","persona":"","awareness":"Unaware|Problem aware|Solution aware|Product aware|Most aware","format":"","offer":""},
 "visual":[{"time":"0:00-0:04","scene":"","camera":"chuyển động máy và ánh sáng","purpose":"tác dụng khung hình"}],
 "beats":[{"beat":"Hook","present":true,"note":""}],
@@ -380,6 +380,66 @@ function renderLib(){
 
 function list(arr){ return (arr && arr.length) ? '<ul>' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<span class="muted">Không có</span>'; }
 
+
+function renderEdit(x){
+  const a = x.analysis = x.analysis || {}; a.tags = a.tags || {}; a.hook = a.hook || {};
+  if (!x.analysis_ai) x.analysis_ai = JSON.parse(JSON.stringify({title: x.title, transcript: x.transcript, analysis: a}));
+  const inp = (id, v, ph) => '<input type="text" id="' + id + '" value="' + esc(v) + '" placeholder="' + esc(ph || '') + '">';
+  const ta = (id, v, rows) => '<textarea id="' + id + '" rows="' + (rows || 3) + '" style="min-height:0">' + esc(v) + '</textarea>';
+  const cell = (f, v, w) => '<td><input type="text" data-f="' + f + '" value="' + esc(v) + '"' + (w ? ' style="min-width:' + w + 'px"' : '') + '></td>';
+  const delb = '<td style="width:34px"><button class="sec del" data-del style="padding:3px 8px">x</button></td>';
+  const vRow = r => '<tr data-k="visual">' + cell('time', r.time, 80) + cell('scene', r.scene, 200) + cell('camera', r.camera, 150) + cell('purpose', r.purpose, 150) + delb + '</tr>';
+  const bRow = r => '<tr data-k="beats"><td><input type="text" data-f="beat" value="' + esc(r.beat) + '" readonly style="background:#F6F5FB"></td><td style="text-align:center"><input type="checkbox" data-f="present"' + (r.present ? ' checked' : '') + '></td>' + cell('note', r.note, 300) + '</tr>';
+  const pRow = r => '<tr data-k="variants">' + cell('code', r.code, 60) + cell('priority', r.priority, 60) + cell('change', r.change, 160) + cell('idea', r.idea, 260) + delb + '</tr>';
+  const lines = arr => (arr || []).join('\n');
+  $('detail').innerHTML =
+    '<div class="bar"><button class="pri" id="esave">Lưu chỉnh sửa</button><button class="sec" id="ecancel">Huỷ</button>' + (x.analysis_ai ? '<button class="sec del" id="ereset">Khôi phục bản AI gốc</button>' : '') + '</div><div id="emsg"></div>' +
+    '<div class="card"><h2>Thông tin chung</h2><label>Tên ad</label>' + inp('e_title', x.title) + '<label>Nguồn (link video gốc)</label>' + inp('e_source', x.source, 'Link Drive, YouTube hoặc ghi chú') + '<label>Tóm tắt</label>' + ta('e_summary', a.summary, 3) +
+    '<div class="row"><div><label>Angle</label>' + inp('e_angle', a.tags.angle) + '<label>Persona</label>' + inp('e_persona', a.tags.persona) + '<label>Offer</label>' + inp('e_offer', a.tags.offer) + '</div>' +
+    '<div><label>Tầng nhận thức</label><select id="e_aw">' + ['Unaware', 'Problem aware', 'Solution aware', 'Product aware', 'Most aware'].map(o => '<option' + (a.tags.awareness === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select><label>Format</label>' + inp('e_format', a.tags.format) + '</div></div></div>' +
+    '<div class="card"><h2>Hook</h2><label>Câu hook</label>' + inp('e_htext', a.hook.text) + '<label>Câu gốc (nếu có)</label>' + inp('e_hgoc', a.hook.text_goc) + '<label>Loại hook</label>' + inp('e_htype', a.hook.type) +
+    '<label>Concept của hook (ý tưởng và cơ chế giữ người xem)</label>' + ta('e_hconcept', a.hook.concept, 3) + '<label>3 giây đầu (hình, chữ, âm thanh)</label>' + ta('e_hfirst', a.hook.first3s, 2) + '</div>' +
+    '<div class="card" style="border-color:#6C5CC4"><h2>Idea của tôi</h2><p class="muted">Viết idea riêng của bạn từ ad này: hướng làm cho LIGHTSOUL, thứ muốn giữ, thứ muốn đổi.</p>' + ta('e_myidea', x.myIdea, 5) + '</div>' +
+    '<div class="card"><h2>Visual breakdown</h2><div style="overflow-x:auto"><table id="t_visual"><tr><th>Thời gian</th><th>Cảnh quay</th><th>Máy và ánh sáng</th><th>Tác dụng</th><th></th></tr>' + (a.visual || []).map(vRow).join('') + '</table></div><button class="sec" id="add_visual" style="margin-top:8px">+ Thêm dòng</button></div>' +
+    '<div class="card"><h2>Script theo 9 beat</h2><div style="overflow-x:auto"><table id="t_beats"><tr><th style="width:120px">Beat</th><th style="width:60px">Có?</th><th>Nhận xét</th></tr>' + (a.beats || []).map(bRow).join('') + '</table></div></div>' +
+    '<div class="row"><div class="card"><h2>Điểm mạnh</h2><p class="muted">Mỗi dòng một ý</p>' + ta('e_str', lines(a.strengths), 5) + '</div><div class="card"><h2>Điểm yếu</h2><p class="muted">Mỗi dòng một ý</p>' + ta('e_weak', lines(a.weaknesses), 5) + '</div></div>' +
+    '<div class="card"><h2>Ý tưởng biến thể</h2><div style="overflow-x:auto"><table id="t_variants"><tr><th>Mã</th><th>Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th><th></th></tr>' + (a.variants || []).map(pRow).join('') + '</table></div><button class="sec" id="add_variants" style="margin-top:8px">+ Thêm biến thể</button></div>' +
+    '<div class="row"><div class="card"><h2>Bài học áp dụng</h2><p class="muted">Mỗi dòng một ý</p>' + ta('e_les', lines(a.lessons), 5) + '</div><div class="card"><h2>Lưu ý compliance</h2><p class="muted">Mỗi dòng một ý</p>' + ta('e_comp', lines(a.compliance), 5) + '</div></div>' +
+    '<div class="card"><h2>Lời thoại / chữ trên video (tiếng Việt)</h2>' + ta('e_trans', x.transcript, 8) + '</div>';
+  const bindDel = () => document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => b.closest('tr').remove());
+  bindDel();
+  const addRow = (kind, html) => { const t = $('t_' + kind); t.insertAdjacentHTML('beforeend', html); bindDel(); };
+  $('add_visual').onclick = () => addRow('visual', vRow({time: '', scene: '', camera: '', purpose: ''}));
+  $('add_variants').onclick = () => addRow('variants', pRow({code: '', priority: 'vừa', change: '', idea: ''}));
+  $('ecancel').onclick = () => showDetail(x.id);
+  if ($('ereset')) $('ereset').onclick = async () => {
+    if (!confirm('Khôi phục toàn bộ về bản phân tích gốc của AI? Chỉnh sửa của bạn sẽ mất.')) return;
+    x.title = x.analysis_ai.title; x.transcript = x.analysis_ai.transcript; x.analysis = JSON.parse(JSON.stringify(x.analysis_ai.analysis));
+    try{ await api('put', {entry: x}); showDetail(x.id); }catch(e){ $('emsg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; }
+  };
+  const rows = k => Array.from(document.querySelectorAll('tr[data-k="' + k + '"]')).map(tr => { const o = {}; tr.querySelectorAll('[data-f]').forEach(e => o[e.dataset.f] = e.type === 'checkbox' ? e.checked : e.value.trim()); return o; });
+  const ln = id => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+  $('esave').onclick = async () => {
+    const b = $('esave'); b.disabled = true; b.textContent = 'Đang lưu...'; $('emsg').innerHTML = '';
+    try{
+      x.title = $('e_title').value.trim() || x.title; x.source = $('e_source').value.trim();
+      x.myIdea = $('e_myidea').value.trim(); x.transcript = $('e_trans').value;
+      const an = x.analysis;
+      an.summary = $('e_summary').value.trim();
+      an.tags = {angle: $('e_angle').value.trim(), persona: $('e_persona').value.trim(), offer: $('e_offer').value.trim(), awareness: $('e_aw').value, format: $('e_format').value.trim()};
+      an.hook = {text: $('e_htext').value.trim(), text_goc: $('e_hgoc').value.trim(), type: $('e_htype').value.trim(), concept: $('e_hconcept').value.trim(), first3s: $('e_hfirst').value.trim()};
+      an.visual = rows('visual').filter(r => r.time || r.scene);
+      an.beats = rows('beats');
+      an.variants = rows('variants').filter(r => r.code || r.idea);
+      an.strengths = ln('e_str'); an.weaknesses = ln('e_weak'); an.lessons = ln('e_les'); an.compliance = ln('e_comp');
+      x.editedBy = NAME; x.editedAt = new Date().toISOString();
+      await api('put', {entry: x});
+      showDetail(x.id);
+    }catch(e){ $('emsg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; b.disabled = false; b.textContent = 'Lưu chỉnh sửa'; }
+  };
+  window.scrollTo(0, 0);
+}
+
 function showDetail(id, switchTab){
   const x = lib.find(i => i.id === id); if (!x) return;
   if (x._partial){ $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden'); $('detail').innerHTML = '<p class="muted">Đang tải...</p>'; api('get', {id: id}).then(f => { Object.assign(x, f); delete x._partial; showDetail(id, switchTab); }).catch(e => { $('detail').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }); return; }
@@ -390,13 +450,13 @@ function showDetail(id, switchTab){
   const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {};
   $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden');
   $('detail').innerHTML =
-    '<div class="bar"><button class="sec" id="back">Quay lại</button><button class="sec del" id="del">Xoá</button><button class="sec" id="cpy">Sao chép bản phân tích</button>' + '<button class="sec" id="shr">Tải bản chia sẻ (.html)</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch lời thoại sang tiếng Việt</button>' : '') + '</div><div id="msg2"></div>' +
+    '<div class="bar"><button class="sec" id="back">Quay lại</button><button class="sec del" id="del">Xoá</button><button class="sec" id="cpy">Sao chép bản phân tích</button>' + '<button class="sec" id="edt">Chỉnh sửa</button><button class="sec" id="shr">Tải bản chia sẻ (.html)</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch lời thoại sang tiếng Việt</button>' : '') + '</div><div id="msg2"></div>' +
     '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
     '<div id="vbox" style="margin:10px 0"><span class="muted">Đang tải video gốc...</span></div>' +
     '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div>' +
     '<p>' + esc(a.summary) + '</p>' +
     '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag">' + esc(t.awareness) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
-    '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div></div>' +
+    '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div>' + (hk.concept ? '<h3>Concept của hook</h3><div>' + esc(hk.concept) + '</div>' : '') + (hk.first3s ? '<h3>3 giây đầu</h3><div>' + esc(hk.first3s) + '</div>' : '') + '</div>' + (x.myIdea ? '<div class="card" style="border-color:#6C5CC4"><h2>Idea của tôi</h2><div style="white-space:pre-wrap">' + esc(x.myIdea) + '</div></div>' : '') +
     '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' +
     (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
     '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' +
@@ -412,6 +472,8 @@ function showDetail(id, switchTab){
   const showV = blob => { const box = $('vbox'); if (!box) return; const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.style.cssText = 'max-width:100%;max-height:520px;border-radius:8px;background:#000'; v.src = URL.createObjectURL(blob); box.innerHTML = ''; box.appendChild(v); };
   const attachUI = msg => { const box = $('vbox'); if (!box) return; box.innerHTML = '<div class="muted">' + esc(msg) + '</div><label class="sec" style="display:inline-block;cursor:pointer;margin-top:6px;padding:6px 10px;border:1px solid #4b3f8f;border-radius:6px;color:#4b3f8f;font-size:12px">Gắn lại file video gốc<input type="file" accept="video/*" id="vatt" style="display:none"></label>'; $('vatt').onchange = async e => { const f = e.target.files[0]; if (!f) return; try{ await vPut(id, f); showV(f); }catch(err){ box.innerHTML = '<div class="err">Không lưu được: ' + esc(err.message || err) + '</div>'; } }; };
   vGet(id).then(b => b ? showV(b) : attachUI('Video gốc không lưu trên máy chủ. Xem bằng link ở ô Nguồn, hoặc gắn file từ máy bạn (chỉ máy bạn thấy).')).catch(() => attachUI('Trình duyệt không cho lưu video ở chế độ này.'));
+
+  $('edt').onclick = () => renderEdit(x);
   $('cpy').onclick = () => { navigator.clipboard.writeText(JSON.stringify(x, null, 2)).then(() => $('cpy').textContent = 'Đã sao chép').catch(() => $('cpy').textContent = 'Không sao chép được'); };
   $('shr').onclick = () => {
     const c = $('detail').cloneNode(true);
@@ -468,7 +530,7 @@ function viewerMain(DATA){
       '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (link ? ' - ' + link : '') + '</div>' +
       '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div><p>' + esc(a.summary) + '</p>' +
       '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag">' + esc(t.awareness) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
-      '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div></div>' +
+      '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div>' + (hk.concept ? '<h3>Concept của hook</h3><div>' + esc(hk.concept) + '</div>' : '') + (hk.first3s ? '<h3>3 giây đầu</h3><div>' + esc(hk.first3s) + '</div>' : '') + '</div>' + (x.myIdea ? '<div class="card" style="border-color:#6C5CC4"><h2>Idea của tôi</h2><div style="white-space:pre-wrap">' + esc(x.myIdea) + '</div></div>' : '') +
       '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' + (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
       '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' + (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div>' +
       '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
