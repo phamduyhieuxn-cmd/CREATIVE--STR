@@ -399,7 +399,7 @@ function renderEdit(x){
     '<div><label>Tầng nhận thức</label><select id="e_aw">' + ['Unaware', 'Problem aware', 'Solution aware', 'Product aware', 'Most aware'].map(o => '<option' + (a.tags.awareness === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select><label>Format</label>' + inp('e_format', a.tags.format) + '</div></div></div>' +
     '<div class="card"><h2>Hook</h2><label>Câu hook</label>' + inp('e_htext', a.hook.text) + '<label>Câu gốc (nếu có)</label>' + inp('e_hgoc', a.hook.text_goc) + '<label>Loại hook</label>' + inp('e_htype', a.hook.type) +
     '<label>Concept của hook (ý tưởng và cơ chế giữ người xem)</label>' + ta('e_hconcept', a.hook.concept, 3) + '<label>3 giây đầu (hình, chữ, âm thanh)</label>' + ta('e_hfirst', a.hook.first3s, 2) + '</div>' +
-    '<div class="card" style="border-color:#6C5CC4"><h2>Idea của tôi</h2><p class="muted">Viết idea riêng của bạn từ ad này: hướng làm cho LIGHTSOUL, thứ muốn giữ, thứ muốn đổi.</p>' + ta('e_myidea', x.myIdea, 5) + '</div>' +
+    '<div class="card" style="border-color:#6C5CC4"><h2>Nhận xét và ý tưởng</h2><p class="muted">Hiện ở đầu trang chi tiết cho cả đội. Hướng làm cho LIGHTSOUL, thứ muốn giữ, thứ muốn đổi.</p>' + ta('e_myidea', x.myIdea, 5) + '</div>' +
     '<div class="card"><h2>Visual breakdown</h2><div style="overflow-x:auto"><table id="t_visual"><tr><th>Thời gian</th><th>Cảnh quay</th><th>Máy và ánh sáng</th><th>Tác dụng</th><th></th></tr>' + (a.visual || []).map(vRow).join('') + '</table></div><button class="sec" id="add_visual" style="margin-top:8px">+ Thêm dòng</button></div>' +
     '<div class="card"><h2>Script theo 9 beat</h2><div style="overflow-x:auto"><table id="t_beats"><tr><th style="width:120px">Beat</th><th style="width:60px">Có?</th><th>Nhận xét</th></tr>' + (a.beats || []).map(bRow).join('') + '</table></div></div>' +
     '<div class="row"><div class="card"><h2>Điểm mạnh</h2><p class="muted">Mỗi dòng một ý</p>' + ta('e_str', lines(a.strengths), 5) + '</div><div class="card"><h2>Điểm yếu</h2><p class="muted">Mỗi dòng một ý</p>' + ta('e_weak', lines(a.weaknesses), 5) + '</div></div>' +
@@ -452,11 +452,14 @@ function showDetail(id, switchTab){
   $('detail').innerHTML =
     '<div class="bar"><button class="sec" id="back">Quay lại</button><button class="sec del" id="del">Xoá</button><button class="sec" id="cpy">Sao chép bản phân tích</button>' + '<button class="sec" id="edt">Chỉnh sửa</button><button class="sec" id="shr">Tải bản chia sẻ (.html)</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch lời thoại sang tiếng Việt</button>' : '') + '</div><div id="msg2"></div>' +
     '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
+    '<div id="nbox" style="margin:12px 0;padding:12px;border:1px solid #6C5CC4;border-radius:10px;background:#FAF9FF"><div style="font-weight:700;color:#4B3F8F;margin-bottom:6px">Nhận xét và ý tưởng (cả đội cùng xem)</div>' +
+    '<textarea id="nnote" rows="3" style="min-height:0" placeholder="Viết nhận xét, ý tưởng của bạn về ad này để cả đội hiểu rõ hơn...">' + esc(x.myIdea) + '</textarea>' +
+    '<div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="pri" id="nsave" style="padding:6px 14px;font-size:13px">Lưu nhận xét</button><span class="muted" id="nmeta">' + (x.noteBy ? 'Cập nhật bởi ' + esc(x.noteBy) + (x.noteAt ? ' lúc ' + esc(x.noteAt.slice(0, 16).replace('T', ' ')) : '') : 'Chưa có nhận xét') + '</span></div></div>' +
     '<div id="vbox" style="margin:10px 0"><span class="muted">Đang tải video gốc...</span></div>' +
     '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div>' +
     '<p>' + esc(a.summary) + '</p>' +
     '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag">' + esc(t.awareness) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
-    '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div>' + (hk.concept ? '<h3>Concept của hook</h3><div>' + esc(hk.concept) + '</div>' : '') + (hk.first3s ? '<h3>3 giây đầu</h3><div>' + esc(hk.first3s) + '</div>' : '') + '</div>' + (x.myIdea ? '<div class="card" style="border-color:#6C5CC4"><h2>Idea của tôi</h2><div style="white-space:pre-wrap">' + esc(x.myIdea) + '</div></div>' : '') +
+    '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div>' + (hk.concept ? '<h3>Concept của hook</h3><div>' + esc(hk.concept) + '</div>' : '') + (hk.first3s ? '<h3>3 giây đầu</h3><div>' + esc(hk.first3s) + '</div>' : '') + '</div>' + '' +
     '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' +
     (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
     '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' +
@@ -473,6 +476,15 @@ function showDetail(id, switchTab){
   const attachUI = msg => { const box = $('vbox'); if (!box) return; box.innerHTML = '<div class="muted">' + esc(msg) + '</div><label class="sec" style="display:inline-block;cursor:pointer;margin-top:6px;padding:6px 10px;border:1px solid #4b3f8f;border-radius:6px;color:#4b3f8f;font-size:12px">Gắn lại file video gốc<input type="file" accept="video/*" id="vatt" style="display:none"></label>'; $('vatt').onchange = async e => { const f = e.target.files[0]; if (!f) return; try{ await vPut(id, f); showV(f); }catch(err){ box.innerHTML = '<div class="err">Không lưu được: ' + esc(err.message || err) + '</div>'; } }; };
   vGet(id).then(b => b ? showV(b) : attachUI('Video gốc không lưu trên máy chủ. Xem bằng link ở ô Nguồn, hoặc gắn file từ máy bạn (chỉ máy bạn thấy).')).catch(() => attachUI('Trình duyệt không cho lưu video ở chế độ này.'));
 
+  $('nsave').onclick = async () => {
+    const b = $('nsave'); b.disabled = true; b.textContent = 'Đang lưu...';
+    try{
+      x.myIdea = $('nnote').value.trim(); x.noteBy = NAME; x.noteAt = new Date().toISOString();
+      await api('put', {entry: x});
+      $('nmeta').textContent = 'Đã lưu. Cập nhật bởi ' + NAME + ' lúc ' + x.noteAt.slice(0, 16).replace('T', ' ');
+    }catch(e){ $('nmeta').innerHTML = '<span style="color:#C2410C">Không lưu được: ' + esc(e.message || e) + '</span>'; }
+    b.disabled = false; b.textContent = 'Lưu nhận xét';
+  };
   $('edt').onclick = () => renderEdit(x);
   $('cpy').onclick = () => { navigator.clipboard.writeText(JSON.stringify(x, null, 2)).then(() => $('cpy').textContent = 'Đã sao chép').catch(() => $('cpy').textContent = 'Không sao chép được'); };
   $('shr').onclick = () => {
