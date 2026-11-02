@@ -610,7 +610,7 @@ function bbCol(k, v){
   return '#374151';
 }
 const bbTile = (l, v, c) => '<div style="background:#F9F8FE;border-radius:8px;padding:5px 8px"><div style="font-size:10px;color:#6B7280">' + l + '</div><div style="font-weight:800;font-size:15px;color:' + c + '">' + v + '</div></div>';
-const bbLegend = '<p class="muted" style="margin:0 0 10px;font-size:12px">Màu số liệu: <b style="color:#15803D">xanh</b> đạt ngưỡng, <b style="color:#B45309">vàng</b> gần ngưỡng, <b style="color:#B91C1C">đỏ</b> dưới ngưỡng. CP/tin nhắn và mua/tin nhắn theo luật ở tab Thử nghiệm; hook từ 20% và giữ chân từ 15% là xanh. Lượt mua Meta thấp hơn đơn thật.</p>';
+const bbLegend = '<p class="muted" style="margin:0 0 10px;font-size:12px">Màu số liệu: <b style="color:#15803D">xanh</b> đạt ngưỡng, <b style="color:#B45309">vàng</b> gần ngưỡng, <b style="color:#B91C1C">đỏ</b> dưới ngưỡng. CP/tin nhắn và mua/tin nhắn; hook từ 20% và giữ chân từ 15% là xanh. Lượt mua Meta thấp hơn đơn thật.</p>';
 
 function bbEnsureBB(){ if (!BB) BB = {id: 'bb_library', kind: 'bb', title: 'Building Blocks', analysis: {}, blocks: [], win: [], exps: []}; }
 function bbRe(){ if (libMode === 'own') renderStats.call(null); else renderLib(); }
