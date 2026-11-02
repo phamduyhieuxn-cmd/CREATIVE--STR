@@ -700,9 +700,9 @@ function bbSuggest(b){
   if (!ads.length) return '<p class="muted" style="margin:0 0 6px;font-size:12px"><b>Gợi ý theo luật:</b> Ý tưởng (chưa có ad nào chạy).</p>';
   const R = bbRules(); const ev = ads.map(a => [a, bbAdPass(a)]);
   const pass = ev.filter(x => x[1] === 'pass').length, fail = ev.filter(x => x[1] === 'fail').length, low = ev.length - pass - fail;
-  const sug = pass >= 3 ? 'validated' : (fail >= 2 && pass === 0 ? 'weak' : 'testing');
+  const sug = pass >= 3 && pass >= 2 * fail ? 'validated' : (fail >= 2 && fail >= 2 * pass ? 'weak' : 'testing');
   const list = ev.map(x => '<span style="display:inline-block;margin:1px 10px 1px 0;color:' + (x[1] === 'pass' ? '#166534' : x[1] === 'fail' ? '#991B1B' : '#6B7280') + '">' + (x[1] === 'pass' ? '✓' : x[1] === 'fail' ? '✗' : '·') + ' ' + esc(String(x[0].name).replace(/\s+/g, ' ').slice(0, 34)) + '</span>').join('');
-  return '<p style="margin:0 0 6px;font-size:12.5px"><b>Gợi ý theo luật:</b> ' + bbPill(sug) + ' <span class="muted">(' + pass + ' ad đạt, ' + fail + ' dưới ngưỡng, ' + low + ' chưa đủ chi tiêu ≥ ' + R.minSpend + ' tr). Luật: validate khi ≥3 ad đạt; điểm yếu khi ≥2 ad dưới ngưỡng và 0 ad đạt.</span>' + (sug !== b.status ? ' <b style="color:#B45309">Khác trạng thái hiện tại</b>' : '') + '<br>' + list + '</p>';
+  return '<p style="margin:0 0 6px;font-size:12.5px"><b>Gợi ý theo luật:</b> ' + bbPill(sug) + ' <span class="muted">(' + pass + ' ad đạt, ' + fail + ' dưới ngưỡng, ' + low + ' chưa đủ chi tiêu ≥ ' + R.minSpend + ' tr). Luật: validate khi ≥3 ad đạt và số ad đạt ≥ 2 lần số ad dưới ngưỡng; điểm yếu khi ≥2 ad dưới ngưỡng và số ad dưới ngưỡng ≥ 2 lần số ad đạt. Khối có mặt trong cả ad thắng lẫn thua (như CTA) khó kết luận bằng cách đếm này.</span>' + (sug !== b.status ? ' <b style="color:#B45309">Khác trạng thái hiện tại</b>' : '') + '<br>' + list + '</p>';
 }
 function bbVerdict(e){
   const m = e.m || {}, R = bbRules();
