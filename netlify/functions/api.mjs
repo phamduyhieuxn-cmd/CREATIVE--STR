@@ -13,19 +13,22 @@ export default async (req) => {
   const videos = getStore("videos");
 
   // Tải một mảnh video lên (mỗi mảnh khoảng 3 MB, body là dữ liệu nhị phân)
-  if (req.headers.get("x-bin") === "put") {
+  const qs = new URL(req.url).searchParams;
+  if (qs.get("bin") === "put" || req.headers.get("x-bin") === "put") {
     try {
-      const id = req.headers.get("x-id");
-      const n = Number(req.headers.get("x-n"));
-      const total = Number(req.headers.get("x-total"));
-      if (!id || !(n >= 0) || !(total > 0)) return json({ error: "Thiếu thông tin mảnh video" }, 400);
+      const pick = (q, h) => qs.get(q) || req.headers.get(h);
+      const id = pick("id", "x-id");
+      const nRaw = pick("n", "x-n"), totalRaw = pick("total", "x-total");
+      const n = nRaw == null ? NaN : Number(nRaw);
+      const total = totalRaw == null ? NaN : Number(totalRaw);
+      if (!id || !(n >= 0) || !(total > 0)) return json({ error: "Thiếu thông tin mảnh video (id=" + id + ", n=" + nRaw + ", total=" + totalRaw + ")" }, 400);
       const buf = await req.arrayBuffer();
       await videos.set(`${id}/${n}`, buf);
       if (n === total - 1) {
         await videos.setJSON(`${id}/meta`, {
           total,
-          type: req.headers.get("x-type") || "video/mp4",
-          size: Number(req.headers.get("x-size")) || 0,
+          type: pick("type", "x-type") || "video/mp4",
+          size: Number(pick("size", "x-size")) || 0,
         });
       }
       return json({ ok: true });
