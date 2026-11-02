@@ -239,6 +239,27 @@ async function api(action, body){
   if (!r.ok) throw new Error(j.error || ('Lỗi máy chủ ' + r.status));
   return j;
 }
+const VCH = 3 * 1024 * 1024, VMAX = 200 * 1024 * 1024;
+async function vUpload(id, file, onP){
+  if (file.size > VMAX) throw new Error('Video lớn hơn 200 MB, không chia sẻ lên máy chủ được.');
+  const total = Math.ceil(file.size / VCH);
+  for (let n = 0; n < total; n++){
+    const buf = await file.slice(n * VCH, (n + 1) * VCH).arrayBuffer();
+    const r = await fetch('/.netlify/functions/api', {method: 'POST', headers: {'Content-Type': 'application/octet-stream', 'x-team-pass': PASS, 'x-bin': 'put', 'x-id': id, 'x-n': String(n), 'x-total': String(total), 'x-type': file.type || 'video/mp4', 'x-size': String(file.size)}, body: buf});
+    if (!r.ok){ const j = await r.json().catch(() => ({})); throw new Error(j.error || ('Lỗi tải video lên máy chủ ' + r.status)); }
+    if (onP) onP(Math.round((n + 1) / total * 100));
+  }
+}
+async function vDownload(id, meta, onP){
+  const parts = [];
+  for (let n = 0; n < meta.total; n++){
+    const r = await fetch('/.netlify/functions/api', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-team-pass': PASS}, body: JSON.stringify({action: 'vget', id: id, n: n})});
+    if (!r.ok) throw new Error('Không tải được video từ máy chủ (' + r.status + ')');
+    parts.push(await r.arrayBuffer());
+    if (onP) onP(Math.round((n + 1) / meta.total * 100));
+  }
+  return new Blob(parts, {type: meta.type || 'video/mp4'});
+}
 function save(){ return true; }
 async function refresh(){ try{ const j = await api('init'); lib = j.ads || []; SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback; $('cnt').textContent = lib.length; $('gmodel_show').textContent = SRV.model; }catch(e){} }
 const $ = id => document.getElementById(id);
@@ -417,6 +438,9 @@ $('go').onclick = async () => {
     await api('put', {entry: entry});
     try{ await vPut(entry.id, cur.file); }catch(e){ console.warn('Không lưu được video gốc', e); }
     showDetail(entry.id, true);
+    const note = (m, bad) => { const e = $('msg2'); if (e) e.innerHTML = '<div class="' + (bad ? 'err' : 'card') + '">' + esc(m) + '</div>'; };
+    note('Đang chia sẻ video cho cả đội... 0%');
+    vUpload(entry.id, cur.file, p => note('Đang chia sẻ video cho cả đội... ' + p + '%')).then(() => note('Đã chia sẻ video, cả đội xem được video gốc.')).catch(err => note('Chưa chia sẻ được video: ' + (err.message || err) + '. Mở ad và bấm "Chia sẻ video này cho cả đội" để thử lại.', true));
   }catch(e){
     $('msg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>';
   }finally{
@@ -692,8 +716,36 @@ function showDetail(id, switchTab){
   $('back').onclick = () => { $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); };
   $('del').onclick = () => { if (confirm('Xoá ad này khỏi thư viện?')){ lib = lib.filter(i => i.id !== id); api('del', {id: id}).catch(e => alert('Không xoá được trên máy chủ: ' + e.message)); vDel(id); $('back').onclick(); } };
   const showV = blob => { const box = $('vbox'); if (!box) return; const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.style.cssText = 'max-width:100%;max-height:520px;border-radius:8px;background:#000'; v.src = URL.createObjectURL(blob); box.innerHTML = ''; box.appendChild(v); };
-  const attachUI = msg => { const box = $('vbox'); if (!box) return; box.innerHTML = '<div class="muted">' + esc(msg) + '</div><label class="sec" style="display:inline-block;cursor:pointer;margin-top:6px;padding:6px 10px;border:1px solid #4b3f8f;border-radius:6px;color:#4b3f8f;font-size:12px">Gắn lại file video gốc<input type="file" accept="video/*" id="vatt" style="display:none"></label>'; $('vatt').onchange = async e => { const f = e.target.files[0]; if (!f) return; try{ await vPut(id, f); showV(f); }catch(err){ box.innerHTML = '<div class="err">Không lưu được: ' + esc(err.message || err) + '</div>'; } }; };
-  vGet(id).then(b => b ? showV(b) : attachUI('Video gốc không lưu trên máy chủ. Xem bằng link ở ô Nguồn, hoặc gắn file từ máy bạn (chỉ máy bạn thấy).')).catch(() => attachUI('Trình duyệt không cho lưu video ở chế độ này.'));
+  const offerShare = file => {
+    const box = $('vbox'); if (!box || !file) return;
+    const d = document.createElement('div'); d.style.marginTop = '8px';
+    d.innerHTML = '<button class="sec" id="vshare" style="font-size:12px;padding:5px 10px">Chia sẻ video này cho cả đội</button> <span class="muted" id="vsmsg"></span>';
+    box.appendChild(d);
+    $('vshare').onclick = async () => {
+      $('vshare').disabled = true;
+      try{ await vUpload(id, file, p => { $('vsmsg').textContent = 'Đang tải lên... ' + p + '%'; }); d.innerHTML = '<span class="muted">Đã chia sẻ, cả đội xem được video này.</span>'; }
+      catch(err){ $('vsmsg').innerHTML = '<span style="color:#C2410C">' + esc(err.message || err) + '</span>'; $('vshare').disabled = false; }
+    };
+  };
+  const attachUI = msg => { const box = $('vbox'); if (!box) return; box.innerHTML = '<div class="muted">' + esc(msg) + '</div><label class="sec" style="display:inline-block;cursor:pointer;margin-top:6px;padding:6px 10px;border:1px solid #4b3f8f;border-radius:6px;color:#4b3f8f;font-size:12px">Gắn lại file video gốc<input type="file" accept="video/*" id="vatt" style="display:none"></label>'; $('vatt').onchange = async e => { const f = e.target.files[0]; if (!f) return; try{ await vPut(id, f); showV(f); offerShare(f); }catch(err){ box.innerHTML = '<div class="err">Không lưu được: ' + esc(err.message || err) + '</div>'; } }; };
+  const srvVideo = async haveLocal => {
+    try{
+      const m = await api('vmeta', {id: id});
+      if (m && m.total){
+        if (!haveLocal){
+          const box = $('vbox'); if (box) box.innerHTML = '<div class="muted" id="vprog">Đang tải video từ máy chủ... 0%</div>';
+          const b = await vDownload(id, m, p => { const e = $('vprog'); if (e) e.textContent = 'Đang tải video từ máy chủ... ' + p + '%'; });
+          showV(b); try{ await vPut(id, b); }catch(_){}
+        }
+        return true;
+      }
+    }catch(e){}
+    return false;
+  };
+  vGet(id).then(async b => {
+    if (b){ showV(b); const has = await srvVideo(true); if (!has) offerShare(b); }
+    else { const ok = await srvVideo(false); if (!ok) attachUI('Video gốc chưa được chia sẻ lên máy chủ. Xem bằng link ở ô Nguồn, hoặc nhờ người đã đăng ad này mở ad và bấm "Chia sẻ video này cho cả đội".'); }
+  }).catch(() => attachUI('Trình duyệt không cho lưu video ở chế độ này.'));
 
   $('nsave').onclick = async () => {
     const b = $('nsave'); b.disabled = true; b.textContent = 'Đang lưu...';
