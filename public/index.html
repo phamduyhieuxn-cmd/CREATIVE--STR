@@ -261,7 +261,8 @@ async function vUpload(id, file, onP){
   const total = Math.ceil(file.size / VCH);
   for (let n = 0; n < total; n++){
     const buf = await file.slice(n * VCH, (n + 1) * VCH).arrayBuffer();
-    const r = await fetch('/.netlify/functions/api', {method: 'POST', headers: {'Content-Type': 'application/octet-stream', 'x-team-pass': PASS, 'x-bin': 'put', 'x-id': id, 'x-n': String(n), 'x-total': String(total), 'x-type': file.type || 'video/mp4', 'x-size': String(file.size)}, body: buf});
+    const q = '?bin=put&id=' + encodeURIComponent(id) + '&n=' + n + '&total=' + total + '&type=' + encodeURIComponent(file.type || 'video/mp4') + '&size=' + file.size;
+    const r = await fetch('/.netlify/functions/api' + q, {method: 'POST', headers: {'Content-Type': 'application/octet-stream', 'x-team-pass': PASS}, body: buf});
     if (!r.ok){ const j = await r.json().catch(() => ({})); throw new Error(j.error || ('Lỗi tải video lên máy chủ ' + r.status)); }
     if (onP) onP(Math.round((n + 1) / total * 100));
   }
