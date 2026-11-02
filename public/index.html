@@ -14,7 +14,9 @@ header p{margin:4px 0 0;color:#DDD7F7;font-size:13px}
 .tabs{display:flex;gap:4px;padding:12px 24px 0;border-bottom:1px solid var(--line);background:#fff}
 .tab{padding:9px 16px;border:0;background:none;cursor:pointer;font-size:14px;color:var(--mut);border-bottom:3px solid transparent;font-weight:600}
 .tab.on{color:var(--acc);border-color:var(--acc)}
-main{padding:20px 24px;max-width:1200px;margin:0 auto}
+main{padding:20px 28px;max-width:none;margin:0}
+#new,#set{max-width:1200px;margin:0 auto}
+#detail{max-width:1400px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
 h2{font-size:16px;margin:0 0 10px;color:var(--acc)}
 h3{font-size:14px;margin:14px 0 6px;color:var(--acc)}
@@ -566,8 +568,7 @@ function setMode(m){
   $('bcopy').textContent = '1. Copy lô ad chưa có phần Claude';
   $('bpaste').textContent = '3. Dán kết quả từ Claude';
   $('bcopy2').style.display = ''; $('bcopy2').textContent = '2. Copy số liệu ad của tôi (kế hoạch cải tiến)';
-  $('thrbox').classList.toggle('hidden', !own);
-  if (own) renderThr();
+  $('thrbox').classList.add('hidden');
   $('empty').textContent = own ? 'Chưa có ad của bạn. Qua tab "Phân tích mới", chọn loại ad "Ad của LIGHTSOUL", hoặc mở một ad trong Kho ad và bấm "Chuyển sang ad của tôi".' : 'Chưa có ad nào. Qua tab "Phân tích mới" để thêm.';
 }
 let BB = null, bbTab = 'blocks', bbPanel = '', bbRole = '', bbStat = '', bbOpen = '';
@@ -686,7 +687,7 @@ function bbWinTab(){
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin-top:8px">' + bbTile('Chi tiêu', bbN(Number(w.spend) / 1e6) + ' tr', '#374151') + bbTile('Mua/tin nhắn', bbP(w.pm), bbCol('pm', w.pm)) + bbTile('CP/tin nhắn', bbN(w.cpm), bbCol('cpm', w.cpm)) + bbTile('Hook', bbP(w.hook), bbCol('hook', w.hook)) + bbTile('Giữ chân', bbP(w.hold), bbCol('hold', w.hold)) + bbTile('ROAS Meta', bbR(w.roas), '#9CA3AF') + '</div>' + dim +
       (w.note ? '<p style="margin:8px 0 0;font-size:12.5px">' + esc(w.note) + '</p>' : '') + (w.todo ? '<p style="margin:4px 0 0;font-size:12.5px;background:#FAF9FF;border-radius:6px;padding:5px 8px"><b>Nên làm:</b> ' + esc(w.todo) + '</p>' : '') + (chipsB ? '<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:#4B3F8F">Khối cấu thành (' + B.filter(b => (b.ads || []).some(a => bbNorm(a.name) === bbNorm(w.name))).length + ')</summary><div style="margin-top:4px">' + chipsB + '</div></details>' : '') + '</div>';
   }).join('');
-  return '<p class="muted" style="margin:0 0 8px">Các ad của bạn có số liệu, xếp theo tiêu chí bạn chọn. Mỗi ad có 4 thành phần (Persona, Angle, Tầng nhận thức, Format), số liệu tô màu và việc nên làm.</p>' + bbLegend + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center"><span class="muted" style="font-size:12px">Xếp theo:</span>' + chips + '</div>' + cards;
+  return '<p class="muted" style="margin:0 0 8px">Các ad của bạn có số liệu, xếp theo tiêu chí bạn chọn. Mỗi ad có 4 thành phần (Persona, Angle, Tầng nhận thức, Format), số liệu tô màu và việc nên làm.</p>' + bbLegend + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center"><span class="muted" style="font-size:12px">Xếp theo:</span>' + chips + '</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:12px;align-items:start">' + cards + '</div>';
 }
 function bbBuilderPanel(){
   const inner = bbBuildTab().replace(bbDLs(), '');
@@ -792,7 +793,7 @@ function bbExpTab(){
   const ru = (k, l, w) => '<label style="font-size:12px;display:flex;flex-direction:column;gap:2px"><span>' + l + '</span><input type="number" step="any" data-rule="' + k + '" value="' + R[k] + '" style="width:' + w + 'px;padding:4px 6px"></label>';
   const rules = '<details style="background:#FAF9FF;border:1px solid #E4E0F2;border-radius:10px;padding:8px 12px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:700;font-size:13px">Luật chốt kết quả (đặt trước khi chạy): chi từ ' + R.minSpend + ' tr, CP/tin nhắn tối đa ' + bbN(R.maxCpm) + ', mua/tin nhắn tối thiểu ' + R.minPm + '%</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">' + ru('minSpend', 'Chi tiêu tối thiểu để đọc (triệu)', 110) + ru('maxCpm', 'CP/tin nhắn tối đa (VND)', 130) + ru('minPm', 'Mua/tin nhắn tối thiểu (%)', 130) + ru('perWeek', 'Số thử nghiệm mỗi tuần', 110) + '</div><p class="muted" style="margin:8px 0 0;font-size:12px">Đây là ngưỡng mặc định do mình đặt, bạn hãy thay bằng ngưỡng hòa vốn thật của mình. Công cụ chỉ gợi ý Thắng/Thua; bạn vẫn là người chốt. Lượt mua Meta thấp hơn đơn thật nên ghi thêm số đơn thật nếu có. <span id="rulemsg"></span></p></details>';
   const card = e => {
-    if (bbEdit === e._i) return bbExForm(e, e._i);
+    if (bbEdit === e._i) return '<div style="grid-column:1/-1">' + bbExForm(e, e._i) + '</div>';
     const tv = e.testvar || 'detail', st = e.status || 'plan', m = e.m || {};
     const box = d => { const t = tv === d[0]; return '<div style="flex:1;min-width:120px;border:1px solid ' + (t ? '#6B5CE7' : '#E4E0F2') + ';background:' + (t ? '#EDE9FE' : '#fff') + ';border-radius:8px;padding:5px 8px"><div style="font-size:10.5px;color:#6B7280;display:flex;justify-content:space-between"><span>' + d[1] + '</span>' + (t ? '<b style="color:#6B5CE7">BIẾN TEST</b>' : '') + '</div><div style="font-size:12.5px;font-weight:600">' + esc(e[d[0]] || '-') + '</div></div>'; };
     const keep = Array.isArray(e.keep) ? e.keep.join(', ') : (e.keep || '');
@@ -806,7 +807,7 @@ function bbExpTab(){
       '<div style="margin-top:8px;border-top:1px dashed #E4E0F2;padding-top:8px"><div style="font-size:11.5px;font-weight:700;margin-bottom:4px">Số liệu thực tế</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">' + mi('spend', 'Chi tiêu (triệu)', 90) + mi('cpm', 'CP/tin nhắn (VND)', 100) + mi('hook', 'Hook (%)', 70) + mi('hold', 'Giữ chân (%)', 75) + mi('pm', 'Mua/tin nhắn (%)', 100) + mi('orders', 'Đơn thật', 75) + '<span style="margin-bottom:2px">' + bbVdHtml(e) + '</span></div></div>' +
       '<input type="text" data-expres="' + e._i + '" value="' + esc(e.result || '') + '" placeholder="Kết quả / bài học (hook rate, chi phí tin nhắn...)" style="margin-top:8px;width:100%;padding:5px 8px;font-size:12.5px"></div>';
   };
-  return bbDLs() + bbBuilderPanel() + '<p class="muted" style="margin:0 0 8px">Mỗi thử nghiệm đổi MỘT biến (ô tím). Nhập số liệu thực tế để công cụ so với luật chốt; đổi trạng thái khi bạn quyết định.</p>' + rules + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + chips + '<button class="pri" data-exnew style="padding:5px 12px;font-size:12px;margin-left:auto">+ Thêm thử nghiệm</button></div>' + (bbEdit === 'new' ? bbExForm({}, 'new') : '') + (L.map(card).join('') || '<p class="muted">Chưa có thử nghiệm nào trong mục này.</p>');
+  return bbDLs() + bbBuilderPanel() + '<p class="muted" style="margin:0 0 8px">Mỗi thử nghiệm đổi MỘT biến (ô tím). Nhập số liệu thực tế để công cụ so với luật chốt; đổi trạng thái khi bạn quyết định.</p>' + rules + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + chips + '<button class="pri" data-exnew style="padding:5px 12px;font-size:12px;margin-left:auto">+ Thêm thử nghiệm</button></div>' + (bbEdit === 'new' ? bbExForm({}, 'new') : '') + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:12px;align-items:start">' + (L.map(card).join('') || '<p class="muted">Chưa có thử nghiệm nào trong mục này.</p>') + '</div>';
 }
 function bbHtml(){
   const head = '<h2>Building Blocks của tôi</h2>';
@@ -935,8 +936,7 @@ function renderStats(){
     const roas = tot.spend ? tot.revenue / tot.spend : null;
     const rows = withM.map(x => { const a2 = agg(x), c = calc(a2), d = diagnose(x.metrics, thr);
       return '<tr class="clk" data-id="' + esc(x.id) + '"><td style="white-space:normal;min-width:180px">' + esc(x.title) + '</td><td>' + fmtM(a2.spend) + '</td><td>' + pill('hook', c.hook, thr) + '</td><td>' + pill('hold', c.hold, thr) + '</td><td>' + pill('ctr', c.ctr, thr) + '</td><td>' + pill('cr', c.cr, thr) + '</td><td>' + pill('cpa', c.cpa, thr) + '</td><td>' + pill('roas', c.roas, thr) + '</td><td style="white-space:normal">' + esc(d ? d.title : '') + '</td></tr>'; }).join('');
-    el.innerHTML = '<div class="stats">' + tile(n, 'Ad của tôi') + tile(withM.length + '/' + n, 'Đã có số liệu', '<div class="pbar"><div style="width:' + Math.round(withM.length / n * 100) + '%"></div></div>') + tile(fmtM(tot.spend), 'Tổng chi tiêu đã nhập (VND)') + tile(roas == null ? '-' : roas.toFixed(2), 'ROAS gộp (doanh thu thật ÷ chi tiêu)') + '</div>' + bbHtml() +
-      (rows ? '<div class="card" style="overflow-x:auto"><h2>So sánh các ad của tôi</h2><table class="own-t"><tr><th>Ad</th><th>Chi tiêu</th><th>Hook rate</th><th>Giữ chân</th><th>CTR</th><th>CR chốt</th><th>CPA</th><th>ROAS</th><th>Chẩn đoán</th></tr>' + rows + '</table><p class="muted">Số liệu gộp mọi kỳ đã nhập của từng ad. Bấm một dòng để mở ad.</p></div>' : '<div class="card muted">Chưa ad nào có số liệu. Mở một ad và nhập số liệu ở tab "Số liệu và cải tiến".</div>');
+    el.innerHTML = '<div class="stats">' + tile(n, 'Ad của tôi') + tile(withM.length + '/' + n, 'Đã có số liệu', '<div class="pbar"><div style="width:' + Math.round(withM.length / n * 100) + '%"></div></div>') + tile(fmtM(tot.spend), 'Tổng chi tiêu đã nhập (VND)') + tile(roas == null ? '-' : roas.toFixed(2), 'ROAS gộp (doanh thu thật ÷ chi tiêu)') + '</div>' + bbHtml();
     el.querySelectorAll('tr.clk').forEach(r => r.onclick = () => showDetail(r.dataset.id));
     bindBB(el);
     return;
