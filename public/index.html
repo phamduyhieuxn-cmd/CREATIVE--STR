@@ -203,7 +203,8 @@ button.pri:hover{background:var(--acc2)}
     <div class="tb-claude">
       <span class="lbl">Làm việc với Claude</span>
       <button class="pri" id="bcopy" style="padding:8px 14px;font-size:13px">1. Copy lô ad chưa có phần Claude</button>
-      <button class="pri" id="bpaste" style="padding:8px 14px;font-size:13px;background:var(--acc2)">2. Dán kết quả từ Claude</button>
+      <button class="pri" id="bcopy2" style="padding:8px 14px;font-size:13px;display:none">Copy lô ad chưa phân tích Claude</button>
+      <button class="pri" id="bpaste"style="padding:8px 14px;font-size:13px;background:var(--acc2)">2. Dán kết quả từ Claude</button>
     </div>
     <div class="tb-more">
       <span class="lbl">Khác:</span>
@@ -557,7 +558,9 @@ function setMode(m){
   const own = libMode === 'own';
   ['fAw', 'fFo', 'fCl'].forEach(id => { $(id).value = ''; $(id).style.display = own ? 'none' : ''; });
   $('bcopy').textContent = own ? '1. Copy số liệu ad của tôi' : '1. Copy lô ad chưa có phần Claude';
-  $('bpaste').textContent = own ? '2. Dán kế hoạch từ Claude' : '2. Dán kết quả từ Claude';
+  $('bpaste').textContent = own ? '3. Dán kết quả từ Claude' : '2. Dán kết quả từ Claude';
+  $('bcopy2').style.display = own ? '' : 'none';
+  $('bcopy2').textContent = '2. Copy lô ad chưa phân tích Claude';
   $('thrbox').classList.toggle('hidden', !own);
   if (own) renderThr();
   $('empty').textContent = own ? 'Chưa có ad của bạn. Qua tab "Phân tích mới", chọn loại ad "Ad của LIGHTSOUL", hoặc mở một ad trong Thư viện và bấm "Chuyển sang ad của tôi".' : 'Chưa có ad nào. Qua tab "Phân tích mới" để thêm.';
@@ -649,8 +652,9 @@ async function copyClip(text){
   try{ await navigator.clipboard.writeText(text); return true; }
   catch(e){ const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(t); t.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(_){} t.remove(); return ok; }
 }
-$('bcopy').onclick = async () => {
-  if (libMode === 'own') return ownCopy();
+$('bcopy').onclick = () => libMode === 'own' ? ownCopy() : copyMech();
+$('bcopy2').onclick = () => copyMech();
+async function copyMech(){
   const todo = scoped().filter(x => x.mechBy !== 'Claude' || !(x.analysis && x.analysis.key_factor));
   if (!todo.length){ $('bmsg').innerHTML = '<div class="card">Tất cả ad đã có phần Claude.</div>'; return; }
   const n = Math.min(8, todo.length), pick = todo.slice(0, n);
@@ -662,7 +666,7 @@ $('bcopy').onclick = async () => {
     const ok = await copyClip(text);
     $('bmsg').innerHTML = '<div class="card">' + (ok ? 'Đã copy ' + n + ' ad' : 'Không tự copy được, hãy copy ô bên dưới') + (todo.length > n ? ' (còn ' + (todo.length - n) + ' ad chưa có, làm lô tiếp sau khi dán xong)' : '') + '. Dán vào chat với Claude, rồi quay lại bấm "2. Dán kết quả từ Claude".' + (ok ? '' : '<textarea rows="6" style="min-height:0">' + esc(text) + '</textarea>') + '</div>';
   }catch(e){ $('bmsg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; }
-};
+}
 $('bpaste').onclick = () => {
   $('bmsg').innerHTML = '<div class="card"><h2>Dán JSON hàng loạt do Claude viết</h2><textarea id="bpta" rows="8" style="min-height:0" placeholder="Dán mảng JSON (mỗi phần tử có id)..."></textarea><div style="margin-top:8px"><button class="pri" id="bpgo">Lưu vào các ad</button> <button class="sec" id="bpx">Đóng</button></div><div id="bpmsg"></div></div>';
   $('bpx').onclick = () => { $('bmsg').innerHTML = ''; };
@@ -885,7 +889,7 @@ function showDetail(id, switchTab){
   const mc = mechCard(a);
   $('detail').innerHTML =
     '<div class="dbar"><button class="sec" id="back">&larr; Quay lại</button><span class="sp"></span><div class="grp"><span class="lbl">Claude</span><button class="pri" id="ask" style="padding:7px 12px;font-size:13px">Copy để hỏi Claude</button><button class="sec" id="pad">Dán kết quả</button></div><button class="sec" id="edt">Chỉnh sửa</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch sang tiếng Việt</button>' : '') + '<button class="sec" id="kindbtn">' + (own ? 'Chuyển về ad tham khảo' : 'Chuyển sang ad của tôi') + '</button><button class="sec del" id="del">Xoá</button></div><div id="msg2"></div>' +
-    '<div class="hero"><h1 class="hero-t">' + esc(x.title) + '</h1><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
+    '<div class="hero"><h1 class="hero-t">' + esc(x.title) + ' <button class="sec" id="renbtn" style="padding:2px 10px;font-size:12px;vertical-align:middle">Đổi tên</button></h1><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
     '<div class="kpis">' + kpi('Tầng nhận thức', t.awareness) + kpi('Loại hook', hk.type) + '<div class="kpi"><div class="kl">Beat có mặt</div><div class="kv">' + nb + '/' + nbt + '</div>' + beatMeter(a) + '</div>' + (own ? kpi('Kế hoạch cải tiến', a.plan ? 'Đã có' : 'Chưa có') : kpi('Phần Claude', x.mechBy === 'Claude' ? 'Đã có' : 'Chưa có')) + '</div>' +
     (a.key_factor ? keyBox(a) : '<div class="keybox empty">Chưa có "Yếu tố quyết định nhất". Bấm "Copy để hỏi Claude" để bổ sung.</div>') +
     '<div class="hero-grid"><div><div id="vbox" style="margin:0 0 10px"><span class="muted">Đang tải video gốc...</span></div>' +
@@ -909,6 +913,7 @@ function showDetail(id, switchTab){
     '<div class="dpanel hidden" data-p="tx">' + (x.transcript ? '<div class="card"><h2>Lời thoại / chữ trên video (tiếng Việt)</h2><div style="white-space:pre-wrap">' + esc(x.transcript) + '</div></div>' : '<div class="card muted">Chưa có lời thoại.</div>') +
     (x.transcript_goc ? '<div class="card"><h2>Bản gốc' + (a.language ? ' (' + esc(a.language) + ')' : '') + '</h2><div style="white-space:pre-wrap">' + esc(x.transcript_goc) + '</div></div>' : '') + '</div>';
   if (own) bindOwn(x);
+  if ($('renbtn')) $('renbtn').onclick = async () => { const old = x.title, t = prompt('Tên mới cho ad này:', old); if (!t || !t.trim() || t.trim() === old) return; x.title = t.trim(); try{ await api('put', {entry: x}); showDetail(id, true); }catch(e){ x.title = old; alert(e.message || e); } };
   $('kindbtn').onclick = async () => { x.kind = own ? 'ref' : 'own'; try{ await api('put', {entry: x}); showDetail(id, true); }catch(e){ x.kind = own ? 'own' : 'ref'; alert(e.message || e); } };
   document.querySelectorAll('.dtab').forEach(b => b.onclick = () => { document.querySelectorAll('.dtab').forEach(c => c.classList.toggle('on', c === b)); document.querySelectorAll('.dpanel').forEach(pn => pn.classList.toggle('hidden', pn.dataset.p !== b.dataset.p)); });
   $('back').onclick = () => { $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); };
