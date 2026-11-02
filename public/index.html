@@ -565,7 +565,7 @@ function setMode(m){
   if (own) renderThr();
   $('empty').textContent = own ? 'Chưa có ad của bạn. Qua tab "Phân tích mới", chọn loại ad "Ad của LIGHTSOUL", hoặc mở một ad trong Thư viện và bấm "Chuyển sang ad của tôi".' : 'Chưa có ad nào. Qua tab "Phân tích mới" để thêm.';
 }
-let BB = null, bbTab = 'blocks', bbPanel = '', bbRole = '', bbStat = '', bbOpen = '';
+let BB = null, bbTab = 'idea', bbPanel = '', bbRole = '', bbStat = '', bbOpen = '';
 function takeBB(j){ const all = (j && j.ads) || []; BB = all.find(x => x.id === 'bb_library') || null; return all.filter(x => x.id !== 'bb_library'); }
 const bbOk = v => !(v == null || v === '' || isNaN(Number(v)));
 const bbP = v => bbOk(v) ? Number(v).toFixed(1) + '%' : '-';
@@ -602,7 +602,7 @@ function bbBlocksTab(){
       if (open){
         const adr = (b.ads || []).map(a => '<tr><td style="white-space:normal">' + esc(a.name) + '</td><td>' + (a.spend ? bbN(Number(a.spend) / 1e6) + ' tr' : '-') + '</td><td>' + bbN(a.cpm) + '</td><td>' + bbP(a.hook) + '</td><td>' + bbP(a.hold) + '</td><td>' + bbP(a.pm) + '</td><td>' + bbR(a.roas) + '</td></tr>').join('');
         const ex = (BB.exps || []).filter(e => e.test === b.name || (e.keep || []).indexOf(b.name) >= 0).map(e => '<span style="display:inline-block;background:' + (BB_XS[e.status] || BB_XS.plan)[1] + ';padding:2px 8px;border-radius:8px;margin:2px 4px 2px 0;font-size:12px">' + esc(e.code) + ' - ' + (BB_XS[e.status] || BB_XS.plan)[0] + '</span>').join('');
-        rows += '<tr><td colspan="9" style="white-space:normal;background:#FAF9FF;padding:10px 14px"><p style="margin:0 0 6px"><b>Trạng thái:</b> <select data-bbst="' + esc(b.name) + '" style="padding:3px 6px">' + ['validated', 'testing', 'weak', 'idea'].map(k => '<option value="' + k + '"' + (k === b.status ? ' selected' : '') + '>' + BB_ST[k][0] + '</option>').join('') + '</select> <span class="muted" style="font-size:12px">đổi khi khối thắng/thua lặp lại</span></p><p style="margin:0 0 6px"><b>Mô tả:</b> ' + esc(b.desc || '') + '</p>' + (b.best_for ? '<p style="margin:0 0 6px"><b>Dùng tốt nhất cho:</b> ' + esc(b.best_for) + '</p>' : '') + (b.next ? '<p style="margin:0 0 6px"><b>Áp dụng tiếp:</b> ' + esc(b.next) + '</p>' : '') + '<p style="margin:0 0 6px"><b>Nguồn:</b> ' + esc(b.origin || 'nội bộ') + '</p>' +
+        rows += '<tr><td colspan="9" style="white-space:normal;background:#FAF9FF;padding:10px 14px"><p style="margin:0 0 6px"><b>Trạng thái:</b> <select data-bbst="' + esc(b.name) + '" style="padding:3px 6px">' + ['validated', 'testing', 'weak', 'idea'].map(k => '<option value="' + k + '"' + (k === b.status ? ' selected' : '') + '>' + BB_ST[k][0] + '</option>').join('') + '</select> <span class="muted" style="font-size:12px">đổi khi khối thắng/thua lặp lại</span></p>' + bbSuggest(b) + '<p style="margin:0 0 6px"><b>Mô tả:</b> ' + esc(b.desc || '') + '</p>' + (b.best_for ? '<p style="margin:0 0 6px"><b>Dùng tốt nhất cho:</b> ' + esc(b.best_for) + '</p>' : '') + (b.next ? '<p style="margin:0 0 6px"><b>Áp dụng tiếp:</b> ' + esc(b.next) + '</p>' : '') + '<p style="margin:0 0 6px"><b>Nguồn:</b> ' + esc(b.origin || 'nội bộ') + '</p>' +
           (adr ? '<table class="own-t" style="margin:6px 0"><tr><th>Ad chứa khối này</th><th>Chi tiêu</th><th>CP/tin nhắn</th><th>Hook</th><th>Giữ chân</th><th>Mua/tin nhắn</th><th>ROAS Meta</th></tr>' + adr + '</table>' : '<p class="muted" style="margin:0 0 6px">Chưa có ad nào chạy khối này.</p>') + (ex ? '<p style="margin:6px 0 0"><b>Thử nghiệm liên quan:</b> ' + ex + '</p>' : '') + '</td></tr>';
       }
     });
@@ -625,12 +625,13 @@ const BB_DIMS = [['angle', 'Angle', 'Angle'], ['persona', 'Persona', 'Persona'],
 const BB_DET = ['Hook', 'Problem', 'Mechanism', 'Benefit', 'Proof', 'Objection', 'CTA'];
 const BB_TV = {angle: 'Angle', persona: 'Persona', awareness: 'Tầng nhận thức', format: 'Format', detail: 'Chi tiết (hook, CTA...)'};
 const BB_ICON = {validated: '✓ ', testing: '~ ', idea: '? ', weak: '✗ '};
-const bbConNew = () => ({ad: '', code: '', name: '', angle: '', persona: '', awareness: '', format: '', testvar: '', hyp: '', ok: '', change: '', det: {}});
+const bbConNew = () => ({ad: '', code: '', name: '', angle: '', persona: '', awareness: '', format: '', testvar: '', hyp: '', ok: '', change: '', adapt: '', idea: '', det: {}});
 let bbCon = bbConNew(), bbEdit = null, bbExSt = '';
 const bbRoleKey = r => (BB_DIMS.find(d => d[2] === r) || [])[0] || 'detail';
 function bbFind(role, name){ if (!name) return null; const b = ((BB && BB.blocks) || []).find(x => x.role === role && x.name === name); return b || {name: name, role: role, status: 'idea', isNew: true, desc: ''}; }
-function bbEnsure(role, name){ if (!name) return; BB.blocks = BB.blocks || []; if (!BB.blocks.some(x => x.role === role && x.name === name)) BB.blocks.push({name: name, role: role, desc: '', status: 'idea', wins: 0, best_for: '', next: '', origin: 'nội bộ', ads: [], score: null}); }
-function bbAdNames(){ const s = []; const add = n => { n = String(n || '').replace(/\s+/g, ' ').trim(); if (n && s.indexOf(n) < 0) s.push(n); }; (BB.win || []).forEach(w => add(w.name)); const o = lib.filter(x => x.kind === 'own'); (o.length ? o : lib).forEach(x => add(x.title)); return s; }
+function bbEnsure(role, name, origin, desc){ if (!name) return; BB.blocks = BB.blocks || []; if (!BB.blocks.some(x => x.role === role && x.name === name)) BB.blocks.push({name: name, role: role, desc: desc || '', status: 'idea', wins: 0, best_for: '', next: '', origin: origin || 'nội bộ', ads: [], score: null}); }
+function bbAdNames(){ const s = []; const add = n => { n = String(n || '').replace(/\s+/g, ' ').trim(); if (n && s.indexOf(n) < 0) s.push(n); }; (BB.win || []).forEach(w => add(w.name)); lib.forEach(x => add(x.title)); return s; }
+const bbIsExt = n => lib.some(x => x.kind !== 'own' && bbNorm(x.title) === bbNorm(n));
 function bbDLs(){ return BB_DIMS.map(d => '<datalist id="dl-' + d[0] + '">' + ((BB.blocks || []).filter(b => b.role === d[2]).map(b => '<option value="' + esc(b.name) + '"></option>').join('')) + '</datalist>').join('') + '<datalist id="dl-ad">' + bbAdNames().map(n => '<option value="' + esc(n) + '"></option>').join('') + '</datalist>'; }
 function bbConFromAd(ad){ const n = bbNorm(ad); BB_DIMS.forEach(d => { const c = (BB.blocks || []).filter(b => b.role === d[2] && (b.ads || []).some(a => bbNorm(a.name) === n)); if (c.length){ c.sort((p, q) => (p.status === 'validated' ? 0 : 1) - (q.status === 'validated' ? 0 : 1)); bbCon[d[0]] = c[0].name; } }); }
 function bbPickChips(key, role){
@@ -671,13 +672,13 @@ function bbBuildTab(){
   const B = BB.blocks || [];
   const step = (n, t) => '<div style="font-weight:700;color:#4B3F8F;margin:12px 0 6px"><span style="background:#6B5CE7;color:#fff;border-radius:50%;display:inline-block;width:20px;height:20px;text-align:center;font-size:12px;line-height:20px;margin-right:6px">' + n + '</span>' + t + '</div>';
   const adNames = bbAdNames();
-  const adOpts = '<option value="">- không chọn / ý tưởng từ đầu -</option>' + adNames.map(n => '<option value="' + esc(n) + '"' + (bbNorm(n) === bbNorm(bbCon.ad) ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+  const adOpts = '<option value="">- không chọn / ý tưởng từ đầu -</option>' + adNames.map(n => '<option value="' + esc(n) + '"' + (bbNorm(n) === bbNorm(bbCon.ad) ? ' selected' : '') + '>' + (bbIsExt(n) ? '[ngoài] ' : '') + esc(n) + '</option>').join('');
   const fromAd = bbCon.ad ? B.filter(b => (b.ads || []).some(a => bbNorm(a.name) === bbNorm(bbCon.ad))).map(b => bbPill(b.status).replace('<span ', '<span title="' + esc(b.role) + '" ') + ' <span style="font-size:12px">' + esc(b.role) + ': ' + esc(b.name) + '</span>').join('<br>') : '';
   const dimF = d => '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12.5px;font-weight:700">' + d[1] + '</span><label style="font-size:12px;cursor:pointer"><input type="radio" name="contv" data-contv="' + d[0] + '"' + (bbCon.testvar === d[0] ? ' checked' : '') + '> đây là biến test</label></div><input type="text" list="dl-' + d[0] + '" data-conin="' + d[0] + '" value="' + esc(bbCon[d[0]] || '') + '" placeholder="Chọn khối có sẵn hoặc gõ khối mới" style="width:100%;padding:6px 8px;margin-top:3px"><div>' + bbPickChips(d[0], d[2]) + '</div></div>';
   const det = BB_DET.map(r => { const L = B.filter(b => b.role === r); return '<div style="margin-bottom:6px"><span style="font-size:12px;font-weight:700">' + r + '</span><select data-condet="' + r + '" style="width:100%;padding:5px 8px;margin-top:2px"><option value="">- bỏ qua -</option>' + L.map(b => '<option value="' + esc(b.name) + '"' + (b.name === bbCon.det[r] ? ' selected' : '') + '>' + BB_ICON[b.status] + esc(b.name) + '</option>').join('') + '</select></div>'; }).join('');
   const fld = (k, l, ph) => '<label style="display:block;margin-bottom:8px"><span style="font-size:12px;font-weight:700">' + l + '</span><input type="text" data-conin="' + k + '" value="' + esc(bbCon[k] || '') + '" placeholder="' + esc(ph) + '" style="width:100%;padding:6px 8px;margin-top:3px"></label>';
   const guide = '<div style="background:#FAF9FF;border:1px solid #E4E0F2;border-radius:10px;padding:10px 14px;margin-bottom:6px;font-size:13px"><b>Quy trình của đội:</b> phân tích 1 ad theo Angle, Persona, Tầng nhận thức, Format (tab Ad win nhất) &rarr; nhặt khối thắng vào 4 chiều dưới đây &rarr; chọn <b>1 chiều</b> làm biến test &rarr; lưu thành thử nghiệm. Gõ tên mới nếu muốn test thứ chưa có trong kho.</div>';
-  return bbDLs() + guide + '<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:310px">' + step(1, 'Ad gốc đã phân tích (nhặt khối win)') + '<select data-conad style="width:100%;padding:6px 8px">' + adOpts + '</select>' + (fromAd ? '<div style="margin-top:6px;line-height:1.7">' + fromAd + '</div>' : '') + step(2, 'Khung 4 chiều: chọn khối, đánh dấu 1 biến test') + BB_DIMS.map(dimF).join('') + '<div style="margin-bottom:8px"><label style="font-size:12px;cursor:pointer"><input type="radio" name="contv" data-contv="detail"' + (bbCon.testvar === 'detail' ? ' checked' : '') + '> Biến test là chi tiết (hook, CTA, proof...) thay vì 4 chiều</label></div><details' + (Object.keys(bbCon.det).some(k => bbCon.det[k]) ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;font-size:12.5px;margin-bottom:6px">Chi tiết trong video (tuỳ chọn): Hook, Problem, Mechanism, CTA...</summary>' + det + '</details></div><div style="flex:1;min-width:310px;position:sticky;top:8px">' + step(3, 'Kiểm tra và lưu') + fld('name', 'Tên concept', 'vd. Anniversary + hook trao quà') + fld('code', 'Mã thử nghiệm', 'vd. ANN4_A1') + '<div id="conchk" style="margin-bottom:8px">' + bbConPanel() + '</div><label style="display:block;margin-bottom:8px"><span style="font-size:12px;font-weight:700">Giả thuyết</span><textarea data-conin="hyp" rows="2" style="min-height:0;width:100%;margin-top:3px" placeholder="Vì sao concept này sẽ thắng?">' + esc(bbCon.hyp || '') + '</textarea></label>' + fld('ok', 'Thành công khi', 'vd. Hook rate trên 20%, mua/tin nhắn trên 3,5%') + fld('change', 'Nội dung đổi cụ thể (tuỳ chọn)', 'vd. Đổi persona từ nữ sang nam tự mua') + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="pri" id="conbrief">Copy brief cho Claude viết script</button><button class="sec" id="consave">Lưu thành thử nghiệm</button><button class="sec" id="conreset">Làm lại</button></div></div></div>';
+  return bbDLs() + (bbCon.idea ? '<div style="background:#EDE9FE;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:13px">Đang lắp từ ý tưởng <b>' + esc(((BB.ideas || []).find(i => i.id === bbCon.idea) || {}).title || '') + '</b>. Chiều biến test đã điền sẵn; 3 chiều còn lại được điền bằng khối đã validate tốt nhất, hãy kiểm tra lại.</div>' : '') + guide + '<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:310px">' + step(1, 'Ad gốc đã phân tích (nhặt khối win)') + '<select data-conad style="width:100%;padding:6px 8px">' + adOpts + '</select>' + (fromAd ? '<div style="margin-top:6px;line-height:1.7">' + fromAd + '</div>' : '') + step(2, 'Khung 4 chiều: chọn khối, đánh dấu 1 biến test') + BB_DIMS.map(dimF).join('') + '<div style="margin-bottom:8px"><label style="font-size:12px;cursor:pointer"><input type="radio" name="contv" data-contv="detail"' + (bbCon.testvar === 'detail' ? ' checked' : '') + '> Biến test là chi tiết (hook, CTA, proof...) thay vì 4 chiều</label></div><details' + (Object.keys(bbCon.det).some(k => bbCon.det[k]) ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;font-size:12.5px;margin-bottom:6px">Chi tiết trong video (tuỳ chọn): Hook, Problem, Mechanism, CTA...</summary>' + det + '</details></div><div style="flex:1;min-width:310px;position:sticky;top:8px">' + step(3, 'Kiểm tra và lưu') + fld('name', 'Tên concept', 'vd. Anniversary + hook trao quà') + fld('code', 'Mã thử nghiệm', 'vd. ANN4_A1') + '<div id="conchk" style="margin-bottom:8px">' + bbConPanel() + '</div><label style="display:block;margin-bottom:8px"><span style="font-size:12px;font-weight:700">Giả thuyết</span><textarea data-conin="hyp" rows="2" style="min-height:0;width:100%;margin-top:3px" placeholder="Vì sao concept này sẽ thắng?">' + esc(bbCon.hyp || '') + '</textarea></label>' + fld('ok', 'Thành công khi', 'vd. Hook rate trên 20%, mua/tin nhắn trên 3,5%') + fld('change', 'Nội dung đổi cụ thể (tuỳ chọn)', 'vd. Đổi persona từ nữ sang nam tự mua') + fld('adapt', 'Chỉnh tối thiểu để các chiều khớp nhau (tuỳ chọn)', 'vd. Đổi lời mở đầu cho khớp persona mới') + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="pri" id="conbrief">Copy brief cho Claude viết script</button><button class="sec" id="consave">Lưu thành thử nghiệm</button><button class="sec" id="conreset">Làm lại</button></div></div></div>';
 }
 function bbExForm(e, idx){
   const f = (k, l, ph, extra) => '<label style="display:block;margin-bottom:8px;flex:1;min-width:150px"><span style="font-size:11.5px;font-weight:700">' + l + '</span><input type="text" id="exf-' + k + '" value="' + esc(e[k] || '') + '" placeholder="' + esc(ph || '') + '" ' + (extra || '') + ' style="width:100%;padding:5px 7px;margin-top:2px"></label>';
@@ -692,26 +693,87 @@ function bbExForm(e, idx){
     '<div style="display:flex;gap:10px;flex-wrap:wrap">' + ta('copy', 'Gợi ý / ghi chú', '') + ta('result', 'Kết quả / bài học', 'hook rate, chi phí tin nhắn, mua/tin nhắn...') + '</div>' +
     '<div style="display:flex;gap:8px;margin-top:4px"><button class="pri" data-exsave="' + idx + '">Lưu</button><button class="sec" data-excancel>Hủy</button>' + (idx === 'new' ? '' : '<button class="sec" data-exdel="' + idx + '" style="color:#991B1B;margin-left:auto">Xóa thử nghiệm</button>') + '</div></div>';
 }
+const bbRules = () => Object.assign({minSpend: 3, maxCpm: 35000, minPm: 3.5, perWeek: 3}, (BB && BB.rules) || {});
+function bbAdPass(a){ const r = bbRules(); if (Number(a.spend || 0) / 1e6 < r.minSpend) return 'low'; if (!bbOk(a.cpm) && !bbOk(a.pm)) return 'low'; const okc = !bbOk(a.cpm) || Number(a.cpm) <= r.maxCpm, okp = !bbOk(a.pm) || Number(a.pm) >= r.minPm; return okc && okp ? 'pass' : 'fail'; }
+function bbSuggest(b){
+  const ads = b.ads || [];
+  if (!ads.length) return '<p class="muted" style="margin:0 0 6px;font-size:12px"><b>Gợi ý theo luật:</b> Ý tưởng (chưa có ad nào chạy).</p>';
+  const R = bbRules(); const ev = ads.map(a => [a, bbAdPass(a)]);
+  const pass = ev.filter(x => x[1] === 'pass').length, fail = ev.filter(x => x[1] === 'fail').length, low = ev.length - pass - fail;
+  const sug = pass >= 3 ? 'validated' : (fail >= 2 && pass === 0 ? 'weak' : 'testing');
+  const list = ev.map(x => '<span style="display:inline-block;margin:1px 10px 1px 0;color:' + (x[1] === 'pass' ? '#166534' : x[1] === 'fail' ? '#991B1B' : '#6B7280') + '">' + (x[1] === 'pass' ? '✓' : x[1] === 'fail' ? '✗' : '·') + ' ' + esc(String(x[0].name).replace(/\s+/g, ' ').slice(0, 34)) + '</span>').join('');
+  return '<p style="margin:0 0 6px;font-size:12.5px"><b>Gợi ý theo luật:</b> ' + bbPill(sug) + ' <span class="muted">(' + pass + ' ad đạt, ' + fail + ' dưới ngưỡng, ' + low + ' chưa đủ chi tiêu ≥ ' + R.minSpend + ' tr). Luật: validate khi ≥3 ad đạt; điểm yếu khi ≥2 ad dưới ngưỡng và 0 ad đạt.</span>' + (sug !== b.status ? ' <b style="color:#B45309">Khác trạng thái hiện tại</b>' : '') + '<br>' + list + '</p>';
+}
+function bbVerdict(e){
+  const m = e.m || {}, R = bbRules();
+  if (!bbOk(m.spend) || Number(m.spend) < R.minSpend) return ['#E5E7EB', '#374151', 'Chưa đủ dữ liệu: cần chi từ ' + R.minSpend + ' tr'];
+  if (!bbOk(m.cpm) && !bbOk(m.pm)) return ['#E5E7EB', '#374151', 'Nhập CP/tin nhắn hoặc mua/tin nhắn để có gợi ý'];
+  const okc = !bbOk(m.cpm) || Number(m.cpm) <= R.maxCpm, okp = !bbOk(m.pm) || Number(m.pm) >= R.minPm;
+  return okc && okp ? ['#DCFCE7', '#166534', 'Đạt ngưỡng: gợi ý Thắng'] : ['#FEE2E2', '#991B1B', 'Dưới ngưỡng: gợi ý Thua (' + [okc ? '' : 'CP/tin nhắn cao', okp ? '' : 'mua/tin nhắn thấp'].filter(Boolean).join(', ') + ')'];
+}
+const bbVdHtml = e => { const v = bbVerdict(e); return '<span data-vd="' + e._i + '" style="background:' + v[0] + ';color:' + v[1] + ';border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700">' + esc(v[2]) + '</span>'; };
+const BB_CW = {'Cao': 1, 'Vừa': 0.7, 'Thấp': 0.4};
+const BB_IS = {wait: ['Chờ test', '#E5E7EB'], pick: ['Đã chọn', '#FEF3C7'], done: ['Đã lên thử nghiệm', '#DCFCE7'], drop: ['Bỏ', '#FEE2E2']};
+const bbIdScore = i => Math.round((Number(i.impact) || 3) * (Number(i.ease) || 3) * (BB_CW[i.conf] || 0.7) * 10) / 10;
+let bbIdSt = '', bbIdEdit = null;
+const bbDimRole = k => (BB_DIMS.find(d => d[0] === k) || [])[2];
+const bbDimLabel = k => (BB_DIMS.find(d => d[0] === k) || [])[1] || k;
+function bbIdeaForm(it, idx){
+  const f = (k, l, ph, extra) => '<label style="display:block;margin-bottom:8px;flex:1;min-width:160px"><span style="font-size:11.5px;font-weight:700">' + l + '</span><input type="text" id="idf-' + k + '" value="' + esc(it[k] || '') + '" placeholder="' + esc(ph || '') + '" ' + (extra || '') + ' style="width:100%;padding:5px 7px;margin-top:2px"></label>';
+  const sel = (k, l, opts, cur) => '<label style="display:block;margin-bottom:8px;flex:1;min-width:130px"><span style="font-size:11.5px;font-weight:700">' + l + '</span><select id="idf-' + k + '" style="width:100%;padding:5px 7px;margin-top:2px">' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
+  const ta = (k, l, ph) => '<label style="display:block;margin-bottom:8px;flex:1;min-width:220px"><span style="font-size:11.5px;font-weight:700">' + l + '</span><textarea id="idf-' + k + '" rows="2" placeholder="' + esc(ph || '') + '" style="min-height:0;width:100%;margin-top:2px">' + esc(it[k] || '') + '</textarea></label>';
+  const n15 = [1, 2, 3, 4, 5].map(n => [n, n]);
+  return '<div style="background:#FAF9FF;border:1px solid #6B5CE7;border-radius:10px;padding:12px;margin-bottom:10px"><div style="font-weight:700;color:#4B3F8F;margin-bottom:8px">' + (idx === 'new' ? 'Thêm ý tưởng' : 'Sửa ý tưởng') + '</div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">' + f('title', 'Tên ý tưởng', 'vd. Tier list quà tặng') + sel('dim', 'Thành phần rút ra (chỉ 1)', BB_DIMS.map(d => [d[0], d[1]]), it.dim || 'format') + f('value', 'Giá trị cụ thể', 'vd. Tier list quà tặng') + '</div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">' + f('src', 'Nguồn (tên ad của bạn hoặc link/đối thủ)', 'Chọn hoặc dán link', 'list="dl-ad"') + sel('origin', 'Nguồn', [['nội bộ', 'Nội bộ (ad của bạn)'], ['ngoài', 'Bên ngoài']], it.origin || 'ngoài') + sel('conf', 'Độ tin cậy nguồn', [['Cao', 'Cao'], ['Vừa', 'Vừa'], ['Thấp', 'Thấp']], it.conf || 'Thấp') + '</div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">' + ta('why', 'Vì sao tin ý tưởng này (chạy bao lâu, nhiều biến thể, nhiều bên dùng...)', 'Nếu chưa có bằng chứng, ghi "chưa có"') + ta('keepnote', 'Phần còn lại giữ bằng khối nào (tuỳ chọn)', 'vd. giữ Angle và Persona đã validate') + '</div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">' + sel('impact', 'Tác động (1-5)', n15, it.impact || 3) + sel('ease', 'Độ dễ làm (1-5)', n15, it.ease || 3) + sel('status', 'Trạng thái', Object.keys(BB_IS).map(k => [k, BB_IS[k][0]]), it.status || 'wait') + '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:4px"><button class="pri" data-idsave="' + idx + '">Lưu</button><button class="sec" data-idcancel>Hủy</button>' + (idx === 'new' ? '' : '<button class="sec" data-iddel="' + idx + '" style="color:#991B1B;margin-left:auto">Xóa</button>') + '</div></div>';
+}
+function bbIdeaTab(){
+  const R = bbRules(); const I = (BB.ideas || []).map((x, i) => Object.assign({_i: i}, x));
+  const waiting = I.filter(i => !i.status || i.status === 'wait').sort((a, b) => bbIdScore(b) - bbIdScore(a));
+  const top = new Set(waiting.slice(0, R.perWeek).map(i => i._i));
+  const cnt = k => I.filter(i => (i.status || 'wait') === k).length;
+  const chips = bbChips([['', 'Tất cả (' + I.length + ')']].concat(Object.keys(BB_IS).map(k => [k, BB_IS[k][0] + ' (' + cnt(k) + ')'])), bbIdSt, 'data-idfilter');
+  const L = I.filter(i => !bbIdSt || (i.status || 'wait') === bbIdSt).sort((a, b) => ((a.status === 'wait' || !a.status) ? 0 : 1) - ((b.status === 'wait' || !b.status) ? 0 : 1) || bbIdScore(b) - bbIdScore(a));
+  const card = i => {
+    if (bbIdEdit === i._i) return bbIdeaForm(i, i._i);
+    const st = i.status || 'wait', ext = i.origin === 'ngoài';
+    return '<div style="background:#fff;border:1px solid ' + (top.has(i._i) ? '#6B5CE7' : '#E4E0F2') + ';border-radius:10px;padding:10px 12px;margin-bottom:10px">' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + esc(i.title) + '</b><span style="background:#EDE9FE;color:#4B3F8F;border-radius:8px;padding:1px 8px;font-size:11.5px;font-weight:700">' + esc(bbDimLabel(i.dim)) + ': ' + esc(i.value || '') + '</span>' + (top.has(i._i) ? '<span style="background:#6B5CE7;color:#fff;border-radius:8px;padding:1px 8px;font-size:11px;font-weight:700">NÊN TEST TUẦN NÀY</span>' : '') +
+      '<span style="margin-left:auto;display:flex;gap:6px;align-items:center"><span style="font-size:12px"><b>Điểm ' + bbIdScore(i) + '</b></span><select data-idst="' + i._i + '" style="padding:3px 6px;background:' + BB_IS[st][1] + '">' + Object.keys(BB_IS).map(k => '<option value="' + k + '"' + (k === st ? ' selected' : '') + '>' + BB_IS[k][0] + '</option>').join('') + '</select></span></div>' +
+      '<div style="font-size:12.5px;margin-top:6px"><span style="background:' + (ext ? '#FEF3C7' : '#DCFCE7') + ';border-radius:8px;padding:1px 8px;font-size:11.5px">' + (ext ? 'Nguồn ngoài' : 'Nội bộ') + '</span> Tin cậy ' + esc(i.conf || '-') + ' · Tác động ' + (i.impact || '-') + ' · Dễ làm ' + (i.ease || '-') + (i.src ? ' · Nguồn: ' + esc(i.src) : '') + '</div>' +
+      '<div style="font-size:12.5px;margin-top:4px"><b>Bằng chứng:</b> ' + esc(i.why || 'chưa có') + '</div>' + (i.keepnote ? '<div style="font-size:12.5px;margin-top:3px"><b>Giữ nguyên:</b> ' + esc(i.keepnote) + '</div>' : '') + (i.exp ? '<div style="font-size:12.5px;margin-top:3px"><b>Thử nghiệm:</b> ' + esc(i.exp) + '</div>' : '') +
+      '<div style="margin-top:8px;display:flex;gap:6px"><button class="pri" data-idbuild="' + i._i + '" style="padding:4px 12px;font-size:12px">Lắp concept từ ý tưởng này</button><button class="sec" data-idedit="' + i._i + '" style="padding:4px 12px;font-size:12px">Sửa</button></div></div>';
+  };
+  return bbDLs() + '<div style="background:#FAF9FF;border:1px solid #E4E0F2;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13px"><b>Kho ý tưởng:</b> mỗi ý tưởng chỉ rút ra <b>1 thành phần</b> (Angle, Persona, Tầng nhận thức hoặc Format) từ ad của bạn hoặc ad bên ngoài, ghi nguồn và độ tin cậy. Điểm = tác động × độ dễ × độ tin cậy (Cao 1, Vừa 0,7, Thấp 0,4). Mỗi tuần chọn ' + R.perWeek + ' ý tưởng điểm cao nhất rồi bấm "Lắp concept". Nguồn ngoài chỉ là giả thuyết, nên mặc định độ tin cậy thấp.</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + chips + '<button class="pri" data-idnew style="padding:5px 12px;font-size:12px;margin-left:auto">+ Thêm ý tưởng</button></div>' + (bbIdEdit === 'new' ? bbIdeaForm({}, 'new') : '') + (L.map(card).join('') || '<p class="muted">Chưa có ý tưởng nào.</p>');
+}
 function bbExpTab(){
-  const E = BB.exps || [];
+  const E = BB.exps || []; const R = bbRules();
   const cnt = k => E.filter(e => (e.status || 'plan') === k).length;
   const chips = bbChips([['', 'Tất cả (' + E.length + ')']].concat(['plan', 'run', 'win', 'lose'].map(k => [k, BB_XS[k][0] + ' (' + cnt(k) + ')'])), bbExSt, 'data-exfilter');
   const pri = {'Cao': '#EF4444', 'Trung bình': '#F59E0B', 'Thấp': '#9CA3AF'}, po = {'Cao': 0, 'Trung bình': 1, 'Thấp': 2};
   const L = E.map((e, i) => Object.assign({_i: i}, e)).filter(e => !bbExSt || (e.status || 'plan') === bbExSt).sort((a, b) => (po[a.p] == null ? 1 : po[a.p]) - (po[b.p] == null ? 1 : po[b.p]) || a._i - b._i);
+  const ru = (k, l, w) => '<label style="font-size:12px;display:flex;flex-direction:column;gap:2px"><span>' + l + '</span><input type="number" step="any" data-rule="' + k + '" value="' + R[k] + '" style="width:' + w + 'px;padding:4px 6px"></label>';
+  const rules = '<details style="background:#FAF9FF;border:1px solid #E4E0F2;border-radius:10px;padding:8px 12px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:700;font-size:13px">Luật chốt kết quả (đặt trước khi chạy): chi từ ' + R.minSpend + ' tr, CP/tin nhắn tối đa ' + bbN(R.maxCpm) + ', mua/tin nhắn tối thiểu ' + R.minPm + '%</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">' + ru('minSpend', 'Chi tiêu tối thiểu để đọc (triệu)', 110) + ru('maxCpm', 'CP/tin nhắn tối đa (VND)', 130) + ru('minPm', 'Mua/tin nhắn tối thiểu (%)', 130) + ru('perWeek', 'Số thử nghiệm mỗi tuần', 110) + '</div><p class="muted" style="margin:8px 0 0;font-size:12px">Đây là ngưỡng mặc định do mình đặt, bạn hãy thay bằng ngưỡng hòa vốn thật của mình. Công cụ chỉ gợi ý Thắng/Thua; bạn vẫn là người chốt. Lượt mua Meta thấp hơn đơn thật nên ghi thêm số đơn thật nếu có. <span id="rulemsg"></span></p></details>';
   const card = e => {
     if (bbEdit === e._i) return bbExForm(e, e._i);
-    const tv = e.testvar || 'detail', st = e.status || 'plan';
+    const tv = e.testvar || 'detail', st = e.status || 'plan', m = e.m || {};
     const box = d => { const t = tv === d[0]; return '<div style="flex:1;min-width:120px;border:1px solid ' + (t ? '#6B5CE7' : '#E4E0F2') + ';background:' + (t ? '#EDE9FE' : '#fff') + ';border-radius:8px;padding:5px 8px"><div style="font-size:10.5px;color:#6B7280;display:flex;justify-content:space-between"><span>' + d[1] + '</span>' + (t ? '<b style="color:#6B5CE7">BIẾN TEST</b>' : '') + '</div><div style="font-size:12.5px;font-weight:600">' + esc(e[d[0]] || '-') + '</div></div>'; };
     const keep = Array.isArray(e.keep) ? e.keep.join(', ') : (e.keep || '');
+    const mi = (k, l, w) => '<label style="font-size:11px;display:flex;flex-direction:column;gap:2px"><span class="muted">' + l + '</span><input type="number" step="any" data-exm="' + e._i + ':' + k + '" value="' + (m[k] == null ? '' : m[k]) + '" style="width:' + w + 'px;padding:3px 5px;font-size:12px"></label>';
     return '<div style="background:#fff;border:1px solid #E4E0F2;border-left:6px solid ' + (pri[e.p] || '#9CA3AF') + ';border-radius:10px;padding:10px 12px;margin-bottom:10px">' +
-      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(e.code) + '</b><span style="font-weight:600">' + esc(e.name || '') + '</span><span class="muted" style="font-size:12px">Ưu tiên ' + esc(e.p || '-') + (e.owner ? ' · ' + esc(e.owner) : '') + (e.src ? ' · ' + esc(e.src) : '') + '</span><span style="margin-left:auto;display:flex;gap:6px;align-items:center"><select data-expst="' + e._i + '" style="padding:3px 6px;background:' + BB_XS[st][1] + '">' + ['plan', 'run', 'win', 'lose'].map(s => '<option value="' + s + '"' + (s === st ? ' selected' : '') + '>' + BB_XS[s][0] + '</option>').join('') + '</select><button class="sec" data-exedit="' + e._i + '" style="padding:3px 10px;font-size:12px">Sửa</button></span></div>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(e.code) + '</b><span style="font-weight:600">' + esc(e.name || '') + '</span><span class="muted" style="font-size:12px">Ưu tiên ' + esc(e.p || '-') + (e.owner ? ' · ' + esc(e.owner) : '') + (e.origin === 'ngoài' ? ' · nguồn ngoài' : '') + '</span><span style="margin-left:auto;display:flex;gap:6px;align-items:center"><select data-expst="' + e._i + '" style="padding:3px 6px;background:' + BB_XS[st][1] + '">' + ['plan', 'run', 'win', 'lose'].map(s => '<option value="' + s + '"' + (s === st ? ' selected' : '') + '>' + BB_XS[s][0] + '</option>').join('') + '</select><button class="sec" data-exedit="' + e._i + '" style="padding:3px 10px;font-size:12px">Sửa</button></span></div>' +
       (e.ad ? '<div class="muted" style="font-size:12px;margin:3px 0 6px">Ad gốc: ' + esc(e.ad) + '</div>' : '<div style="height:6px"></div>') +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + BB_DIMS.map(box).join('') + '</div>' +
-      '<div style="font-size:12.5px;margin-top:8px"><b>Đổi' + (tv === 'detail' ? ' (chi tiết)' : '') + ':</b> ' + esc((e.test && tv === 'detail' ? '[' + e.test + '] ' : '') + (e.change || '-')) + '</div>' + (keep ? '<div style="font-size:12.5px;margin-top:3px"><b>Giữ:</b> ' + esc(keep) + '</div>' : '') +
+      '<div style="font-size:12.5px;margin-top:8px"><b>Đổi' + (tv === 'detail' ? ' (chi tiết)' : '') + ':</b> ' + esc((e.test && tv === 'detail' ? '[' + e.test + '] ' : '') + (e.change || '-')) + '</div>' + (e.adapt ? '<div style="font-size:12.5px;margin-top:3px"><b>Chỉnh tối thiểu để khớp:</b> ' + esc(e.adapt) + '</div>' : '') + (keep ? '<div style="font-size:12.5px;margin-top:3px"><b>Giữ:</b> ' + esc(keep) + '</div>' : '') +
       '<div style="font-size:12.5px;margin-top:3px"><b>Giả thuyết:</b> ' + esc(e.hyp || '-') + '</div><div style="font-size:12.5px;margin-top:3px"><b>Thành công khi:</b> ' + esc(e.ok || '-') + '</div>' + (e.copy ? '<div style="font-size:12px;margin-top:4px;background:#FAF9FF;border-radius:6px;padding:4px 8px"><b>Gợi ý:</b> ' + esc(e.copy) + '</div>' : '') +
+      '<div style="margin-top:8px;border-top:1px dashed #E4E0F2;padding-top:8px"><div style="font-size:11.5px;font-weight:700;margin-bottom:4px">Số liệu thực tế</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">' + mi('spend', 'Chi tiêu (triệu)', 90) + mi('cpm', 'CP/tin nhắn (VND)', 100) + mi('hook', 'Hook (%)', 70) + mi('hold', 'Giữ chân (%)', 75) + mi('pm', 'Mua/tin nhắn (%)', 100) + mi('orders', 'Đơn thật', 75) + '<span style="margin-bottom:2px">' + bbVdHtml(e) + '</span></div></div>' +
       '<input type="text" data-expres="' + e._i + '" value="' + esc(e.result || '') + '" placeholder="Kết quả / bài học (hook rate, chi phí tin nhắn...)" style="margin-top:8px;width:100%;padding:5px 8px;font-size:12.5px"></div>';
   };
-  return bbDLs() + '<p class="muted" style="margin:0 0 8px">Mỗi thử nghiệm đổi MỘT biến (ô tím). Đổi trạng thái ở ô chọn, ghi kết quả ở ô dưới (tự lưu), bấm Sửa để chỉnh mọi trường.</p><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + chips + '<button class="pri" data-exnew style="padding:5px 12px;font-size:12px;margin-left:auto">+ Thêm thử nghiệm</button></div>' + (bbEdit === 'new' ? bbExForm({}, 'new') : '') + (L.map(card).join('') || '<p class="muted">Chưa có thử nghiệm nào trong mục này.</p>');
+  return bbDLs() + '<p class="muted" style="margin:0 0 8px">Mỗi thử nghiệm đổi MỘT biến (ô tím). Nhập số liệu thực tế để công cụ so với luật chốt; đổi trạng thái khi bạn quyết định.</p>' + rules + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + chips + '<button class="pri" data-exnew style="padding:5px 12px;font-size:12px;margin-left:auto">+ Thêm thử nghiệm</button></div>' + (bbEdit === 'new' ? bbExForm({}, 'new') : '') + (L.map(card).join('') || '<p class="muted">Chưa có thử nghiệm nào trong mục này.</p>');
 }
 function bbHtml(){
   const head = '<h2>Building Blocks của tôi</h2>';
@@ -720,8 +782,8 @@ function bbHtml(){
   const cnt = s => B.filter(b => b.status === s).length;
   const kp = (n, l, c) => '<div style="flex:1;min-width:120px;background:' + c + ';border-radius:10px;padding:8px 12px"><div style="font-size:22px;font-weight:800">' + n + '</div><div style="font-size:12px">' + l + '</div></div>';
   const kpis = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px">' + kp(cnt('validated'), 'Khối đã validate (làm nền 80%)', '#DCFCE7') + kp(cnt('testing') + cnt('idea'), 'Khối đang test / ý tưởng', '#FEF3C7') + kp(cnt('weak'), 'Điểm yếu cần vá', '#FEE2E2') + kp(E.filter(e => e.status === 'run').length + '/' + E.length, 'Thử nghiệm đang chạy / tổng', '#EDE9FE') + '</div>';
-  const tabs = [['build', 'Lắp concept từ khối'], ['blocks', 'Khối theo vai trò'], ['win', 'Ad win nhất'], ['exp', 'Thử nghiệm (tracking)']].map(t => '<button class="' + (bbTab === t[0] ? 'pri' : 'sec') + '" data-bbtab="' + t[0] + '" style="padding:6px 12px;font-size:13px">' + t[1] + '</button>').join(' ');
-  const body = bbTab === 'win' ? bbWinTab() : bbTab === 'exp' ? bbExpTab() : bbTab === 'build' ? bbBuildTab() : bbBlocksTab();
+  const tabs = [['idea', 'Kho ý tưởng'], ['build', 'Lắp concept từ khối'], ['blocks', 'Khối theo vai trò'], ['win', 'Ad win nhất'], ['exp', 'Thử nghiệm (tracking)']].map(t => '<button class="' + (bbTab === t[0] ? 'pri' : 'sec') + '" data-bbtab="' + t[0] + '" style="padding:6px 12px;font-size:13px">' + t[1] + '</button>').join(' ');
+  const body = bbTab === 'win' ? bbWinTab() : bbTab === 'exp' ? bbExpTab() : bbTab === 'build' ? bbBuildTab() : bbTab === 'idea' ? bbIdeaTab() : bbBlocksTab();
   return '<div class="card">' + head + '<p class="muted" style="margin:0">' + (BB.source ? esc(BB.source) + '. ' : '') + (BB.updated ? 'Cập nhật ' + esc(BB.updated) + '.' : '') + '</p>' + kpis + '<div style="margin:8px 0 12px">' + tabs + '</div>' + body + bbBtns() + '</div>';
 }
 async function bbSave(){ BB.updated = new Date().toISOString().slice(0, 10); await api('put', {entry: BB}); }
@@ -783,12 +845,49 @@ function bindBB(el){
     const code = (bbCon.code || '').trim() || ('CON' + (E.length + 1));
     if (E.some(e => e.code === code)){ msg('Mã ' + code + ' đã tồn tại, hãy đổi mã.'); return; }
     const snap = JSON.stringify(BB);
-    k.dims.forEach(x => { if (x[1] && x[1].isNew) bbEnsure(x[0][2], x[1].name); });
+    const org = bbCon.idea ? (((BB.ideas || []).find(i => i.id === bbCon.idea) || {}).origin || 'nội bộ') : (bbCon.ad && bbIsExt(bbCon.ad) ? 'ngoài' : 'nội bộ'); k.dims.forEach(x => { if (x[1] && x[1].isNew) bbEnsure(x[0][2], x[1].name, org); });
     k.det.forEach(x => { if (x[1] && x[1].isNew) bbEnsure(x[0], x[1].name); });
     const tn = k.weak.concat(k.nv).map(b => b.name);
-    E.push({code, name: bbCon.name, ad: bbCon.ad, angle: bbCon.angle, persona: bbCon.persona, awareness: bbCon.awareness, format: bbCon.format, testvar: k.ev || 'detail', test: tn.join('; '), change: bbCon.change || (tn.length ? 'Biến test: ' + tn.join('; ') : 'Chưa có biến test'), keep: k.val.map(b => b.name), hyp: bbCon.hyp, ok: bbCon.ok, copy: '', p: 'Trung bình', owner: '', src: 'Đội', status: 'plan', result: ''});
-    try{ await bbSave(); bbCon = bbConNew(); bbTab = 'exp'; bbEdit = null; renderStats(); }catch(err){ BB = JSON.parse(snap); msg('Không lưu được: ' + (err.message || err)); }
+    E.push({code, adapt: bbCon.adapt || '', idea: bbCon.idea || '', origin: org, name: bbCon.name, ad: bbCon.ad, angle: bbCon.angle, persona: bbCon.persona, awareness: bbCon.awareness, format: bbCon.format, testvar: k.ev || 'detail', test: tn.join('; '), change: bbCon.change || (tn.length ? 'Biến test: ' + tn.join('; ') : 'Chưa có biến test'), keep: k.val.map(b => b.name), hyp: bbCon.hyp, ok: bbCon.ok, copy: '', p: 'Trung bình', owner: '', src: 'Đội', status: 'plan', result: ''});
+    const _id = (BB.ideas || []).find(i => i.id === bbCon.idea); if (_id){ _id.status = 'done'; _id.exp = code; } try{ await bbSave(); bbCon = bbConNew(); bbTab = 'exp'; bbEdit = null; renderStats(); }catch(err){ BB = JSON.parse(snap); msg('Không lưu được: ' + (err.message || err)); }
   };
+  el.querySelectorAll('[data-idfilter]').forEach(b => b.onclick = () => { bbIdSt = b.dataset.idfilter; bbIdEdit = null; renderStats(); });
+  el.querySelectorAll('[data-idnew]').forEach(b => b.onclick = () => { bbIdEdit = 'new'; renderStats(); });
+  el.querySelectorAll('[data-idedit]').forEach(b => b.onclick = () => { bbIdEdit = Number(b.dataset.idedit); renderStats(); });
+  el.querySelectorAll('[data-idcancel]').forEach(b => b.onclick = () => { bbIdEdit = null; renderStats(); });
+  el.querySelectorAll('[data-iddel]').forEach(b => b.onclick = async () => {
+    if (!confirm('Xóa ý tưởng này?')) return;
+    const i = Number(b.dataset.iddel); const old = BB.ideas.splice(i, 1)[0];
+    try{ await bbSave(); bbIdEdit = null; renderStats(); }catch(err){ BB.ideas.splice(i, 0, old); msg('Không xóa được: ' + (err.message || err)); }
+  });
+  el.querySelectorAll('[data-idst]').forEach(s => s.onchange = async () => { const it = BB.ideas[Number(s.dataset.idst)]; const old = it.status; it.status = s.value; try{ await bbSave(); renderStats(); }catch(err){ it.status = old; msg('Không lưu được: ' + (err.message || err)); } });
+  el.querySelectorAll('[data-idsave]').forEach(b => b.onclick = async () => {
+    const g = k => { const x = document.getElementById('idf-' + k); return x ? x.value.trim() : ''; };
+    const idx = b.dataset.idsave; const I = BB.ideas = BB.ideas || [];
+    if (!g('title') || !g('value')){ msg('Cần tên ý tưởng và giá trị cụ thể.'); return; }
+    const snap = JSON.stringify(BB);
+    const base = idx === 'new' ? {id: 'I' + (I.reduce((m, x) => Math.max(m, Number(String(x.id || '').replace(/\D/g, '')) || 0), 0) + 1)} : I[Number(idx)];
+    const o = Object.assign({}, base, {title: g('title'), dim: g('dim'), value: g('value'), src: g('src'), origin: g('origin'), conf: g('conf'), why: g('why'), keepnote: g('keepnote'), impact: Number(g('impact')) || 3, ease: Number(g('ease')) || 3, status: g('status') || 'wait'});
+    bbEnsure(bbDimRole(o.dim), o.value, o.origin, 'Nguồn: ' + (o.src || '-') + '. ' + (o.why || ''));
+    if (idx === 'new') I.push(o); else I[Number(idx)] = o;
+    try{ await bbSave(); bbIdEdit = null; renderStats(); }catch(err){ BB = JSON.parse(snap); msg('Không lưu được: ' + (err.message || err)); }
+  });
+  el.querySelectorAll('[data-idbuild]').forEach(b => b.onclick = async () => {
+    const it = BB.ideas[Number(b.dataset.idbuild)]; if (!it) return;
+    bbCon = bbConNew(); bbCon.idea = it.id; bbCon.name = it.title;
+    bbCon.ad = bbAdNames().find(n => bbNorm(n) === bbNorm(it.src)) || '';
+    if (bbCon.ad) bbConFromAd(bbCon.ad);
+    BB_DIMS.forEach(d => { if (d[0] === it.dim) return; const cur = bbFind(d[2], bbCon[d[0]]); if (cur && cur.status === 'validated') return; const best = (BB.blocks || []).filter(x => x.role === d[2] && x.status === 'validated').sort((p, q) => (Number(q.score) || 0) - (Number(p.score) || 0))[0]; bbCon[d[0]] = best ? best.name : ''; });
+    bbCon[it.dim] = it.value; bbCon.testvar = it.dim; bbCon.hyp = it.why && it.why !== 'chưa có' ? 'Nguồn: ' + it.why : '';
+    if (it.status === 'wait' || !it.status) it.status = 'pick';
+    try{ await bbSave(); }catch(err){}
+    bbTab = 'build'; renderStats();
+  });
+  el.querySelectorAll('[data-rule]').forEach(s => s.onchange = async () => { BB.rules = Object.assign({}, BB.rules || {}); BB.rules[s.dataset.rule] = Number(s.value); try{ await bbSave(); const m = document.getElementById('rulemsg'); if (m) m.textContent = 'Đã lưu luật.'; el.querySelectorAll('[data-vd]').forEach(sp => { const e = BB.exps[Number(sp.dataset.vd)]; const v = bbVerdict(e); sp.style.background = v[0]; sp.style.color = v[1]; sp.textContent = v[2]; }); }catch(err){ msg('Không lưu được: ' + (err.message || err)); } });
+  el.querySelectorAll('[data-exm]').forEach(s => s.onchange = async () => {
+    const p = s.dataset.exm.split(':'); const e = BB.exps[Number(p[0])]; e.m = Object.assign({}, e.m || {}); e.m[p[1]] = s.value === '' ? null : Number(s.value);
+    try{ await bbSave(); const sp = el.querySelector('[data-vd="' + p[0] + '"]'); if (sp){ const v = bbVerdict(e); sp.style.background = v[0]; sp.style.color = v[1]; sp.textContent = v[2]; } }catch(err){ msg('Không lưu được: ' + (err.message || err)); }
+  });
   const c = el.querySelector('#bbcopy');
   if (c) c.onclick = async () => {
     const ads = scoped().map(x => { const a2 = agg(x); return {title: x.title, tags: x.analysis && x.analysis.tags, hook: x.analysis && x.analysis.hook && x.analysis.hook.type, so_lieu: a2}; });
