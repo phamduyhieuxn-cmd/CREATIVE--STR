@@ -189,6 +189,22 @@ tr:nth-child(even) td{background:transparent}
 [style*="color:#15803D"]{color:#34D399!important}[style*="color:#B45309"]{color:#FBBF24!important}[style*="color:#DC2626"],[style*="color:#B91C1C"]{color:#F87171!important}
 b[style*="color:#6B5CE7"]{color:var(--acc)!important}
 [style*="background:#FEF3C7"],[style*="background:#DCFCE7"],[style*="background:#FEE2E2"],[style*="background:#E5E7EB"],[style*="background:#DBEAFE"],[style*="background:#FCE7F3"],[style*="background:#FFF1CC"]{color:#1f2937}
+.pbrief{padding:0;overflow:hidden}
+.pb-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pb-h .sp{flex:1}.pb-ic{background:#3a2412;color:var(--acc);border-radius:6px;padding:2px 7px;font-size:12px}
+.pb-b{background:#3a2412;color:var(--acc);border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700}
+.pb-chip{border:1px solid var(--line);border-radius:6px;padding:2px 9px;font-size:12px;color:var(--mut)}
+.pb-g{display:grid;grid-template-columns:260px minmax(0,1fr)}
+.pb-side{border-right:1px solid var(--line)}
+.pb-s{padding:12px 14px;border-bottom:1px solid var(--line);font-size:12.5px}
+.pb-l{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin-bottom:3px;font-weight:700}
+.pb-c{margin-bottom:4px;color:var(--mut)}
+.pb-t{border-collapse:collapse;table-layout:fixed;min-width:760px}
+.pb-t th{background:transparent;text-align:left;font-size:11px;letter-spacing:.8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.pb-t td{border:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding:12px;font-size:12.5px;vertical-align:top;line-height:1.5}
+.pb-t .pb-rl{width:92px;color:var(--acc);font-weight:700;font-size:11.5px;border-left:0}
+.pb-corner{width:92px;color:var(--mut)}
+@media(max-width:900px){.pb-g{grid-template-columns:1fr}.pb-side{border-right:0}}
 /* Kho ad table */
 .ftcard{padding:0;overflow:hidden}
 .ftable{border-collapse:separate;border-spacing:0;font-size:13px;table-layout:auto}
@@ -758,6 +774,33 @@ function bbRepoTable(list){
     return main + '<tr class="redit"><td colspan="8" style="background:#FAF9FF;padding:10px 14px"><div style="display:flex;gap:10px;flex-wrap:wrap">' + BB_DIMS.map(inp).join('') + '</div><div style="margin-top:8px;display:flex;gap:8px"><button class="pri" data-reposave="' + esc(a.x.id) + '">Lưu</button><button class="sec" data-repocancel>Hủy</button></div></td></tr>';
   }).join('');
   return bbDLs() + '<div class="card ftcard"><div style="overflow-x:auto"><table class="ftable">' + thead + '<tbody>' + (rows || '<tr><td colspan="8" class="muted">Chưa có ad nào.</td></tr>') + '</tbody></table></div></div>';
+}
+function tsec(s){ const m = String(s || '').match(/(\d+):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+function prodBrief(x){
+  const a = x.analysis || {}, V = a.visual || [], B = a.beats || [], t = a.tags || {}, hk = a.hook || {};
+  if (!V.length && !B.length && !x.transcript) return '';
+  const segs = [{k: 'HOOK', c: '#FF9A3C', b: ['Hook']}, {k: 'PROBLEM', c: '#F87171', b: ['Problem']}, {k: 'MECHANISM', c: '#A78BFA', b: ['Promise', 'Mechanism', 'Objection', 'Proof']}, {k: 'SOLUTION & CTA', c: '#34D399', b: ['Offer', 'Risk reversal', 'CTA']}];
+  const st = V.map(r => tsec(r.time)), seg = V.map(() => 0);
+  const rest = []; V.forEach((r, i) => { if (i > 0 && !(st[i] != null && st[i] < 4)) rest.push(i); });
+  rest.forEach((i, j) => { seg[i] = 1 + Math.min(2, Math.floor(j * 3 / rest.length)); });
+  const starts = [0, null, null, null]; V.forEach((r, i) => { if (seg[i] > 0 && st[i] != null && (starts[seg[i]] == null || st[i] < starts[seg[i]])) starts[seg[i]] = st[i]; });
+  const segOf = sec => { let g = 0; for (let s = 1; s < 4; s++) if (starts[s] != null && sec >= starts[s]) g = s; return g; };
+  const cells = segs.map(() => ({script: [], overlay: [], vis: [], exp: []}));
+  const lines = String(x.transcript || '').split(/\n+/).map(l => l.trim()).filter(Boolean);
+  let cur = 0;
+  lines.forEach((l, i) => { const ts = tsec(l); if (ts != null) cur = segOf(ts); else if (!starts[1] && !starts[2] && !starts[3]) cur = Math.min(3, Math.floor(i * 4 / lines.length)); const isOv = /^[\s\[\(]*(\d+:\d{2}[\]\)\s:-]*)?[\[\(]?\s*(chữ|text|overlay|phụ đề|caption)/i.test(l); (isOv ? cells[cur].overlay : cells[cur].script).push(l); });
+  V.forEach((r, i) => cells[seg[i]].vis.push((r.time ? r.time + ': ' : '') + (r.scene || '') + (r.camera ? ' (' + r.camera + ')' : '')));
+  V.forEach((r, i) => { if (r.purpose) cells[seg[i]].exp.push('Tác dụng: ' + r.purpose); });
+  segs.forEach((s, i) => B.filter(r => s.b.indexOf(r.beat) >= 0).forEach(r => cells[i].exp.unshift((r.present ? '✓ ' : '✗ ') + r.beat + (r.note ? ': ' + r.note : ''))));
+  const dur = V.length ? (V[V.length - 1].time || '').split('-').pop() : '';
+  const list = (arr, it) => arr.length ? arr.map(v => '<div style="margin-bottom:5px' + (it ? ';font-style:italic' : '') + '">' + esc(v) + '</div>').join('') : '<span class="muted">-</span>';
+  const side = (l, v) => v ? '<div class="pb-s"><div class="pb-l">' + l + '</div><div>' + esc(v) + '</div></div>' : '';
+  const chk = (l, arr) => arr && arr.length ? '<div class="pb-s"><div class="pb-l" style="color:var(--acc)">' + l + '</div>' + arr.map(v => '<div class="pb-c">✓ ' + esc(v) + '</div>').join('') + '</div>' : '';
+  const rows = [['Script', 'script', true], ['Chữ trên hình', 'overlay', false], ['Visuals', 'vis', false], ['Vì sao hiệu quả', 'exp', false]];
+  return '<div class="card pbrief"><div class="pb-h"><span class="pb-ic">▶</span><b>Brief sản xuất</b><span class="pb-b">Từ phân tích của ad</span><span class="sp"></span>' + (t.awareness ? '<span class="pb-chip">' + esc(t.awareness) + '</span>' : '') + (dur ? '<span class="pb-chip">' + esc(dur) + '</span>' : '') + (t.format ? '<span class="pb-chip">' + esc(bbTrunc(t.format, 40)) + '</span>' : '') + '</div>' +
+    '<div class="pb-g"><div class="pb-side">' + side('Persona', t.persona) + side('Angle', t.angle) + side('Tầng nhận thức', t.awareness) + side('Format', t.format) + side('Offer', t.offer) + side('Hook', hk.text) + side('Yếu tố quyết định nhất', a.key_factor) + chk('Bài học áp dụng', (a.lessons || []).slice(0, 4)) + chk('Cần tránh', (a.compliance || []).slice(0, 4)) + '</div>' +
+    '<div style="overflow-x:auto"><table class="pb-t"><tr><th class="pb-corner">Đoạn</th>' + segs.map(s => '<th style="border-top:3px solid ' + s.c + ';color:' + s.c + '">' + s.k + '</th>').join('') + '</tr>' +
+    rows.map(r => '<tr><td class="pb-rl">' + r[0] + '</td>' + segs.map((s, i) => '<td>' + list(cells[i][r[1]], r[2]) + '</td>').join('') + '</tr>').join('') + '</table></div></div></div>';
 }
 function bbDash(){
   bbEnsureBB(); const R = bbRules();
@@ -1402,7 +1445,7 @@ function showDetail(id, switchTab){
     '<div class="dtabs">' + (own ? '<button class="dtab on" data-p="my">Số liệu và cải tiến</button>' : '') + '<button class="dtab' + (own ? '' : ' on') + '" data-p="ov">Tổng quan</button><button class="dtab" data-p="vs">Visual và Script</button><button class="dtab" data-p="mc">Cơ chế và áp dụng</button><button class="dtab" data-p="vr">Biến thể</button><button class="dtab" data-p="tx">Lời thoại</button></div>' +
     (own ? '<div class="dpanel" data-p="my">' + ownPanel(x) + '</div>' : '') + '<div class="dpanel' + (own ? ' hidden' : '') + '" data-p="ov">' + (emoChart(a) || '') + '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
     '<div class="row"><div class="card"><h2>Bài học áp dụng</h2>' + list(a.lessons) + '</div><div class="card"><h2>Lưu ý compliance</h2>' + list(a.compliance) + '</div></div></div>' +
-    '<div class="dpanel hidden" data-p="vs"><div class="card"><h2>Visual breakdown</h2><div style="overflow-x:auto"><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' +
+    '<div class="dpanel hidden" data-p="vs">' + prodBrief(x) + '<div class="card"><h2>Visual breakdown</h2><div style="overflow-x:auto"><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' +
     (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div></div>' +
     '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' +
     (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div></div>' +
