@@ -565,61 +565,113 @@ function setMode(m){
   if (own) renderThr();
   $('empty').textContent = own ? 'Chưa có ad của bạn. Qua tab "Phân tích mới", chọn loại ad "Ad của LIGHTSOUL", hoặc mở một ad trong Thư viện và bấm "Chuyển sang ad của tôi".' : 'Chưa có ad nào. Qua tab "Phân tích mới" để thêm.';
 }
-let BB = null, bbTab = 'rank', bbPanel = '';
+let BB = null, bbTab = 'blocks', bbPanel = '', bbRole = '', bbStat = '', bbOpen = '';
 function takeBB(j){ const all = (j && j.ads) || []; BB = all.find(x => x.id === 'bb_library') || null; return all.filter(x => x.id !== 'bb_library'); }
 const bbOk = v => !(v == null || v === '' || isNaN(Number(v)));
 const bbP = v => bbOk(v) ? Number(v).toFixed(1) + '%' : '-';
 const bbN = v => bbOk(v) ? Math.round(Number(v)).toLocaleString('vi-VN') : '-';
 const bbR = v => bbOk(v) ? Number(v).toFixed(2) : '-';
 const bbNorm = s => String(s || '').trim().replace(/\s+/g, ' ').toUpperCase();
-function tierBadge(t){ const c = {A: '#C6EFCE', B: '#E2F4EA', C: '#FFF2CC', D: '#F8CBAD'}[t] || '#eee'; return '<span style="background:' + c + ';padding:2px 9px;border-radius:10px;font-weight:700">' + esc(t || '-') + '</span>'; }
-const CLAUDE_ASK_BB = 'Hãy cập nhật Building Blocks của LIGHTSOUL theo khung 99ads: khối là thành phần đã được số liệu chứng minh, ghép theo 80/20 (80% khối đã thắng, 20% một biến mới), khối chỉ là "đã kiểm chứng" khi lặp lại ở nhiều ad. Dùng số liệu ad bên dưới và khối hiện có. Chấm điểm 0-100 theo hiệu quả, bằng chứng, độ tin cậy, tuân thủ; bậc A (65 trở lên), B (50), C (35), D. Chọn ad win theo chi phí tin nhắn, mua/tin nhắn, hook, giữ chân (không chỉ theo ROAS Meta vì lượt mua Meta thấp hơn đơn thật). Đề xuất ý tưởng biến thể: mỗi dòng giữ ~80% và đổi MỘT biến, kèm mã, giả thuyết, chỉ số đọc, ngưỡng thành công. Tuân thủ compliance: hook là câu khẳng định, không claim sức khỏe/tâm lý, không tuyệt đối hóa, không bịa số liệu hay lời khách ([chèn ...] nếu thiếu). Chỉ trả về MỘT khối JSON: {"source":"","blocks":[{"name":"","group":"Angle|Sản phẩm|Format","n":0,"spend":0,"cpm":0,"hook":0,"hold":0,"pm":0,"roas":0,"score":0,"tier":"A","note":""}],"win":[{"name":"(đúng tên ad)","role":"","spend":0,"cpm":0,"hook":0,"hold":0,"pm":0,"roas":0,"freq":0,"blocks":"","note":"","todo":""}],"ideas":[{"p":"1","ad":"","why":"","keep":"","change":"","code":"","hyp":"","read":"","ok":"","copy":""}]}. Quy ước: hook, hold, pm là số phần trăm (ví dụ 21.9), cpm là VND trên mỗi tin nhắn.';
+const BB_ROLES = ['Hook', 'Problem', 'Mechanism', 'Benefit', 'Proof', 'Objection', 'CTA', 'Persona', 'Format'];
+const BB_ROLE_HINT = {Hook: 'Câu/cảnh mở 2-4 giây đầu', Problem: 'Nỗi đau của người mua', Mechanism: 'Vì sao sản phẩm làm được điều đó', Benefit: 'Lợi ích người mua nhận được', Proof: 'Bằng chứng nhìn thấy được', Objection: 'Xử lý lý do chưa mua', CTA: 'Lời kêu gọi / ưu đãi cuối video', Persona: 'Người mua hướng tới', Format: 'Cách thể hiện video'};
+const BB_ST = {validated: ['Đã validate', '#DCFCE7', '#166534'], testing: ['Đang test', '#FEF3C7', '#92400E'], weak: ['Điểm yếu', '#FEE2E2', '#991B1B'], idea: ['Ý tưởng', '#E5E7EB', '#374151']};
+const BB_XS = {plan: ['Kế hoạch', '#E5E7EB'], run: ['Đang chạy', '#FEF3C7'], win: ['Thắng', '#DCFCE7'], lose: ['Thua', '#FEE2E2']};
+const bbPill = st => { const s = BB_ST[st] || BB_ST.idea; return '<span style="background:' + s[1] + ';color:' + s[2] + ';padding:2px 10px;border-radius:10px;font-weight:700;font-size:12px;white-space:nowrap">' + s[0] + '</span>'; };
+const bbBar = v => bbOk(v) ? '<div style="display:flex;align-items:center;gap:6px"><div style="width:54px;background:#EEEAFB;border-radius:6px;height:8px"><div style="width:' + Math.max(2, Math.min(100, Number(v))) + '%;background:#6B5CE7;height:8px;border-radius:6px"></div></div><b>' + Math.round(Number(v)) + '</b></div>' : '<span class="muted">-</span>';
+const CLAUDE_ASK_BB = 'Hãy cập nhật Building Blocks của LIGHTSOUL theo khung 99ads. Khối là THÀNH PHẦN của ad theo vai trò (Hook, Problem, Mechanism, Benefit, Proof, Objection, CTA, Persona, Format), không phải nhóm ad. Mỗi khối: tên, vai trò, mô tả, trạng thái (validated khi lặp lại thắng từ 2-3 ad; testing khi mới 1 ad; weak khi lặp lại yếu; idea khi chưa chạy), số lần lặp lại, dùng tốt nhất cho persona nào, ghi chú áp dụng tiếp, nguồn (nội bộ hay ngoài) và danh sách ad chứa khối kèm số liệu Ads Manager. Dùng số liệu ad bên dưới để gắn kết quả cho từng khối. Ad win chọn theo chi phí tin nhắn, mua/tin nhắn, hook rate, giữ chân (lượt mua Meta thấp hơn đơn thật). Thử nghiệm: mỗi dòng giữ ~80% và đổi MỘT biến, có mã, giả thuyết, ngưỡng thành công; trạng thái mặc định plan. Tuân thủ compliance: hook là câu khẳng định, không claim sức khỏe/tâm lý, không tuyệt đối hóa, không bịa số liệu hay lời khách ([chèn ...] nếu thiếu). Chỉ trả về MỘT khối JSON: {"source":"","blocks":[{"name":"","role":"Hook","desc":"","status":"validated|testing|weak|idea","wins":0,"best_for":"","next":"","origin":"nội bộ|ngoài","score":0,"ads":[{"name":"(đúng tên ad)","spend":0,"cpm":0,"hook":0,"hold":0,"pm":0,"roas":0}],"spend":0,"cpm":0,"hook":0,"hold":0,"pm":0,"roas":0}],"win":[{"name":"(đúng tên ad)","role":"","spend":0,"cpm":0,"hook":0,"hold":0,"pm":0,"roas":0,"note":"","todo":""}],"exps":[{"code":"","p":"Cao|Trung bình|Thấp","ad":"","test":"(tên khối được đổi)","keep":["tên khối giữ"],"change":"","hyp":"","ok":"","copy":"","src":"Claude","status":"plan"}]}. Quy ước: hook, hold, pm là số phần trăm (ví dụ 21.9), cpm là VND trên mỗi tin nhắn.';
 function bbBtns(){
-  return '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="sec" id="bbcopy">Copy số liệu để Claude cập nhật khối</button><button class="sec" id="bbpaste">Dán Building Block từ Claude</button><span class="muted" id="bbmsg"></span></div>' +
+  return '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="sec" id="bbcopy">Copy số liệu để Claude cập nhật khối</button><button class="sec" id="bbpaste">Dán Building Block từ Claude</button><span class="muted" id="bbmsg"></span></div>' +
     (bbPanel === 'paste' ? '<div style="margin-top:8px"><textarea id="bbta" rows="7" style="min-height:0" placeholder="Dán JSON do Claude trả về..."></textarea><div style="margin-top:6px"><button class="pri" id="bbgo">Lưu vào Building Blocks</button> <button class="sec" id="bbx">Đóng</button></div></div>' : '');
+}
+function bbChips(arr, cur, attr){ return arr.map(a => '<button class="' + (cur === a[0] ? 'pri' : 'sec') + '" ' + attr + '="' + esc(a[0]) + '" style="padding:4px 11px;font-size:12px">' + esc(a[1]) + '</button>').join(' '); }
+function bbBlocksTab(){
+  const B = BB.blocks || [];
+  const roleChips = bbChips([['', 'Tất cả vai trò']].concat(BB_ROLES.filter(r => B.some(b => b.role === r)).map(r => [r, r])), bbRole, 'data-bbrole');
+  const stChips = bbChips([['', 'Mọi trạng thái'], ['validated', 'Đã validate'], ['testing', 'Đang test'], ['weak', 'Điểm yếu'], ['idea', 'Ý tưởng']], bbStat, 'data-bbstat');
+  let html = '<p class="muted" style="margin:0 0 8px">Khối là một thành phần của ad (hook, cơ chế, proof, CTA...). Khối <b>đã validate</b> khi lặp lại thắng ở nhiều ad: dùng làm 80% nền. Khối <b>điểm yếu</b>: tránh hoặc vá trước.</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">' + roleChips + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + stChips + '</div>';
+  const ord = {validated: 0, testing: 1, idea: 2, weak: 3};
+  let rows = '';
+  BB_ROLES.forEach(role => {
+    if (bbRole && bbRole !== role) return;
+    const L = B.map((b, i) => Object.assign({_i: i}, b)).filter(b => b.role === role && (!bbStat || b.status === bbStat)).sort((p, q) => (ord[p.status] - ord[q.status]) || ((Number(q.score) || 0) - (Number(p.score) || 0)));
+    if (!L.length) return;
+    rows += '<tr><td colspan="9" style="background:#F1EEFC;font-weight:700;color:#4B3F8F">' + role + ' <span class="muted" style="font-weight:400">- ' + esc(BB_ROLE_HINT[role] || '') + '</span></td></tr>';
+    L.forEach(b => {
+      const open = bbOpen === b.name;
+      rows += '<tr class="bbr" data-bn="' + esc(b.name) + '" style="cursor:pointer' + (open ? ';background:#FAF9FF' : '') + '"><td style="white-space:normal;min-width:220px"><b>' + esc(b.name) + '</b></td><td>' + bbPill(b.status) + '</td><td style="text-align:center">' + (Number(b.wins) || 0) + '</td><td>' + bbN(b.spend ? Number(b.spend) / 1e6 : null).replace(/^-$/, '-') + (b.spend ? ' tr' : '') + '</td><td>' + bbN(b.cpm) + '</td><td>' + bbP(b.hook) + '</td><td>' + bbP(b.hold) + '</td><td>' + bbP(b.pm) + '</td><td>' + bbBar(b.score) + '</td></tr>';
+      if (open){
+        const adr = (b.ads || []).map(a => '<tr><td style="white-space:normal">' + esc(a.name) + '</td><td>' + (a.spend ? bbN(Number(a.spend) / 1e6) + ' tr' : '-') + '</td><td>' + bbN(a.cpm) + '</td><td>' + bbP(a.hook) + '</td><td>' + bbP(a.hold) + '</td><td>' + bbP(a.pm) + '</td><td>' + bbR(a.roas) + '</td></tr>').join('');
+        const ex = (BB.exps || []).filter(e => e.test === b.name || (e.keep || []).indexOf(b.name) >= 0).map(e => '<span style="display:inline-block;background:' + (BB_XS[e.status] || BB_XS.plan)[1] + ';padding:2px 8px;border-radius:8px;margin:2px 4px 2px 0;font-size:12px">' + esc(e.code) + ' - ' + (BB_XS[e.status] || BB_XS.plan)[0] + '</span>').join('');
+        rows += '<tr><td colspan="9" style="white-space:normal;background:#FAF9FF;padding:10px 14px"><p style="margin:0 0 6px"><b>Mô tả:</b> ' + esc(b.desc || '') + '</p>' + (b.best_for ? '<p style="margin:0 0 6px"><b>Dùng tốt nhất cho:</b> ' + esc(b.best_for) + '</p>' : '') + (b.next ? '<p style="margin:0 0 6px"><b>Áp dụng tiếp:</b> ' + esc(b.next) + '</p>' : '') + '<p style="margin:0 0 6px"><b>Nguồn:</b> ' + esc(b.origin || 'nội bộ') + '</p>' +
+          (adr ? '<table class="own-t" style="margin:6px 0"><tr><th>Ad chứa khối này</th><th>Chi tiêu</th><th>CP/tin nhắn</th><th>Hook</th><th>Giữ chân</th><th>Mua/tin nhắn</th><th>ROAS Meta</th></tr>' + adr + '</table>' : '<p class="muted" style="margin:0 0 6px">Chưa có ad nào chạy khối này.</p>') + (ex ? '<p style="margin:6px 0 0"><b>Thử nghiệm liên quan:</b> ' + ex + '</p>' : '') + '</td></tr>';
+      }
+    });
+  });
+  html += '<div style="overflow-x:auto"><table class="own-t"><tr><th>Khối</th><th>Trạng thái</th><th>Lặp lại</th><th>Chi tiêu</th><th>CP / tin nhắn</th><th>Hook rate</th><th>Giữ chân</th><th>Mua / tin nhắn</th><th>Điểm hiệu quả</th></tr>' + (rows || '<tr><td colspan="9" class="muted">Không có khối nào khớp bộ lọc.</td></tr>') + '</table></div><p class="muted">Bấm một dòng để xem mô tả, các ad chứa khối và thử nghiệm liên quan. "Lặp lại" là số ad đã dùng khối. Điểm hiệu quả so khối với khối từ số liệu Ads Manager; lượt mua Meta thấp hơn đơn thật.</p>';
+  return html;
+}
+function bbWinTab(){
+  const B = BB.blocks || [];
+  const rows = (BB.win || []).map((w, i) => {
+    const chips = B.filter(b => (b.ads || []).some(a => bbNorm(a.name) === bbNorm(w.name))).map(b => '<span style="display:inline-block;background:' + (BB_ST[b.status] || BB_ST.idea)[1] + ';color:' + (BB_ST[b.status] || BB_ST.idea)[2] + ';padding:1px 7px;border-radius:8px;margin:1px 3px 1px 0;font-size:11px">' + esc(b.name.length > 34 ? b.name.slice(0, 33) + '…' : b.name) + '</span>').join('');
+    const hit = lib.find(x => bbNorm(x.title) === bbNorm(w.name));
+    const open = bbOpen === 'w' + i;
+    return '<tr class="bbw" data-wi="' + i + '" style="cursor:pointer' + (open ? ';background:#FAF9FF' : '') + '"><td style="white-space:normal;min-width:230px"><b>' + esc(w.name) + '</b><div class="muted" style="font-size:11px">' + esc(w.role || '') + '</div></td><td>' + (w.spend ? bbN(Number(w.spend) / 1e6) + ' tr' : '-') + '</td><td>' + bbN(w.cpm) + '</td><td>' + bbP(w.hook) + '</td><td>' + bbP(w.hold) + '</td><td>' + bbP(w.pm) + '</td><td>' + bbR(w.roas) + '</td><td style="white-space:normal;min-width:200px">' + (chips || '<span class="muted">-</span>') + '</td></tr>' +
+      (open ? '<tr><td colspan="8" style="white-space:normal;background:#FAF9FF;padding:10px 14px">' + (w.note ? '<p style="margin:0 0 6px">' + esc(w.note) + '</p>' : '') + (w.todo ? '<p style="margin:0 0 6px"><b>Nên làm:</b> ' + esc(w.todo) + '</p>' : '') + (hit ? '<button class="sec" data-bbopen="' + esc(hit.id) + '">Mở ad</button>' : '') + '</td></tr>' : '');
+  }).join('');
+  return '<p class="muted" style="margin:0 0 8px">Ad chi tiêu lớn hoặc hiệu quả cao nhất của bạn, kèm các khối cấu thành (màu theo trạng thái khối). Bấm một dòng để xem nên làm gì.</p><div style="overflow-x:auto"><table class="own-t"><tr><th>Ad</th><th>Chi tiêu</th><th>CP / tin nhắn</th><th>Hook rate</th><th>Giữ chân</th><th>Mua / tin nhắn</th><th>ROAS Meta</th><th>Khối cấu thành</th></tr>' + rows + '</table></div>';
+}
+function bbExpTab(){
+  const E = BB.exps || [];
+  const cnt = k => E.filter(e => (e.status || 'plan') === k).length;
+  const tiles = ['plan', 'run', 'win', 'lose'].map(k => '<div style="flex:1;min-width:110px;background:' + BB_XS[k][1] + ';border-radius:10px;padding:8px 12px"><div style="font-size:22px;font-weight:800">' + cnt(k) + '</div><div style="font-size:12px">' + BB_XS[k][0] + '</div></div>').join('');
+  const pri = {'Cao': '#FCA5A5', 'Trung bình': '#FDE68A', 'Thấp': '#D1D5DB'};
+  const col = k => '<div style="flex:1;min-width:240px"><div style="font-weight:700;margin-bottom:6px;color:#4B3F8F">' + BB_XS[k][0] + ' (' + cnt(k) + ')</div>' + E.map((e, i) => Object.assign({_i: i}, e)).filter(e => (e.status || 'plan') === k).map(e =>
+    '<div style="background:#fff;border:1px solid #E4E0F2;border-left:5px solid ' + (pri[e.p] || '#D1D5DB') + ';border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12.5px"><div style="display:flex;justify-content:space-between;gap:6px"><b>' + esc(e.code) + '</b><span class="muted">' + esc(e.p || '') + (e.src ? ' · ' + esc(e.src) : '') + '</span></div><div class="muted" style="margin:2px 0 4px">' + esc(e.ad || '') + '</div>' +
+    '<div><b>Đổi:</b> ' + esc(e.test ? '[' + e.test + '] ' : '') + esc(e.change || '') + '</div>' + ((e.keep || []).length ? '<div style="margin-top:3px"><b>Giữ:</b> ' + esc((e.keep || []).join(', ')) + '</div>' : '') +
+    '<div style="margin-top:3px"><b>Giả thuyết:</b> ' + esc(e.hyp || '') + '</div><div style="margin-top:3px"><b>Thành công khi:</b> ' + esc(e.ok || '') + '</div>' + (e.copy ? '<div style="margin-top:3px;background:#FAF9FF;border-radius:6px;padding:4px 6px"><b>Gợi ý:</b> ' + esc(e.copy) + '</div>' : '') +
+    '<div style="margin-top:6px;display:flex;gap:6px;align-items:center"><select data-expst="' + e._i + '" style="padding:3px 6px">' + ['plan', 'run', 'win', 'lose'].map(s => '<option value="' + s + '"' + (s === (e.status || 'plan') ? ' selected' : '') + '>' + BB_XS[s][0] + '</option>').join('') + '</select></div>' +
+    '<input type="text" data-expres="' + e._i + '" value="' + esc(e.result || '') + '" placeholder="Kết quả / bài học (hook rate, chi phí tin nhắn...)" style="margin-top:6px;width:100%;padding:5px 7px;font-size:12px"></div>').join('') + '</div>';
+  return '<p class="muted" style="margin:0 0 8px">Mỗi thử nghiệm giữ ~80% và đổi MỘT biến. Đổi trạng thái ở ô chọn để chuyển cột, ghi kết quả vào ô bên dưới (tự lưu). Viền đỏ là ưu tiên cao.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + tiles + '</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start">' + ['plan', 'run', 'win', 'lose'].map(col).join('') + '</div>';
 }
 function bbHtml(){
   const head = '<h2>Building Blocks của tôi</h2>';
   if (!BB || !(BB.blocks || []).length) return '<div class="card">' + head + '<p class="muted">Chưa có khối nào. Bấm "Copy số liệu để Claude cập nhật khối", dán vào chat với Claude, rồi bấm "Dán Building Block từ Claude".</p>' + bbBtns() + '</div>';
-  const tabs = [['rank', 'Xếp hạng khối'], ['win', 'Ad win nhất'], ['idea', 'Ý tưởng cải tiến']].map(t => '<button class="' + (bbTab === t[0] ? 'pri' : 'sec') + '" data-bbtab="' + t[0] + '" style="padding:6px 12px;font-size:13px">' + t[1] + '</button>').join(' ');
-  let body = '';
-  if (bbTab === 'rank'){
-    const rows = (BB.blocks || []).map((b, i) => '<tr class="bbr" data-i="' + i + '" style="cursor:pointer"><td>' + (i + 1) + '</td><td style="white-space:normal;min-width:170px"><b>' + esc(b.name) + '</b><div class="muted" style="font-size:11px">' + esc(b.group || '') + '</div></td><td>' + fmtM(Number(b.spend) || 0) + '</td><td>' + bbN(b.cpm) + '</td><td>' + bbP(b.hook) + '</td><td>' + bbP(b.hold) + '</td><td>' + bbP(b.pm) + '</td><td>' + bbR(b.roas) + '</td><td><b>' + bbN(b.score) + '</b></td><td>' + tierBadge(b.tier) + '</td></tr><tr class="hidden" id="bbn' + i + '"><td></td><td colspan="9" style="white-space:normal;background:#FAF9FF">' + esc(b.note || '') + '</td></tr>').join('');
-    body = '<div style="overflow-x:auto"><table class="own-t"><tr><th>#</th><th>Khối</th><th>Chi tiêu</th><th>CP / tin nhắn</th><th>Hook rate</th><th>Giữ chân</th><th>Mua / tin nhắn</th><th>ROAS Meta</th><th>Điểm</th><th>Bậc</th></tr>' + rows + '</table></div><p class="muted">Bấm một dòng để xem cách dùng. Bậc A từ 65 điểm, B từ 50, C từ 35. Điểm so khối với khối, chưa phải kết luận có lãi. Lượt mua và ROAS lấy từ Meta nên thấp hơn đơn thật.</p>';
-  } else if (bbTab === 'win'){
-    body = '<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px">' + (BB.win || []).map(w => {
-      const hit = lib.find(x => bbNorm(x.title) === bbNorm(w.name));
-      return '<div class="card" style="margin:0"><div style="font-weight:700">' + esc(w.name) + '</div><div class="muted" style="margin:2px 0 6px">' + esc(w.role || '') + '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:12px"><div>Chi tiêu<br><b>' + fmtM(Number(w.spend) || 0) + '</b></div><div>CP/tin nhắn<br><b>' + bbN(w.cpm) + '</b></div><div>Hook<br><b>' + bbP(w.hook) + '</b></div><div>Giữ chân<br><b>' + bbP(w.hold) + '</b></div><div>Mua/tin nhắn<br><b>' + bbP(w.pm) + '</b></div><div>ROAS Meta<br><b>' + bbR(w.roas) + '</b></div></div>' +
-        (w.blocks ? '<p style="margin:8px 0 2px"><b>Khối:</b> ' + esc(w.blocks) + '</p>' : '') + (w.note ? '<p style="margin:4px 0">' + esc(w.note) + '</p>' : '') + (w.todo ? '<p style="margin:4px 0"><b>Nên làm:</b> ' + esc(w.todo) + '</p>' : '') +
-        (hit ? '<button class="sec" data-bbopen="' + esc(hit.id) + '" style="margin-top:6px">Mở ad</button>' : '') + '</div>'; }).join('') + '</div>';
-  } else {
-    body = (BB.ideas || []).map(x => '<div class="card" style="margin:0 0 8px"><div><span style="background:#EDE9FE;padding:2px 8px;border-radius:8px;font-weight:700">' + esc(x.p || '') + '</span> <b>' + esc(x.ad || '') + '</b> <span class="muted">' + esc(x.code || '') + '</span></div>' +
-      (x.why ? '<p style="margin:6px 0 2px"><b>Vì sao:</b> ' + esc(x.why) + '</p>' : '') + (x.keep ? '<p style="margin:2px 0"><b>Giữ (80%):</b> ' + esc(x.keep) + '</p>' : '') + (x.change ? '<p style="margin:2px 0"><b>Đổi MỘT biến (20%):</b> ' + esc(x.change) + '</p>' : '') +
-      (x.hyp ? '<p style="margin:2px 0"><b>Giả thuyết:</b> ' + esc(x.hyp) + '</p>' : '') + (x.read ? '<p style="margin:2px 0"><b>Đọc bằng:</b> ' + esc(x.read) + '</p>' : '') + (x.ok ? '<p style="margin:2px 0"><b>Thành công khi:</b> ' + esc(x.ok) + '</p>' : '') + (x.copy ? '<p style="margin:2px 0;background:#FAF9FF;padding:6px 8px;border-radius:8px"><b>Gợi ý lời/cảnh:</b> ' + esc(x.copy) + '</p>' : '') + '</div>').join('');
-  }
-  return '<div class="card">' + head + '<p class="muted">' + (BB.source ? esc(BB.source) + '. ' : '') + (BB.updated ? 'Cập nhật ' + esc(BB.updated) + '. ' : '') + 'Khối ghép theo 80/20: giữ khối đã thắng, đổi một biến.</p><div style="margin:8px 0">' + tabs + '</div>' + body + bbBtns() + '</div>';
+  const B = BB.blocks || [], E = BB.exps || [];
+  const cnt = s => B.filter(b => b.status === s).length;
+  const kp = (n, l, c) => '<div style="flex:1;min-width:120px;background:' + c + ';border-radius:10px;padding:8px 12px"><div style="font-size:22px;font-weight:800">' + n + '</div><div style="font-size:12px">' + l + '</div></div>';
+  const kpis = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px">' + kp(cnt('validated'), 'Khối đã validate (làm nền 80%)', '#DCFCE7') + kp(cnt('testing') + cnt('idea'), 'Khối đang test / ý tưởng', '#FEF3C7') + kp(cnt('weak'), 'Điểm yếu cần vá', '#FEE2E2') + kp(E.filter(e => e.status === 'run').length + '/' + E.length, 'Thử nghiệm đang chạy / tổng', '#EDE9FE') + '</div>';
+  const tabs = [['blocks', 'Khối theo vai trò'], ['win', 'Ad win nhất'], ['exp', 'Thử nghiệm (tracking)']].map(t => '<button class="' + (bbTab === t[0] ? 'pri' : 'sec') + '" data-bbtab="' + t[0] + '" style="padding:6px 12px;font-size:13px">' + t[1] + '</button>').join(' ');
+  const body = bbTab === 'win' ? bbWinTab() : bbTab === 'exp' ? bbExpTab() : bbBlocksTab();
+  return '<div class="card">' + head + '<p class="muted" style="margin:0">' + (BB.source ? esc(BB.source) + '. ' : '') + (BB.updated ? 'Cập nhật ' + esc(BB.updated) + '.' : '') + '</p>' + kpis + '<div style="margin:8px 0 12px">' + tabs + '</div>' + body + bbBtns() + '</div>';
 }
+async function bbSave(){ BB.updated = new Date().toISOString().slice(0, 10); await api('put', {entry: BB}); }
 async function bbImport(txt){
   const raw = txt.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
   const o = JSON.parse(raw);
-  const cur = BB || {id: 'bb_library', kind: 'bb', title: 'Building Blocks', analysis: {}, blocks: [], win: [], ideas: []};
-  const mergeBy = (a, b, key) => { const m = new Map((a || []).map(x => [x[key], x])); (b || []).forEach(x => m.set(x[key], Object.assign({}, m.get(x[key]) || {}, x))); return Array.from(m.values()); };
-  cur.blocks = mergeBy(cur.blocks, o.blocks, 'name').sort((p, q) => (Number(q.score) || 0) - (Number(p.score) || 0));
-  cur.win = mergeBy(cur.win, o.win, 'name'); cur.ideas = mergeBy(cur.ideas, o.ideas, 'code');
+  const cur = BB || {id: 'bb_library', kind: 'bb', title: 'Building Blocks', analysis: {}, blocks: [], win: [], exps: []};
+  const mergeBy = (a, b, key, keepFields) => { const m = new Map((a || []).map(x => [x[key], x])); (b || []).forEach(x => { const old = m.get(x[key]) || {}; const n = Object.assign({}, old, x); (keepFields || []).forEach(f => { if (old[f] != null && x[f] == null) n[f] = old[f]; }); m.set(x[key], n); }); return Array.from(m.values()); };
+  cur.blocks = mergeBy(cur.blocks, o.blocks, 'name');
+  cur.win = mergeBy(cur.win, o.win, 'name');
+  cur.exps = mergeBy(cur.exps, o.exps || o.ideas, 'code', ['status', 'result']);
   cur.updated = new Date().toISOString().slice(0, 10); if (o.source) cur.source = o.source;
   await api('put', {entry: cur}); BB = cur; bbPanel = '';
 }
 function bindBB(el){
   const msg = t => { const m = el.querySelector('#bbmsg'); if (m) m.textContent = t; };
-  el.querySelectorAll('[data-bbtab]').forEach(b => b.onclick = () => { bbTab = b.dataset.bbtab; renderStats(); });
-  el.querySelectorAll('tr.bbr').forEach(r => r.onclick = () => { const n = el.querySelector('#bbn' + r.dataset.i); if (n) n.classList.toggle('hidden'); });
-  el.querySelectorAll('[data-bbopen]').forEach(b => b.onclick = () => showDetail(b.dataset.bbopen));
+  el.querySelectorAll('[data-bbtab]').forEach(b => b.onclick = () => { bbTab = b.dataset.bbtab; bbOpen = ''; renderStats(); });
+  el.querySelectorAll('[data-bbrole]').forEach(b => b.onclick = () => { bbRole = b.dataset.bbrole; renderStats(); });
+  el.querySelectorAll('[data-bbstat]').forEach(b => b.onclick = () => { bbStat = b.dataset.bbstat; renderStats(); });
+  el.querySelectorAll('tr.bbr').forEach(r => r.onclick = () => { bbOpen = bbOpen === r.dataset.bn ? '' : r.dataset.bn; renderStats(); });
+  el.querySelectorAll('tr.bbw').forEach(r => r.onclick = () => { const k = 'w' + r.dataset.wi; bbOpen = bbOpen === k ? '' : k; renderStats(); });
+  el.querySelectorAll('[data-bbopen]').forEach(b => b.onclick = e => { e.stopPropagation(); showDetail(b.dataset.bbopen); });
+  el.querySelectorAll('[data-expst]').forEach(s => s.onchange = async () => { const e = BB.exps[Number(s.dataset.expst)]; const old = e.status; e.status = s.value; try{ await bbSave(); renderStats(); }catch(err){ e.status = old; msg('Không lưu được: ' + (err.message || err)); } });
+  el.querySelectorAll('[data-expres]').forEach(s => s.onchange = async () => { const e = BB.exps[Number(s.dataset.expres)]; const old = e.result; e.result = s.value; try{ await bbSave(); msg('Đã lưu kết quả.'); }catch(err){ e.result = old; msg('Không lưu được: ' + (err.message || err)); } });
   const c = el.querySelector('#bbcopy');
   if (c) c.onclick = async () => {
-    const ads = scoped().map(x => { const a2 = agg(x); return {title: x.title, tags: x.analysis && x.analysis.tags, so_lieu: a2}; });
-    const cur = BB ? {blocks: (BB.blocks || []).map(b => ({name: b.name, group: b.group, score: b.score, tier: b.tier})), win: (BB.win || []).map(w => w.name)} : null;
-    const ok = await copyClip(CLAUDE_ASK_BB + '\n\nKHỐI HIỆN CÓ:\n' + JSON.stringify(cur) + '\n\nSỐ LIỆU AD CỦA TÔI:\n' + JSON.stringify(ads) + '\n\n(Nếu tôi dán thêm bảng Ads Manager hoặc bảng đơn thật, hãy dùng chúng để tính lại.)');
+    const ads = scoped().map(x => { const a2 = agg(x); return {title: x.title, tags: x.analysis && x.analysis.tags, hook: x.analysis && x.analysis.hook && x.analysis.hook.type, so_lieu: a2}; });
+    const cur = BB ? {blocks: (BB.blocks || []).map(b => ({name: b.name, role: b.role, status: b.status, wins: b.wins})), exps: (BB.exps || []).map(e => ({code: e.code, status: e.status, result: e.result}))} : null;
+    const ok = await copyClip(CLAUDE_ASK_BB + '\n\nKHỐI VÀ THỬ NGHIỆM HIỆN CÓ:\n' + JSON.stringify(cur) + '\n\nSỐ LIỆU AD CỦA TÔI:\n' + JSON.stringify(ads) + '\n\n(Nếu tôi dán thêm bảng Ads Manager hoặc bảng đơn thật, hãy dùng chúng để tính lại.)');
     msg(ok ? 'Đã copy. Dán vào chat với Claude (kèm file Ads Manager nếu có).' : 'Không tự copy được.');
   };
   const p = el.querySelector('#bbpaste');
