@@ -104,6 +104,18 @@ button.pri:hover{background:var(--acc2)}
 .dtab:hover{background:#F4F1FC}
 .dtab.on{background:var(--acc);color:#fff}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr}.kpis,.stats{grid-template-columns:1fr 1fr}}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mf label{margin:0 0 3px;font-size:12px;color:var(--mut)}
+.mf input{width:100%}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;background:#EEEAF7;color:var(--acc)}
+.pill.g{background:#E2F4EA;color:var(--ok)}
+.pill.r{background:#FDE7DD;color:var(--warn)}
+.pill.y{background:#FFF1CC;color:#8A5B00}
+.own-t td,.own-t th{white-space:nowrap}
+.own-t tr.clk{cursor:pointer}
+.own-t tr.clk:hover td{background:#F1EEFC}
+.diag{border-left:5px solid var(--acc2);background:#FAF9FF}
+@media(max-width:900px){.mgrid{grid-template-columns:1fr 1fr}}
 .item{border-radius:14px;transition:box-shadow .15s,transform .15s}
 .item:hover{box-shadow:0 6px 18px rgba(75,63,143,.14);transform:translateY(-2px)}
 @media(max-width:800px){.tb-filters{grid-template-columns:1fr 1fr}}
@@ -132,6 +144,7 @@ button.pri:hover{background:var(--acc2)}
 <div class="tabs">
   <button class="tab on" data-t="new">Phân tích mới</button>
   <button class="tab" data-t="lib">Thư viện (<span id="cnt">0</span>)</button>
+  <button class="tab" data-t="own">Ad của tôi (<span id="cnt2">0</span>)</button>
   <button class="tab" data-t="set">Kết nối Gemini</button>
 </div>
 <main>
@@ -156,6 +169,8 @@ button.pri:hover{background:var(--acc2)}
         <h2>2. Thông tin ad</h2>
         <label>Tên ad / thương hiệu</label>
         <input type="text" id="title" placeholder="Ví dụ: Đèn cầu vân mây - unbox set quà">
+        <label>Loại ad</label>
+        <select id="kind"><option value="ref">Ad của người khác (để học hỏi)</option><option value="own">Ad của LIGHTSOUL (để đưa số liệu, làm biến thể)</option></select>
         <label>Nguồn (link, ghi chú)</label>
         <input type="text" id="source" placeholder="Link TikTok / Thư viện quảng cáo Meta">
         <label>Lời thoại và chữ trên video (tuỳ chọn, bắt buộc nếu video lớn hơn 14 MB)</label>
@@ -177,6 +192,7 @@ button.pri:hover{background:var(--acc2)}
 <section id="lib" class="hidden">
   <div id="libtop">
   <div id="stats"></div>
+  <div id="thrbox" class="hidden"></div>
   <div class="toolbar">
     <div class="tb-filters">
       <input type="text" id="q" placeholder="Tìm theo tên, nội dung...">
@@ -261,7 +277,7 @@ async function vDownload(id, meta, onP){
   return new Blob(parts, {type: meta.type || 'video/mp4'});
 }
 function save(){ return true; }
-async function refresh(){ try{ const j = await api('init'); lib = j.ads || []; SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback; $('cnt').textContent = lib.length; $('gmodel_show').textContent = SRV.model; }catch(e){} }
+async function refresh(){ try{ const j = await api('init'); lib = j.ads || []; SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback; updCounts(); $('gmodel_show').textContent = SRV.model; }catch(e){} }
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtT = t => { const m = Math.floor(t/60), s = Math.round(t%60); return m + ':' + String(s).padStart(2,'0'); };
@@ -270,9 +286,10 @@ const fmtT = t => { const m = Math.floor(t/60), s = Math.round(t%60); return m +
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
   $('new').classList.toggle('hidden', b.dataset.t !== 'new');
-  $('lib').classList.toggle('hidden', b.dataset.t !== 'lib');
+  const isLibTab = b.dataset.t === 'lib' || b.dataset.t === 'own';
+  $('lib').classList.toggle('hidden', !isLibTab);
   $('set').classList.toggle('hidden', b.dataset.t !== 'set');
-  if (b.dataset.t === 'lib') { $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); refresh().then(renderLib); }
+  if (isLibTab) { setMode(b.dataset.t); $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); refresh().then(renderLib); }
 });
 
 // upload + frames
@@ -432,7 +449,7 @@ $('go').onclick = async () => {
       id: 'ad_' + Date.now(), title: extra.ten || cur.name || 'Ad không tên', source: extra.nguon,
       date: new Date().toISOString().slice(0, 10), duration: cur.duration || 0,
       thumbs: cur.thumbs.filter((_, i, a) => a.length <= 6 || i % Math.ceil(a.length / 6) === 0).slice(0, 6),
-      transcript: an.transcript || extra.loi_thoai || '', transcript_goc: an.transcript_goc || '', author: NAME, notes: extra.ghi_chu, analysis: an
+      kind: $('kind').value, transcript: an.transcript || extra.loi_thoai || '', transcript_goc: an.transcript_goc || '', author: NAME, notes: extra.ghi_chu, analysis: an
     };
     lib.unshift(entry);
     await api('put', {entry: entry});
@@ -449,29 +466,117 @@ $('go').onclick = async () => {
 };
 
 // library
+let libMode = 'ref';
+const isOwn = x => x && x.kind === 'own';
+const scoped = () => lib.filter(x => libMode === 'own' ? isOwn(x) : !isOwn(x));
+function updCounts(){ $('cnt').textContent = lib.filter(x => !isOwn(x)).length; $('cnt2').textContent = lib.filter(isOwn).length; }
+const THR_DEF = {hook: 30, hold: 25, ctr: 1, cr: 32, cpa: 120000, roasBE: 2.5, roasGood: 3.5};
+function getThr(){ try{ return Object.assign({}, THR_DEF, JSON.parse(localStorage.getItem('ls_thr') || '{}')); }catch(e){ return Object.assign({}, THR_DEF); } }
+const num = v => Number(v) || 0;
+function calc(p){
+  const r = {};
+  r.hook = num(p.impr) ? num(p.plays3s) / num(p.impr) * 100 : null;
+  r.hold = num(p.plays3s) ? num(p.thru) / num(p.plays3s) * 100 : null;
+  r.ctr = num(p.impr) ? num(p.clicks) / num(p.impr) * 100 : null;
+  r.cpm = num(p.impr) ? num(p.spend) / num(p.impr) * 1000 : null;
+  r.cpmsg = num(p.msgs) ? num(p.spend) / num(p.msgs) : null;
+  r.cr = num(p.msgs) ? num(p.orders) / num(p.msgs) * 100 : null;
+  r.cpa = num(p.orders) ? num(p.spend) / num(p.orders) : null;
+  r.roas = num(p.spend) ? num(p.revenue) / num(p.spend) : null;
+  return r;
+}
+const lastAt = x => { const m = x.metrics || []; return m.length ? String(m[m.length - 1].id) : ''; };
+function agg(x){ const t = {spend: 0, impr: 0, plays3s: 0, thru: 0, clicks: 0, msgs: 0, orders: 0, revenue: 0}; (x.metrics || []).forEach(p => Object.keys(t).forEach(k => t[k] += num(p[k]))); return t; }
+const fmtM = v => v == null ? '-' : Math.round(v).toLocaleString('vi-VN');
+const fmtP = v => v == null ? '-' : v.toFixed(1) + '%';
+function pill(key, v, thr){
+  if (v == null) return '<span class="pill">-</span>';
+  let c = '', t = '';
+  if (key === 'cpa'){ c = v <= thr.cpa ? 'g' : 'r'; t = fmtM(v); }
+  else if (key === 'roas'){ c = v >= thr.roasGood ? 'g' : (v >= thr.roasBE ? 'y' : 'r'); t = v.toFixed(2); }
+  else { c = v >= thr[key] ? 'g' : 'r'; t = fmtP(v); }
+  return '<span class="pill ' + c + '">' + t + '</span>';
+}
+function diagnose(ms, thr){
+  if (!ms || !ms.length) return null;
+  const p = ms[ms.length - 1], c = calc(p), warn = [];
+  if (num(p.impr) > 0 && num(p.impr) < 1000) warn.push('Kỳ gần nhất mới dưới 1.000 lượt hiển thị, chưa đủ dữ liệu để kết luận.');
+  if (ms.length >= 3){
+    const hs = ms.slice(-3).map(q => calc(q).hook), rs = ms.slice(-3).map(q => calc(q).roas);
+    if (hs.every(v => v != null) && hs[0] > hs[1] && hs[1] > hs[2]) warn.push('Hook rate giảm liên tiếp 3 kỳ: có thể ad đang mệt. Hãy chẩn đoán mệt creative (hook, format, angle, tài khoản) trước khi làm biến thể chi tiết.');
+    if (rs.every(v => v != null) && rs[0] > rs[1] && rs[1] > rs[2]) warn.push('ROAS giảm liên tiếp 3 kỳ: kiểm tra tần suất, offer, landing, tracking và mùa vụ trước khi sửa creative.');
+  }
+  if (c.roas != null && c.roas < 2) warn.push('ROAS dưới 2 là lỗ theo ngưỡng LIGHTSOUL: cân nhắc giảm hoặc tắt sớm.');
+  const T = {
+    hook: {title: 'Hook yếu', why: 'Hook rate ' + fmtP(c.hook) + ' thấp hơn mốc ' + thr.hook + '%.', fix: 'Làm biến thể Hook (5 phiên bản cùng ngày, chỉ đổi phần mở đầu).', ideas: ['Đổi loại hook (hành vi quen thuộc, phản trực giác, con số cụ thể, offer, tình huống người nhận; luôn là câu khẳng định)', 'Đổi khung hình đầu (đèn sáng ngay, bàn tay đặt xuống, cảnh người nhận)', 'Đổi chữ đầu (có hoặc không gắn persona và dịp)', 'Đổi âm đầu (có giọng đọc hay chỉ chữ; nhạc vào ngay hay sau)']},
+    script: {title: 'Giữa video rớt (giữ chân thấp)', why: 'Hook ổn nhưng giữ chân ' + fmtP(c.hold) + ' thấp hơn mốc ' + thr.hold + '%.', fix: 'Làm biến thể Script (đổi nhịp, thứ tự beat).', ideas: ['Đổi thứ tự beat (promise trước mechanism, đưa proof lên sớm)', 'Cắt đoạn problem về 10-15 giây', 'Đổi ngôi, thì hoặc giọng (UGC, tài liệu, nhật ký)', 'Đổi nhịp cắt và độ dài thẻ chữ (2-4 giây, tối đa 12 chữ)']},
+    promise: {title: 'CTR thấp dù hook ổn', why: 'CTR ' + fmtP(c.ctr) + ' thấp hơn mốc ' + thr.ctr + '%.', fix: 'Làm biến thể Promise và Text.', ideas: ['Nói rõ lời hứa sớm hơn', 'Cho hình sản phẩm xuất hiện sớm hơn', 'Cho primary text, headline và thumbnail cùng một lập luận với video']},
+    chot: {title: 'Nhiều tin nhắn nhưng ít chốt', why: 'CR chốt ' + fmtP(c.cr) + ' thấp hơn mốc ' + thr.cr + '%. Đây không phải vấn đề của ad.', fix: 'Không làm biến thể ad. Sửa script chốt, offer và giá.', ideas: ['Xem lại script chốt (xác nhận, khan hiếm, giữ hàng)', 'Kiểm tra offer và giá có khớp lời hứa trong ad', 'Theo dõi khách gửi số tài khoản nhưng chưa chuyển khoản']},
+    cta: {title: 'Phễu ổn nhưng ROAS dưới mốc hòa vốn', why: 'ROAS ' + (c.roas == null ? '-' : c.roas.toFixed(2)) + ' thấp hơn mốc hòa vốn ' + thr.roasBE + '.', fix: 'Làm biến thể CTA và Offer.', ideas: ['CTA cứng hơn (nêu giá, bước tiếp theo, lý do làm ngay, chỉ khi có thật)', 'Thử offer dạng set hoặc quà đi kèm để tăng giá trị mỗi đơn', 'Để tên sản phẩm ở cuối, không chèn giữa mạch cảm xúc']},
+    ok: {title: 'Các chỉ số nằm trong mốc của bạn', why: 'Chưa có chỉ số nào dưới mốc.', fix: 'Làm iteration 80/20 trên angle đang thắng, hoặc scale từ từ.', ideas: ['Mỗi biến thể chỉ đổi một biến', 'Tăng ngân sách từng bước nhỏ', 'Ghi block đã validate vào ma trận']}
+  };
+  let key = 'ok';
+  if (c.hook != null && c.hook < thr.hook) key = 'hook';
+  else if (c.hold != null && c.hold < thr.hold) key = 'script';
+  else if (c.ctr != null && c.ctr < thr.ctr) key = 'promise';
+  else if (c.cr != null && c.cr < thr.cr) key = 'chot';
+  else if (c.roas != null && c.roas < thr.roasBE) key = 'cta';
+  const miss = [['hook rate', c.hook], ['giữ chân', c.hold], ['CTR', c.ctr], ['CR chốt', c.cr], ['ROAS', c.roas]].filter(a => a[1] == null).map(a => a[0]);
+  return Object.assign({key: key, warn: warn, missing: miss}, T[key]);
+}
+function renderThr(){
+  const t = getThr();
+  const f = (k, l) => '<div class="mf"><label>' + l + '</label><input type="text" data-thr="' + k + '" value="' + esc(t[k]) + '"></div>';
+  $('thrbox').innerHTML = '<div class="card"><h2>Mốc của tôi</h2><p class="muted">Dùng để tô màu và chẩn đoán. Hook rate, giữ chân và CTR là mốc khởi điểm, hãy sửa theo dữ liệu thật của tài khoản bạn. CR chốt, CPA và ROAS lấy theo mốc LIGHTSOUL. Lưu trên trình duyệt này.</p><div class="mgrid" style="grid-template-columns:repeat(4,1fr)">' + f('hook', 'Hook rate tối thiểu (%)') + f('hold', 'Giữ chân tối thiểu (%)') + f('ctr', 'CTR tối thiểu (%)') + f('cr', 'CR chốt tối thiểu (%)') + f('cpa', 'CPA tối đa (VND)') + f('roasBE', 'ROAS hòa vốn') + f('roasGood', 'ROAS tốt') + '</div><div style="margin-top:10px"><button class="sec" id="thrsave">Lưu mốc</button> <span class="muted" id="thrmsg"></span></div></div>';
+  $('thrsave').onclick = () => { const o = {}; document.querySelectorAll('[data-thr]').forEach(i => { const v = Number(String(i.value).replace(/[^\d.]/g, '')); if (v > 0) o[i.dataset.thr] = v; }); try{ localStorage.setItem('ls_thr', JSON.stringify(o)); $('thrmsg').textContent = 'Đã lưu.'; renderLib(); }catch(e){ $('thrmsg').textContent = 'Không lưu được.'; } };
+}
+function setMode(m){
+  libMode = m === 'own' ? 'own' : 'ref';
+  const own = libMode === 'own';
+  ['fAw', 'fFo', 'fCl'].forEach(id => { $(id).value = ''; $(id).style.display = own ? 'none' : ''; });
+  $('bcopy').textContent = own ? '1. Copy số liệu ad của tôi' : '1. Copy lô ad chưa có phần Claude';
+  $('bpaste').textContent = own ? '2. Dán kế hoạch từ Claude' : '2. Dán kết quả từ Claude';
+  $('thrbox').classList.toggle('hidden', !own);
+  if (own) renderThr();
+  $('empty').textContent = own ? 'Chưa có ad của bạn. Qua tab "Phân tích mới", chọn loại ad "Ad của LIGHTSOUL", hoặc mở một ad trong Thư viện và bấm "Chuyển sang ad của tôi".' : 'Chưa có ad nào. Qua tab "Phân tích mới" để thêm.';
+}
 function renderStats(){
-  const el = $('stats'); const n = lib.length;
+  const el = $('stats'); const L = scoped(); const n = L.length;
   if (!n){ el.innerHTML = ''; return; }
-  const withC = lib.filter(x => x.mechBy === 'Claude').length;
-  const bt = lib.map(x => (x.analysis && x.analysis.beats) || []).filter(b => b.length);
+  const tile = (numv, lbl, extra) => '<div class="stat"><div class="sn">' + numv + '</div><div class="sl">' + lbl + '</div>' + (extra || '') + '</div>';
+  if (libMode === 'own'){
+    const thr = getThr();
+    const withM = L.filter(x => (x.metrics || []).length);
+    const tot = {spend: 0, revenue: 0};
+    withM.forEach(x => { const a2 = agg(x); tot.spend += a2.spend; tot.revenue += a2.revenue; });
+    const roas = tot.spend ? tot.revenue / tot.spend : null;
+    const rows = withM.map(x => { const a2 = agg(x), c = calc(a2), d = diagnose(x.metrics, thr);
+      return '<tr class="clk" data-id="' + esc(x.id) + '"><td style="white-space:normal;min-width:180px">' + esc(x.title) + '</td><td>' + fmtM(a2.spend) + '</td><td>' + pill('hook', c.hook, thr) + '</td><td>' + pill('hold', c.hold, thr) + '</td><td>' + pill('ctr', c.ctr, thr) + '</td><td>' + pill('cr', c.cr, thr) + '</td><td>' + pill('cpa', c.cpa, thr) + '</td><td>' + pill('roas', c.roas, thr) + '</td><td style="white-space:normal">' + esc(d ? d.title : '') + '</td></tr>'; }).join('');
+    el.innerHTML = '<div class="stats">' + tile(n, 'Ad của tôi') + tile(withM.length + '/' + n, 'Đã có số liệu', '<div class="pbar"><div style="width:' + Math.round(withM.length / n * 100) + '%"></div></div>') + tile(fmtM(tot.spend), 'Tổng chi tiêu đã nhập (VND)') + tile(roas == null ? '-' : roas.toFixed(2), 'ROAS gộp (doanh thu thật ÷ chi tiêu)') + '</div>' +
+      (rows ? '<div class="card" style="overflow-x:auto"><h2>So sánh các ad của tôi</h2><table class="own-t"><tr><th>Ad</th><th>Chi tiêu</th><th>Hook rate</th><th>Giữ chân</th><th>CTR</th><th>CR chốt</th><th>CPA</th><th>ROAS</th><th>Chẩn đoán</th></tr>' + rows + '</table><p class="muted">Số liệu gộp mọi kỳ đã nhập của từng ad. Bấm một dòng để mở ad.</p></div>' : '<div class="card muted">Chưa ad nào có số liệu. Mở một ad và nhập số liệu ở tab "Số liệu và cải tiến".</div>');
+    el.querySelectorAll('tr.clk').forEach(r => r.onclick = () => showDetail(r.dataset.id));
+    return;
+  }
+  const withC = L.filter(x => x.mechBy === 'Claude').length;
+  const bt = L.map(x => (x.analysis && x.analysis.beats) || []).filter(b => b.length);
   const avgB = bt.length ? (bt.reduce((s, b) => s + b.filter(r => r.present).length, 0) / bt.length) : 0;
-  const withN = lib.filter(x => x.myIdea).length;
-  const count = f => { const m = {}; lib.forEach(x => { const v = x.analysis && x.analysis.tags && x.analysis.tags[f]; if (v) m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((p, q) => q[1] - p[1]).slice(0, 5); };
+  const withN = L.filter(x => x.myIdea).length;
+  const count = f => { const m = {}; L.forEach(x => { const v = x.analysis && x.analysis.tags && x.analysis.tags[f]; if (v) m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((p, q) => q[1] - p[1]).slice(0, 5); };
   const bars = arr => arr.length ? arr.map(kv => '<div class="bar-r"><div class="bk" title="' + esc(kv[0]) + '">' + esc(kv[0]) + '</div><div class="bt"><div class="bf" style="width:' + Math.round(kv[1] / n * 100) + '%"></div></div><div class="bv">' + kv[1] + '</div></div>').join('') : '<span class="muted">Chưa có dữ liệu</span>';
-  const tile = (num, lbl, extra) => '<div class="stat"><div class="sn">' + num + '</div><div class="sl">' + lbl + '</div>' + (extra || '') + '</div>';
   el.innerHTML = '<div class="stats">' + tile(n, 'Ad trong thư viện') + tile(withC + '/' + n, 'Đã có phần Claude', '<div class="pbar"><div style="width:' + Math.round(withC / n * 100) + '%"></div></div>') + tile(avgB ? avgB.toFixed(1) + '/9' : '-', 'Beat có mặt trung bình') + tile(withN, 'Ad có nhận xét của đội') + '</div><div class="row dist"><div class="card"><h2>Tầng nhận thức</h2>' + bars(count('awareness')) + '</div><div class="card"><h2>Format phổ biến</h2>' + bars(count('format')) + '</div></div>';
 }
 function renderLib(){
   $('libtop').classList.remove('hidden'); renderStats();
-  $('cnt').textContent = lib.length;
-  const aw = [...new Set(lib.map(x => x.analysis && x.analysis.tags && x.analysis.tags.awareness).filter(Boolean))];
-  const fo = [...new Set(lib.map(x => x.analysis && x.analysis.tags && x.analysis.tags.format).filter(Boolean))];
+  updCounts();
+  const base = scoped();
+  const aw = [...new Set(base.map(x => x.analysis && x.analysis.tags && x.analysis.tags.awareness).filter(Boolean))];
+  const fo = [...new Set(base.map(x => x.analysis && x.analysis.tags && x.analysis.tags.format).filter(Boolean))];
   const keepA = $('fAw').value, keepF = $('fFo').value;
   $('fAw').innerHTML = '<option value="">Mọi tầng nhận thức</option>' + aw.map(x => '<option>' + esc(x) + '</option>').join('');
   $('fFo').innerHTML = '<option value="">Mọi format</option>' + fo.map(x => '<option>' + esc(x) + '</option>').join('');
   $('fAw').value = keepA; $('fFo').value = keepF;
   const q = $('q').value.toLowerCase();
-  const list = lib.filter(x => {
+  const list = base.filter(x => {
     const t = x.analysis && x.analysis.tags || {};
     if ($('fAw').value && t.awareness !== $('fAw').value) return false;
     if ($('fFo').value && t.format !== $('fFo').value) return false;
@@ -479,12 +584,12 @@ function renderLib(){
     if ($('fCl').value === 'yes' && x.mechBy !== 'Claude') return false;
     return !q || JSON.stringify(x).toLowerCase().includes(q);
   });
-  $('empty').classList.toggle('hidden', lib.length > 0);
+  $('empty').classList.toggle('hidden', base.length > 0);
   $('grid').innerHTML = list.map(x => {
     const a = x.analysis || {}, t = a.tags || {};
     const th = (x.thumbs || []).slice(0, 4).map(f => '<img src="' + f.d + '">').join('');
     return '<div class="item" data-id="' + esc(x.id) + '"><div class="th">' + th + '</div><div class="b"><div class="t">' + esc(x.title) + '</div>' +
-      '<div>' + (t.awareness ? '<span class="tag">' + esc(t.awareness) + '</span>' : '') + (t.format ? '<span class="tag g">' + esc(t.format) + '</span>' : '') + (x.mechBy === 'Claude' ? '<span class="tag" style="background:#6C5CC4;color:#fff">Đã có phần Claude</span>' : '') + '</div>' +
+      '<div>' + (t.awareness ? '<span class="tag">' + esc(t.awareness) + '</span>' : '') + (t.format ? '<span class="tag g">' + esc(t.format) + '</span>' : '') + (isOwn(x) ? ((x.metrics || []).length ? '<span class="tag">ROAS ' + (calc(agg(x)).roas == null ? '-' : calc(agg(x)).roas.toFixed(2)) + '</span>' : '<span class="tag r">Chưa có số liệu</span>') + (x.analysis && x.analysis.plan ? '<span class="tag" style="background:#6C5CC4;color:#fff">Có kế hoạch cải tiến</span>' : '') : (x.mechBy === 'Claude' ? '<span class="tag" style="background:#6C5CC4;color:#fff">Đã có phần Claude</span>' : '')) + '</div>' +
       '<div class="muted">' + esc(x.date) + (x.duration ? ' - ' + fmtT(x.duration) : '') + '</div></div></div>';
   }).join('');
   document.querySelectorAll('.item').forEach(el => el.onclick = () => showDetail(el.dataset.id));
@@ -492,6 +597,26 @@ function renderLib(){
 ['q', 'fAw', 'fFo', 'fCl'].forEach(id => $(id).oninput = renderLib);
 
 // ---- Hỏi Claude: copy 1 ad / copy lô / dán hàng loạt ----
+const CLAUDE_ASK_OWN = 'Đây là các ad của chính LIGHTSOUL kèm số liệu thật (so_lieu gồm số thô và chỉ số tính ra; nguong_cua_toi là mốc của tôi). Làm theo quy trình biến thể: (1) nêu chỉ số yếu nhất theo thứ tự phễu (hook rate, giữ chân, CTR, CR chốt, ROAS) và chi tiết nghi ngờ; nếu thiếu số liệu thì liệt kê dữ liệu cần xin, không bịa; nếu vấn đề nằm ở script chốt hoặc offer thì nói rõ không phải việc của ad; (2) 4 đến 6 biến thể, mỗi biến thể chỉ đổi MỘT biến, giữ khoảng 80%, đặt mã tên dạng [tên ad ngắn]_H1, _S1, _C1, _O1, _P1, _V1 và giả thuyết một câu "Đổi [chi tiết] từ A sang B để cải thiện [chỉ số] vì [lý do]"; (3) nêu những gì giữ nguyên; (4) ngưỡng giết, scale và cách đọc kết quả dựa trên mốc của tôi; (5) một dòng ghi vào ma trận. Tuân thủ compliance LIGHTSOUL: hook là câu khẳng định, không claim sức khỏe/tâm lý, không tuyệt đối hóa, không bịa số liệu hay lời khách. Chỉ trả về MỘT khối JSON dạng mảng, mỗi phần tử: {"id":"(giữ nguyên id)","plan":{"weakest":"hook|script|promise_text|cta_offer|chot|fatigue|ok","diagnosis":"","evidence":"","data_needed":[],"variants":[{"code":"","change":"","idea":"","hypothesis":"","keep":""}],"keep_same":[],"thresholds":{"kill":"","scale":"","read":""},"matrix_line":""}}.';
+function ownBrief(x){
+  const b = briefOf(x);
+  b.loai = 'ad của LIGHTSOUL';
+  b.so_lieu = (x.metrics || []).map(p => Object.assign({}, p, {tinh_ra: calc(p)}));
+  b.nguong_cua_toi = getThr();
+  return b;
+}
+async function ownCopy(){
+  const todo = scoped().filter(x => (x.metrics || []).length && !(x.analysis && x.analysis.plan && x.planAt === lastAt(x)));
+  if (!todo.length){ $('bmsg').innerHTML = '<div class="card">Chưa có ad nào có số liệu mới cần Claude xem. Mở một ad, nhập số liệu ở tab "Số liệu và cải tiến" rồi quay lại.</div>'; return; }
+  const n = Math.min(5, todo.length), pick = todo.slice(0, n), full = [];
+  $('bmsg').innerHTML = '<div class="card muted">Đang gom ' + n + ' ad...</div>';
+  try{
+    for (const x of pick){ if (x._partial){ Object.assign(x, await api('get', {id: x.id})); delete x._partial; } full.push(ownBrief(x)); }
+    const text = CLAUDE_ASK_OWN + '\n\nDANH SÁCH AD:\n' + JSON.stringify(full);
+    const ok = await copyClip(text);
+    $('bmsg').innerHTML = '<div class="card">' + (ok ? 'Đã copy ' + n + ' ad' : 'Không tự copy được, hãy copy ô bên dưới') + (todo.length > n ? ' (còn ' + (todo.length - n) + ' ad, làm lô tiếp sau)' : '') + '. Dán vào chat với Claude, rồi quay lại bấm "2. Dán kế hoạch từ Claude".' + (ok ? '' : '<textarea rows="6" style="min-height:0">' + esc(text) + '</textarea>') + '</div>';
+  }catch(e){ $('bmsg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; }
+}
 const CLAUDE_ASK = 'Hãy làm phần "cơ chế và áp dụng" cho các ad dưới đây theo đúng kiến thức LIGHTSOUL: tách lớp (persona, angle, hook, format, offer, proof), tìm lớp tạo hiệu quả, viết cơ chế một câu không gắn sản phẩm, rồi áp dụng cho Đèn Mây Xoay và Đèn Vũ Trụ Spacelamp (hook + script đủ 9 beat, chỗ cần dữ liệu thật để [chèn ...]). Tuân thủ compliance: hook là câu khẳng định, không claim sức khỏe/tâm lý, không tuyệt đối hóa, không bịa số liệu hay lời khách. ' +
   'Với mỗi ad, thêm "key_factor" (một yếu tố quyết định nhất, 1-2 câu), "emotion" (6 đến 9 mốc cảm xúc người xem theo thời gian, level 0-10 là ước lượng) và "hypotheses" (giả thuyết cần kiểm chứng cho từng biến thể, theo mã). Chỉ trả về MỘT khối JSON dạng mảng, mỗi phần tử: {"id":"(giữ nguyên id)","key_factor":"","emotion":[{"time":"0:00","level":3,"label":""}],"hypotheses":{"_H1":""},"hook":{"type","concept","first3s"},"tags":{"awareness","format"},"mechanism":{"sentence","driver","needs":[],"keep":[],"change":[],"drop":[]},"adaptations":[{"product","fits":true,"ingredients":[],"hook","script":[{"beat","line"}],"note"}]}.';
 function briefOf(x){
@@ -503,7 +628,8 @@ async function copyClip(text){
   catch(e){ const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(t); t.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(_){} t.remove(); return ok; }
 }
 $('bcopy').onclick = async () => {
-  const todo = lib.filter(x => x.mechBy !== 'Claude' || !(x.analysis && x.analysis.key_factor));
+  if (libMode === 'own') return ownCopy();
+  const todo = scoped().filter(x => x.mechBy !== 'Claude' || !(x.analysis && x.analysis.key_factor));
   if (!todo.length){ $('bmsg').innerHTML = '<div class="card">Tất cả ad đã có phần Claude.</div>'; return; }
   const n = Math.min(8, todo.length), pick = todo.slice(0, n);
   const full = [];
@@ -539,7 +665,7 @@ $('bpaste').onclick = () => {
   (async () => {
     try{
       const t = await navigator.clipboard.readText();
-      if (t && /"mechanism"|"adaptations"|"key_factor"/.test(t) && /"id"/.test(t)){ $('bpta').value = t; $('bpgo').onclick(); }
+      if (t && /"mechanism"|"adaptations"|"key_factor"|"plan"/.test(t) && /"id"/.test(t)){ $('bpta').value = t; $('bpgo').onclick(); }
     }catch(e){ $('bpmsg').innerHTML = '<div class="muted">Trình duyệt chưa cho đọc clipboard, hãy dán tay vào ô rồi bấm Lưu.</div>'; }
   })();
 };
@@ -570,17 +696,64 @@ function emoChart(a){
 }
 function applyClaude(x, o){
   const a = x.analysis = x.analysis || {};
-  let did = false;
-  if (o.mechanism){ a.mechanism = o.mechanism; did = true; }
-  if (o.adaptations){ a.adaptations = o.adaptations; did = true; }
-  if (o.key_factor){ a.key_factor = o.key_factor; did = true; }
-  if (Array.isArray(o.emotion) && o.emotion.length){ a.emotion = o.emotion; did = true; }
-  if (o.hypotheses && a.variants){ a.variants.forEach(v => { if (o.hypotheses[v.code]) v.hypothesis = o.hypotheses[v.code]; }); did = true; }
+  let did = false, mech = false;
+  if (o.mechanism){ a.mechanism = o.mechanism; did = mech = true; }
+  if (o.adaptations){ a.adaptations = o.adaptations; did = mech = true; }
+  if (o.key_factor){ a.key_factor = o.key_factor; did = mech = true; }
+  if (Array.isArray(o.emotion) && o.emotion.length){ a.emotion = o.emotion; did = mech = true; }
+  if (o.hypotheses && a.variants){ a.variants.forEach(v => { if (o.hypotheses[v.code]) v.hypothesis = o.hypotheses[v.code]; }); did = mech = true; }
+  if (o.plan && typeof o.plan === 'object'){ a.plan = o.plan; x.planAt = lastAt(x); did = true; }
   if (!did) return false;
   if (o.hook) a.hook = Object.assign({}, a.hook || {}, o.hook);
   if (o.tags) a.tags = Object.assign({}, a.tags || {}, o.tags);
-  x.mechBy = 'Claude';
+  if (mech) x.mechBy = 'Claude';
   return true;
+}
+
+function planCard(a){
+  const p = a.plan;
+  if (!p) return '<div class="card muted">Chưa có kế hoạch cải tiến do Claude viết. Bấm "Copy để hỏi Claude" ở trên, dán vào chat, rồi bấm "Dán kết quả".</div>';
+  const vr = (p.variants || []).map(v => '<tr><td>' + esc(v.code) + '</td><td>' + esc(v.change) + '</td><td>' + esc(v.idea) + '</td><td>' + esc(v.hypothesis) + '</td><td>' + esc(v.keep) + '</td></tr>').join('');
+  const th = p.thresholds || {};
+  return '<div class="card" style="border-color:#6C5CC4"><h2>Kế hoạch cải tiến (Claude viết)</h2>' + (p.weakest ? '<span class="tag">Điểm yếu: ' + esc(p.weakest) + '</span>' : '') +
+    (p.diagnosis ? '<h3>Chẩn đoán</h3><div>' + esc(p.diagnosis) + '</div>' : '') + (p.evidence ? '<h3>Căn cứ từ số liệu</h3><div>' + esc(p.evidence) + '</div>' : '') +
+    ((p.data_needed || []).length ? '<h3>Dữ liệu cần bổ sung</h3>' + list(p.data_needed) : '') +
+    (vr ? '<h3>Lô biến thể (mỗi cái đổi một biến)</h3><div style="overflow-x:auto"><table><tr><th>Mã</th><th>Đổi gì</th><th>Ý tưởng</th><th>Giả thuyết</th><th>Giữ nguyên</th></tr>' + vr + '</table></div>' : '') +
+    ((p.keep_same || []).length ? '<h3>Giữ nguyên ở mọi biến thể</h3>' + list(p.keep_same) : '') +
+    ((th.kill || th.scale || th.read) ? '<h3>Ngưỡng đánh giá</h3><ul>' + (th.kill ? '<li><b>Dừng:</b> ' + esc(th.kill) + '</li>' : '') + (th.scale ? '<li><b>Scale:</b> ' + esc(th.scale) + '</li>' : '') + (th.read ? '<li><b>Cách đọc:</b> ' + esc(th.read) + '</li>' : '') + '</ul>' : '') +
+    (p.matrix_line ? '<h3>Dòng ghi vào ma trận</h3><div style="background:#FAF9FF;padding:8px 10px;border-radius:8px">' + esc(p.matrix_line) + '</div>' : '') + '</div>';
+}
+function ownPanel(x){
+  const thr = getThr(), ms = x.metrics || [];
+  const f = (k, l, ph) => '<div class="mf"><label>' + l + '</label><input type="text" id="m_' + k + '" placeholder="' + (ph || '') + '"></div>';
+  const form = '<div class="card"><h2>Nhập số liệu một kỳ</h2><p class="muted">Lấy chi tiêu, hiển thị, lượt xem 3 giây, ThruPlay, nhấp link, tin nhắn từ Ads Manager. Đơn và doanh thu lấy từ bảng đơn thật của bạn. Có số nào nhập số đó, thiếu thì để trống.</p><div class="mgrid">' +
+    f('label', 'Tên kỳ', 'Ví dụ 01-07/11') + f('spend', 'Chi tiêu (VND)') + f('impr', 'Lượt hiển thị') + f('plays3s', 'Lượt xem 3 giây') + f('thru', 'ThruPlay (xem gần hết hoặc 15 giây)') + f('clicks', 'Nhấp vào liên kết') + f('msgs', 'Tin nhắn') + f('orders', 'Đơn thật') + f('revenue', 'Doanh thu thật (VND)') + f('freq', 'Tần suất (tuỳ chọn)') +
+    '</div><div style="margin-top:10px"><button class="pri" id="m_save">Lưu số liệu kỳ này</button> <span class="muted" id="m_msg"></span></div></div>';
+  const rows = ms.map(p => { const c = calc(p); return '<tr><td>' + esc(p.label || '') + '</td><td>' + fmtM(num(p.spend)) + '</td><td>' + fmtM(num(p.impr)) + '</td><td>' + pill('hook', c.hook, thr) + '</td><td>' + pill('hold', c.hold, thr) + '</td><td>' + pill('ctr', c.ctr, thr) + '</td><td>' + fmtM(num(p.msgs)) + '</td><td>' + fmtM(num(p.orders)) + '</td><td>' + pill('cr', c.cr, thr) + '</td><td>' + pill('cpa', c.cpa, thr) + '</td><td>' + pill('roas', c.roas, thr) + '</td><td><button class="sec del" data-mdel="' + esc(p.id) + '" style="padding:2px 8px">x</button></td></tr>'; }).join('');
+  const tbl = ms.length ? '<div class="card" style="overflow-x:auto"><h2>Số liệu theo kỳ</h2><table class="own-t"><tr><th>Kỳ</th><th>Chi tiêu</th><th>Hiển thị</th><th>Hook rate</th><th>Giữ chân</th><th>CTR</th><th>Tin nhắn</th><th>Đơn</th><th>CR chốt</th><th>CPA</th><th>ROAS</th><th></th></tr>' + rows + '</table><p class="muted">Hook rate = xem 3 giây ÷ hiển thị. Giữ chân = ThruPlay ÷ xem 3 giây. CR chốt = đơn ÷ tin nhắn. ROAS = doanh thu thật ÷ chi tiêu. Màu theo mốc của bạn (xem ở tab Ad của tôi).</p></div>' : '';
+  const d = diagnose(ms, thr);
+  const diag = d ? '<div class="card diag"><h2>Chẩn đoán tự động theo phễu</h2><h3 style="margin-top:0">' + esc(d.title) + '</h3><div>' + esc(d.why) + '</div><div style="margin-top:6px"><b>Nên làm:</b> ' + esc(d.fix) + '</div><h3>Chi tiết có thể đổi</h3>' + list(d.ideas) + (d.warn.length ? '<h3>Lưu ý</h3>' + list(d.warn) : '') + (d.missing.length ? '<div class="muted" style="margin-top:6px">Còn thiếu để chẩn đoán đủ: ' + esc(d.missing.join(', ')) + '.</div>' : '') + '<div class="muted" style="margin-top:8px">Đây là gợi ý theo luật phễu, chưa phải kết luận cuối. Để Claude viết lô biến thể chi tiết, bấm "Copy để hỏi Claude".</div></div>' : '<div class="card muted">Nhập số liệu để có chẩn đoán tự động.</div>';
+  return form + tbl + diag + planCard(x.analysis || {});
+}
+function bindOwn(x){
+  const sv = $('m_save'); if (!sv) return;
+  sv.onclick = async () => {
+    const g = k => $('m_' + k).value.trim();
+    const clean = v => String(v).replace(/[.,\s]/g, '');
+    const p = {id: Date.now(), label: g('label'), by: NAME, at: new Date().toISOString()};
+    ['spend', 'impr', 'plays3s', 'thru', 'clicks', 'msgs', 'orders', 'revenue'].forEach(k => { p[k] = clean(g(k)); });
+    p.freq = g('freq').replace(',', '.');
+    if (!p.spend && !p.impr && !p.revenue){ $('m_msg').textContent = 'Hãy nhập ít nhất chi tiêu hoặc hiển thị.'; return; }
+    sv.disabled = true; $('m_msg').textContent = 'Đang lưu...';
+    try{ x.metrics = (x.metrics || []).concat([p]); await api('put', {entry: x}); showDetail(x.id); }
+    catch(e){ x.metrics.pop(); $('m_msg').innerHTML = '<span style="color:#C2410C">' + esc(e.message || e) + '</span>'; sv.disabled = false; }
+  };
+  document.querySelectorAll('[data-mdel]').forEach(b => b.onclick = async () => {
+    if (!confirm('Xoá số liệu kỳ này?')) return;
+    const keep = (x.metrics || []).slice();
+    x.metrics = keep.filter(q => String(q.id) !== b.dataset.mdel);
+    try{ await api('put', {entry: x}); showDetail(x.id); }catch(e){ x.metrics = keep; alert(e.message || e); }
+  });
 }
 
 function mechCard(a){
@@ -678,19 +851,20 @@ function showDetail(id, switchTab){
   const x = lib.find(i => i.id === id); if (!x) return;
   if (x._partial){ $('libtop').classList.add('hidden'); $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden'); $('detail').innerHTML = '<p class="muted">Đang tải...</p>'; api('get', {id: id}).then(f => { Object.assign(x, f); delete x._partial; showDetail(id, switchTab); }).catch(e => { $('detail').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }); return; }
   if (switchTab){
-    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === 'lib'));
+    { const tt = isOwn(x) ? 'own' : 'lib'; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === tt)); setMode(tt); }
     $('new').classList.add('hidden'); $('lib').classList.remove('hidden');
   }
   const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {};
   $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden');
   $('libtop').classList.add('hidden');
+  const own = isOwn(x);
   const nb = (a.beats || []).filter(r => r.present).length, nbt = (a.beats || []).length || 9;
   const kpi = (l, v) => '<div class="kpi"><div class="kl">' + l + '</div><div class="kv">' + esc(v || '-') + '</div></div>';
   const mc = mechCard(a);
   $('detail').innerHTML =
-    '<div class="dbar"><button class="sec" id="back">&larr; Quay lại</button><span class="sp"></span><div class="grp"><span class="lbl">Claude</span><button class="pri" id="ask" style="padding:7px 12px;font-size:13px">Copy để hỏi Claude</button><button class="sec" id="pad">Dán kết quả</button></div><button class="sec" id="edt">Chỉnh sửa</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch sang tiếng Việt</button>' : '') + '<button class="sec del" id="del">Xoá</button></div><div id="msg2"></div>' +
+    '<div class="dbar"><button class="sec" id="back">&larr; Quay lại</button><span class="sp"></span><div class="grp"><span class="lbl">Claude</span><button class="pri" id="ask" style="padding:7px 12px;font-size:13px">Copy để hỏi Claude</button><button class="sec" id="pad">Dán kết quả</button></div><button class="sec" id="edt">Chỉnh sửa</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch sang tiếng Việt</button>' : '') + '<button class="sec" id="kind">' + (own ? 'Chuyển về ad tham khảo' : 'Chuyển sang ad của tôi') + '</button><button class="sec del" id="del">Xoá</button></div><div id="msg2"></div>' +
     '<div class="hero"><h1 class="hero-t">' + esc(x.title) + '</h1><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
-    '<div class="kpis">' + kpi('Tầng nhận thức', t.awareness) + kpi('Loại hook', hk.type) + '<div class="kpi"><div class="kl">Beat có mặt</div><div class="kv">' + nb + '/' + nbt + '</div>' + beatMeter(a) + '</div>' + kpi('Phần Claude', x.mechBy === 'Claude' ? 'Đã có' : 'Chưa có') + '</div>' +
+    '<div class="kpis">' + kpi('Tầng nhận thức', t.awareness) + kpi('Loại hook', hk.type) + '<div class="kpi"><div class="kl">Beat có mặt</div><div class="kv">' + nb + '/' + nbt + '</div>' + beatMeter(a) + '</div>' + (own ? kpi('Kế hoạch cải tiến', a.plan ? 'Đã có' : 'Chưa có') : kpi('Phần Claude', x.mechBy === 'Claude' ? 'Đã có' : 'Chưa có')) + '</div>' +
     (a.key_factor ? keyBox(a) : '<div class="keybox empty">Chưa có "Yếu tố quyết định nhất". Bấm "Copy để hỏi Claude" để bổ sung.</div>') +
     '<div class="hero-grid"><div><div id="vbox" style="margin:0 0 10px"><span class="muted">Đang tải video gốc...</span></div>' +
     '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div></div>' +
@@ -700,8 +874,8 @@ function showDetail(id, switchTab){
     '<div id="nbox" style="margin-top:14px;padding:12px;border:1px solid #6C5CC4;border-radius:10px;background:#FAF9FF"><div style="font-weight:700;color:#4B3F8F;margin-bottom:6px">Nhận xét và ý tưởng (cả đội cùng xem)</div>' +
     '<textarea id="nnote" rows="3" style="min-height:0" placeholder="Viết nhận xét, ý tưởng của bạn về ad này để cả đội hiểu rõ hơn...">' + esc(x.myIdea) + '</textarea>' +
     '<div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="pri" id="nsave" style="padding:6px 14px;font-size:13px">Lưu nhận xét</button><span class="muted" id="nmeta">' + (x.noteBy ? 'Cập nhật bởi ' + esc(x.noteBy) + (x.noteAt ? ' lúc ' + esc(x.noteAt.slice(0, 16).replace('T', ' ')) : '') : 'Chưa có nhận xét') + '</span></div></div></div>' +
-    '<div class="dtabs"><button class="dtab on" data-p="ov">Tổng quan</button><button class="dtab" data-p="vs">Visual và Script</button><button class="dtab" data-p="mc">Cơ chế và áp dụng</button><button class="dtab" data-p="vr">Biến thể</button><button class="dtab" data-p="tx">Lời thoại</button></div>' +
-    '<div class="dpanel" data-p="ov">' + (emoChart(a) || '') + '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
+    '<div class="dtabs">' + (own ? '<button class="dtab on" data-p="my">Số liệu và cải tiến</button>' : '') + '<button class="dtab' + (own ? '' : ' on') + '" data-p="ov">Tổng quan</button><button class="dtab" data-p="vs">Visual và Script</button><button class="dtab" data-p="mc">Cơ chế và áp dụng</button><button class="dtab" data-p="vr">Biến thể</button><button class="dtab" data-p="tx">Lời thoại</button></div>' +
+    (own ? '<div class="dpanel" data-p="my">' + ownPanel(x) + '</div>' : '') + '<div class="dpanel' + (own ? ' hidden' : '') + '" data-p="ov">' + (emoChart(a) || '') + '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
     '<div class="row"><div class="card"><h2>Bài học áp dụng</h2>' + list(a.lessons) + '</div><div class="card"><h2>Lưu ý compliance</h2>' + list(a.compliance) + '</div></div></div>' +
     '<div class="dpanel hidden" data-p="vs"><div class="card"><h2>Visual breakdown</h2><div style="overflow-x:auto"><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' +
     (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div></div>' +
@@ -712,6 +886,8 @@ function showDetail(id, switchTab){
     (a.variants || []).map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.priority) + '</td><td>' + esc(r.change) + '</td><td>' + esc(r.idea) + '</td><td>' + esc(r.hypothesis) + '</td></tr>').join('') + '</table></div></div></div>' +
     '<div class="dpanel hidden" data-p="tx">' + (x.transcript ? '<div class="card"><h2>Lời thoại / chữ trên video (tiếng Việt)</h2><div style="white-space:pre-wrap">' + esc(x.transcript) + '</div></div>' : '<div class="card muted">Chưa có lời thoại.</div>') +
     (x.transcript_goc ? '<div class="card"><h2>Bản gốc' + (a.language ? ' (' + esc(a.language) + ')' : '') + '</h2><div style="white-space:pre-wrap">' + esc(x.transcript_goc) + '</div></div>' : '') + '</div>';
+  if (own) bindOwn(x);
+  $('kind').onclick = async () => { x.kind = own ? 'ref' : 'own'; try{ await api('put', {entry: x}); showDetail(id, true); }catch(e){ x.kind = own ? 'own' : 'ref'; alert(e.message || e); } };
   document.querySelectorAll('.dtab').forEach(b => b.onclick = () => { document.querySelectorAll('.dtab').forEach(c => c.classList.toggle('on', c === b)); document.querySelectorAll('.dpanel').forEach(pn => pn.classList.toggle('hidden', pn.dataset.p !== b.dataset.p)); });
   $('back').onclick = () => { $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); };
   $('del').onclick = () => { if (confirm('Xoá ad này khỏi thư viện?')){ lib = lib.filter(i => i.id !== id); api('del', {id: id}).catch(e => alert('Không xoá được trên máy chủ: ' + e.message)); vDel(id); $('back').onclick(); } };
@@ -757,7 +933,7 @@ function showDetail(id, switchTab){
     b.disabled = false; b.textContent = 'Lưu nhận xét';
   };
   $('ask').onclick = async () => {
-    const ok = await copyClip(CLAUDE_ASK + '\n\nDANH SÁCH AD:\n' + JSON.stringify([briefOf(x)]));
+    const ok = await copyClip(own ? CLAUDE_ASK_OWN + '\n\nDANH SÁCH AD:\n' + JSON.stringify([ownBrief(x)]) : CLAUDE_ASK + '\n\nDANH SÁCH AD:\n' + JSON.stringify([briefOf(x)]));
     $('msg2').innerHTML = '<div class="card">' + (ok ? 'Đã copy. Dán vào chat với Claude, rồi bấm "Dán phần do Claude viết" và dán kết quả.' : 'Không tự copy được trình duyệt này.') + '</div>';
   };
   $('pad').onclick = () => {
@@ -767,7 +943,7 @@ function showDetail(id, switchTab){
       try{
         const raw = $('padta').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
         let o = JSON.parse(raw); if (Array.isArray(o)) o = o.find(i => String(i.id) === String(id)) || o[0] || {};
-        if (!applyClaude(x, o)) throw new Error('Cần có ít nhất một trong: mechanism, adaptations, key_factor, emotion.');
+        if (!applyClaude(x, o)) throw new Error('Cần có ít nhất một trong: mechanism, adaptations, key_factor, emotion, plan.');
         await api('put', {entry: x});
         showDetail(id);
       }catch(e){ $('padmsg').innerHTML = '<div class="err">Không lưu được: ' + esc(e.message || e) + '</div>'; }
@@ -851,8 +1027,9 @@ function mechCard(a){
   window.addEventListener('hashchange', route); route();
 }
 $('pub').onclick = () => {
-  if (!lib.length) return alert('Thư viện đang trống.');
-  const data = lib.map(x => Object.assign({}, x, {notes: ''}));
+  const refs = lib.filter(x => !isOwn(x));
+  if (!refs.length) return alert('Thư viện đang trống.');
+  const data = refs.map(x => Object.assign({}, x, {notes: ''}));
   const css = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n') + '\na.item{display:block;text-decoration:none;color:inherit}a.sec{display:inline-block;text-decoration:none}main{padding-top:20px}';
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   const html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thư viện ad hay - LIGHTSOUL</title><style>' + css + '</style></head><body>' +
