@@ -143,8 +143,9 @@ button.pri:hover{background:var(--acc2)}
 <div id="sandbox" class="hidden" style="background:#FDE7DD;border-bottom:1px solid #F4B9A0;color:#7A2E0E;padding:10px 24px;font-size:13px"><b>Bạn đang mở trang trong khung xem trước bị giới hạn.</b> Khung này chặn phát video và chặn kết nối Gemini. Hãy bấm <b>Open in Cốc Cốc</b> (hoặc nhấp đúp file này để mở bằng Chrome/Cốc Cốc) rồi dùng ở đó.</div>
 <div class="tabs">
   <button class="tab on" data-t="new">Phân tích mới</button>
-  <button class="tab" data-t="lib">Thư viện (<span id="cnt">0</span>)</button>
+  <button class="tab" data-t="lib">Kho ad (<span id="cnt">0</span>)</button>
   <button class="tab" data-t="own">Ad của tôi (<span id="cnt2">0</span>)</button>
+  <button class="tab" data-t="exp">Thử nghiệm</button>
   <button class="tab" data-t="set">Kết nối Gemini</button>
 </div>
 <main>
@@ -229,6 +230,8 @@ button.pri:hover{background:var(--acc2)}
 </section>
 
 
+<section id="exps" class="hidden"><div id="expbox"></div></section>
+
 <section id="set" class="hidden">
   <div class="card" style="max-width:720px">
     <h2>Kết nối Gemini</h2>
@@ -297,6 +300,8 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   const isLibTab = b.dataset.t === 'lib' || b.dataset.t === 'own';
   $('lib').classList.toggle('hidden', !isLibTab);
   $('set').classList.toggle('hidden', b.dataset.t !== 'set');
+  $('exps').classList.toggle('hidden', b.dataset.t !== 'exp');
+  if (b.dataset.t === 'exp'){ renderExpPage(); refresh().then(renderExpPage); }
   if (isLibTab) { setMode(b.dataset.t); $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); refresh().then(renderLib); }
 });
 
@@ -489,10 +494,10 @@ $('go').onclick = async () => {
 };
 
 // library
-let libMode = 'ref';
+let libMode = 'all';
 const isOwn = x => x && x.kind === 'own';
-const scoped = () => lib.filter(x => libMode === 'own' ? isOwn(x) : !isOwn(x));
-function updCounts(){ $('cnt').textContent = lib.filter(x => !isOwn(x)).length; $('cnt2').textContent = lib.filter(isOwn).length; }
+const scoped = () => lib.filter(x => libMode === 'own' ? isOwn(x) : true);
+function updCounts(){ $('cnt').textContent = lib.length; $('cnt2').textContent = lib.filter(isOwn).length; }
 const THR_DEF = {hook: 30, hold: 25, ctr: 1, cr: 32, cpa: 120000, roasBE: 2.5, roasGood: 3.5};
 function getThr(){ try{ return Object.assign({}, THR_DEF, JSON.parse(localStorage.getItem('ls_thr') || '{}')); }catch(e){ return Object.assign({}, THR_DEF); } }
 const num = v => Number(v) || 0;
@@ -554,18 +559,18 @@ function renderThr(){
   $('thrsave').onclick = () => { const o = {}; document.querySelectorAll('[data-thr]').forEach(i => { const v = Number(String(i.value).replace(/[^\d.]/g, '')); if (v > 0) o[i.dataset.thr] = v; }); try{ localStorage.setItem('ls_thr', JSON.stringify(o)); $('thrmsg').textContent = 'Đã lưu.'; renderLib(); }catch(e){ $('thrmsg').textContent = 'Không lưu được.'; } };
 }
 function setMode(m){
-  libMode = m === 'own' ? 'own' : 'ref';
+  libMode = m === 'own' ? 'own' : 'all';
   const own = libMode === 'own';
-  ['fAw', 'fFo', 'fCl'].forEach(id => { $(id).value = ''; $(id).style.display = own ? 'none' : ''; });
-  $('bcopy').textContent = own ? '1. Copy số liệu ad của tôi' : '1. Copy lô ad chưa có phần Claude';
-  $('bpaste').textContent = own ? '3. Dán kết quả từ Claude' : '2. Dán kết quả từ Claude';
-  $('bcopy2').style.display = own ? '' : 'none';
-  $('bcopy2').textContent = '2. Copy lô ad chưa phân tích Claude';
+  ['fAw', 'fFo', 'fCl'].forEach(id => { $(id).value = ''; $(id).style.display = ''; });
+  document.querySelector('#libtop .toolbar').style.display = own ? 'none' : '';
+  $('bcopy').textContent = '1. Copy lô ad chưa có phần Claude';
+  $('bpaste').textContent = '3. Dán kết quả từ Claude';
+  $('bcopy2').style.display = ''; $('bcopy2').textContent = '2. Copy số liệu ad của tôi (kế hoạch cải tiến)';
   $('thrbox').classList.toggle('hidden', !own);
   if (own) renderThr();
-  $('empty').textContent = own ? 'Chưa có ad của bạn. Qua tab "Phân tích mới", chọn loại ad "Ad của LIGHTSOUL", hoặc mở một ad trong Thư viện và bấm "Chuyển sang ad của tôi".' : 'Chưa có ad nào. Qua tab "Phân tích mới" để thêm.';
+  $('empty').textContent = own ? 'Chưa có ad của bạn. Qua tab "Phân tích mới", chọn loại ad "Ad của LIGHTSOUL", hoặc mở một ad trong Kho ad và bấm "Chuyển sang ad của tôi".' : 'Chưa có ad nào. Qua tab "Phân tích mới" để thêm.';
 }
-let BB = null, bbTab = 'repo', bbPanel = '', bbRole = '', bbStat = '', bbOpen = '';
+let BB = null, bbTab = 'blocks', bbPanel = '', bbRole = '', bbStat = '', bbOpen = '';
 function takeBB(j){ const all = (j && j.ads) || []; BB = all.find(x => x.id === 'bb_library') || null; return all.filter(x => x.id !== 'bb_library'); }
 const bbOk = v => !(v == null || v === '' || isNaN(Number(v)));
 const bbP = v => bbOk(v) ? Number(v).toFixed(1) + '%' : '-';
@@ -611,27 +616,32 @@ function bbCol(k, v){
 const bbTile = (l, v, c) => '<div style="background:#F9F8FE;border-radius:8px;padding:5px 8px"><div style="font-size:10px;color:#6B7280">' + l + '</div><div style="font-weight:800;font-size:15px;color:' + c + '">' + v + '</div></div>';
 const bbLegend = '<p class="muted" style="margin:0 0 10px;font-size:12px">Màu số liệu: <b style="color:#15803D">xanh</b> đạt ngưỡng, <b style="color:#B45309">vàng</b> gần ngưỡng, <b style="color:#B91C1C">đỏ</b> dưới ngưỡng. CP/tin nhắn và mua/tin nhắn theo luật ở tab Thử nghiệm; hook từ 20% và giữ chân từ 15% là xanh. Lượt mua Meta thấp hơn đơn thật.</p>';
 
-function bbRepoTab(){
-  const A = lib.map(x => ({x, d: bbAdDims(x), own: x.kind === 'own', w: bbWinOf(x)}));
-  const awMap = {}; A.forEach(a => { const k = bbNorm(a.d.awareness); if (k) { awMap[k] = awMap[k] || {l: a.d.awareness, n: 0}; awMap[k].n++; } });
+function bbEnsureBB(){ if (!BB) BB = {id: 'bb_library', kind: 'bb', title: 'Building Blocks', analysis: {}, blocks: [], win: [], exps: []}; }
+function bbRe(){ if (!$('exps').classList.contains('hidden')) renderExpPage(); else if (libMode === 'own') renderStats.call(null); else renderLib(); }
+function renderExpPage(){
+  bbEnsureBB(); const box = $('expbox');
+  box.innerHTML = '<div class="card"><h2>Thử nghiệm: lắp ghép và theo dõi</h2><p class="muted" style="margin:0 0 10px">Lấy 1 biến (Angle, Persona, Format hoặc Tầng nhận thức) từ Kho ad rồi lắp với khối đã validate để ra brief. Thử nghiệm đã lưu được theo dõi bên dưới.</p>' + bbExpTab() + '</div>';
+  bindBB(box);
+}
+function goExp(){ bbBuilderOpen = true; document.querySelector('.tab[data-t="exp"]').click(); setTimeout(() => { const e = document.getElementById('bbbuilder'); if (e) e.scrollIntoView({block: 'start'}); }, 350); }
+function bbRepoTable(list){
+  bbEnsureBB();
+  const A = list.map(x => ({x, d: bbAdDims(x), own: x.kind === 'own', w: bbWinOf(x)}));
   const srcChips = bbChips([['', 'Tất cả (' + A.length + ')'], ['own', 'Của tôi (' + A.filter(a => a.own).length + ')'], ['ext', 'Bên ngoài (' + A.filter(a => !a.own).length + ')']], bbRepoSrc, 'data-reposrc');
-  const awChips = bbChips([['', 'Mọi tầng']].concat(Object.keys(awMap).map(k => [k, awMap[k].l + ' (' + awMap[k].n + ')'])), bbRepoAw, 'data-repoaw');
-  const L = A.filter(a => (!bbRepoSrc || (bbRepoSrc === 'own' ? a.own : !a.own)) && (!bbRepoAw || bbNorm(a.d.awareness) === bbRepoAw));
+  const L = A.filter(a => !bbRepoSrc || (bbRepoSrc === 'own' ? a.own : !a.own));
   const awColor = v => { const k = bbNorm(v); return k.indexOf('PROBLEM') === 0 ? '#FEF3C7' : k.indexOf('SOLUTION') === 0 ? '#DBEAFE' : k.indexOf('PRODUCT') === 0 ? '#DCFCE7' : k.indexOf('MOST') === 0 ? '#FCE7F3' : '#E5E7EB'; };
   const cell = (a, k) => '<td style="white-space:normal;min-width:120px;max-width:200px;vertical-align:top"><button type="button" data-repouse="' + esc(a.x.id) + '|' + k + '" title="Bấm để lấy thành phần này làm biến test trong tab Thử nghiệm" style="background:' + (k === 'awareness' && a.d[k] ? awColor(a.d[k]) : 'transparent') + ';border:0;border-radius:8px;padding:' + (k === 'awareness' && a.d[k] ? '2px 8px' : '0') + ';text-align:left;cursor:pointer;font:inherit;font-size:12.5px;color:inherit">' + (a.d[k] ? esc(bbTrunc(a.d[k], 75)) : '<span class="muted">-</span>') + '</button></td>';
   const rows = L.map(a => {
     const th = (a.x.thumbs || [])[0]; const w = a.w;
     const num = w ? '<div style="font-size:12px;line-height:1.7">Chi <b>' + bbN(Number(w.spend) / 1e6) + ' tr</b><br>Hook <b style="color:' + bbCol('hook', w.hook) + '">' + bbP(w.hook) + '</b><br>Mua/tin nhắn <b style="color:' + bbCol('pm', w.pm) + '">' + bbP(w.pm) + '</b></div>' : '<span class="muted" style="font-size:12px">' + (a.own ? 'chưa có số liệu' : '-') + '</span>';
-    const main = '<tr data-rq="' + esc((a.x.title + ' ' + a.d.angle + ' ' + a.d.persona + ' ' + a.d.format + ' ' + a.d.awareness).toLowerCase()) + '"><td style="width:54px;vertical-align:top">' + (th ? '<img src="' + th.d + '" style="width:48px;height:64px;object-fit:cover;border-radius:6px">' : '') + '</td><td style="white-space:normal;min-width:150px;vertical-align:top"><b style="font-size:12.5px">' + esc(bbTrunc(String(a.x.title).replace(/\s+/g, ' '), 46)) + '</b><div><span style="background:' + (a.own ? '#DCFCE7' : '#FEF3C7') + ';border-radius:8px;padding:1px 8px;font-size:11px">' + (a.own ? 'Của tôi' : 'Bên ngoài') + '</span></div></td>' + cell(a, 'persona') + cell(a, 'angle') + cell(a, 'awareness') + cell(a, 'format') + '<td style="vertical-align:top">' + num + '</td><td style="vertical-align:top;white-space:nowrap"><button class="sec" data-repoedit="' + esc(a.x.id) + '" style="padding:3px 9px;font-size:12px">Sửa</button> <button class="sec" data-bbopen="' + esc(a.x.id) + '" style="padding:3px 9px;font-size:12px">Mở</button></td></tr>';
+    const main = '<tr class="rrow" data-rid="' + esc(a.x.id) + '" style="cursor:pointer"><td style="width:54px;vertical-align:top">' + (th ? '<img src="' + th.d + '" style="width:48px;height:64px;object-fit:cover;border-radius:6px">' : '') + '</td><td style="white-space:normal;min-width:150px;vertical-align:top"><b style="font-size:12.5px;color:#4B3F8F">' + esc(bbTrunc(String(a.x.title).replace(/\s+/g, ' '), 46)) + '</b><div><span style="background:' + (a.own ? '#DCFCE7' : '#FEF3C7') + ';border-radius:8px;padding:1px 8px;font-size:11px">' + (a.own ? 'Của tôi' : 'Bên ngoài') + '</span>' + (a.x.mechBy === 'Claude' ? ' <span style="background:#EDE9FE;border-radius:8px;padding:1px 8px;font-size:11px">Đã có phần Claude</span>' : '') + '</div></td>' + cell(a, 'persona') + cell(a, 'angle') + cell(a, 'awareness') + cell(a, 'format') + '<td style="vertical-align:top">' + num + '</td><td style="vertical-align:top;white-space:nowrap"><button class="sec" data-repoedit="' + esc(a.x.id) + '" style="padding:3px 9px;font-size:12px">Sửa</button></td></tr>';
     if (bbRepoEdit !== a.x.id) return main;
     const inp = d => '<label style="flex:1;min-width:170px;font-size:11.5px;font-weight:700">' + d[1] + '<input type="text" id="rpf-' + d[0] + '" list="dl-' + d[0] + '" value="' + esc(a.d[d[0]] || '') + '" style="width:100%;padding:5px 7px;margin-top:2px;font-weight:400"></label>';
     return main + '<tr><td colspan="8" style="background:#FAF9FF;padding:10px 14px"><div style="display:flex;gap:10px;flex-wrap:wrap">' + BB_DIMS.map(inp).join('') + '</div><div style="margin-top:8px;display:flex;gap:8px"><button class="pri" data-reposave="' + esc(a.x.id) + '">Lưu</button><button class="sec" data-repocancel>Hủy</button></div></td></tr>';
   }).join('');
-  return bbDLs() + '<div style="background:#FAF9FF;border:1px solid #E4E0F2;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13px"><b>Kho ad:</b> mọi ad (của bạn và bên ngoài) được phân tích thành 4 thành phần: Persona, Angle, Tầng nhận thức, Format. Ad của bạn có số liệu thì hiện thêm hiệu quả. Bấm vào một thành phần để lấy nó làm biến test (tab Thử nghiệm). Ad mới thêm ở tab Phân tích mới sẽ tự có mặt ở đây.</div>' +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">' + srcChips + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + awChips + '</div><input type="text" data-reposearch placeholder="Tìm theo tên, angle, persona, format..." style="width:100%;padding:6px 10px;margin-bottom:10px">' +
+  return bbDLs() + '<div style="background:#FAF9FF;border:1px solid #E4E0F2;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13px"><b>Kho ad:</b> mọi ad (của bạn và bên ngoài) được phân tích thành 4 thành phần: Persona, Angle, Tầng nhận thức, Format. <b>Bấm vào một ad</b> để xem bản phân tích đầy đủ. Bấm vào một thành phần để lấy nó làm biến test (sang tab Thử nghiệm).</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + srcChips + '</div>' +
     '<div style="overflow-x:auto"><table class="own-t"><tr><th></th><th>Ad</th><th>Persona</th><th>Angle</th><th>Tầng nhận thức</th><th>Format</th><th>Số liệu</th><th></th></tr>' + (rows || '<tr><td colspan="8" class="muted">Không có ad nào khớp.</td></tr>') + '</table></div>';
 }
-
 function bbBlockDetail(b){
   const ex = (BB.exps || []).filter(e => e.test === b.name || (e.keep || []).indexOf(b.name) >= 0 || [e.angle, e.persona, e.format, e.awareness].indexOf(b.name) >= 0).map(e => '<span style="display:inline-block;background:' + (BB_XS[e.status || 'plan'] || BB_XS.plan)[1] + ';padding:2px 8px;border-radius:8px;margin:2px 4px 2px 0;font-size:12px">' + esc(e.code) + ' - ' + (BB_XS[e.status || 'plan'] || BB_XS.plan)[0] + '</span>').join('');
   const adr = (b.ads || []).map(a => '<tr><td style="white-space:normal">' + esc(String(a.name).replace(/\s+/g, ' ')) + '</td><td>' + (a.spend ? bbN(Number(a.spend) / 1e6) + ' tr' : '-') + '</td><td style="color:' + bbCol('cpm', a.cpm) + '">' + bbN(a.cpm) + '</td><td style="color:' + bbCol('hook', a.hook) + '">' + bbP(a.hook) + '</td><td style="color:' + bbCol('hold', a.hold) + '">' + bbP(a.hold) + '</td><td style="color:' + bbCol('pm', a.pm) + '">' + bbP(a.pm) + '</td><td>' + bbR(a.roas) + '</td></tr>').join('');
@@ -805,8 +815,8 @@ function bbHtml(){
   const cnt = s => B.filter(b => b.status === s).length;
   const kp = (n, l, c) => '<div style="flex:1;min-width:120px;background:' + c + ';border-radius:10px;padding:8px 12px"><div style="font-size:22px;font-weight:800">' + n + '</div><div style="font-size:12px">' + l + '</div></div>';
   const kpis = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px">' + kp(cnt('validated'), 'Khối đã validate (làm nền 80%)', '#DCFCE7') + kp(cnt('testing') + cnt('idea'), 'Khối đang test / ý tưởng', '#FEF3C7') + kp(cnt('weak'), 'Điểm yếu cần vá', '#FEE2E2') + kp(E.filter(e => e.status === 'run').length + '/' + E.length, 'Thử nghiệm đang chạy / tổng', '#EDE9FE') + '</div>';
-  const tabs = [['repo', 'Kho ad'], ['blocks', 'Khối'], ['win', 'Ad win'], ['exp', 'Thử nghiệm (lắp ghép + theo dõi)']].map(t => '<button class="' + (bbTab === t[0] ? 'pri' : 'sec') + '" data-bbtab="' + t[0] + '" style="padding:6px 12px;font-size:13px">' + t[1] + '</button>').join(' ');
-  const body = bbTab === 'win' ? bbWinTab() : bbTab === 'exp' ? bbExpTab() : bbTab === 'repo' ? bbRepoTab() : bbBlocksTab();
+  const tabs = [['blocks', 'Khối'], ['win', 'Ad win']].map(t => '<button class="' + (bbTab === t[0] ? 'pri' : 'sec') + '" data-bbtab="' + t[0] + '" style="padding:6px 12px;font-size:13px">' + t[1] + '</button>').join(' ');
+  const body = bbTab === 'win' ? bbWinTab() : bbBlocksTab();
   return '<div class="card">' + head + '<p class="muted" style="margin:0">' + (BB.source ? esc(BB.source) + '. ' : '') + (BB.updated ? 'Cập nhật ' + esc(BB.updated) + '.' : '') + '</p>' + kpis + '<div style="margin:8px 0 12px">' + tabs + '</div>' + body + bbBtns() + '</div>';
 }
 async function bbSave(){ BB.updated = new Date().toISOString().slice(0, 10); await api('put', {entry: BB}); }
@@ -823,22 +833,22 @@ async function bbImport(txt){
 }
 function bindBB(el){
   const msg = t => { const m = el.querySelector('#bbmsg'); if (m) m.textContent = t; };
-  el.querySelectorAll('[data-bbtab]').forEach(b => b.onclick = () => { bbTab = b.dataset.bbtab; bbOpen = ''; renderStats(); });
-  el.querySelectorAll('[data-bbrole]').forEach(b => b.onclick = () => { bbRole = b.dataset.bbrole; renderStats(); });
-  el.querySelectorAll('[data-bbstat]').forEach(b => b.onclick = () => { bbStat = b.dataset.bbstat; renderStats(); });
-  el.querySelectorAll('tr.bbr').forEach(r => r.onclick = () => { bbOpen = bbOpen === r.dataset.bn ? '' : r.dataset.bn; renderStats(); });
-  el.querySelectorAll('tr.bbw').forEach(r => r.onclick = () => { const k = 'w' + r.dataset.wi; bbOpen = bbOpen === k ? '' : k; renderStats(); });
+  el.querySelectorAll('[data-bbtab]').forEach(b => b.onclick = () => { bbTab = b.dataset.bbtab; bbOpen = ''; bbRe(); });
+  el.querySelectorAll('[data-bbrole]').forEach(b => b.onclick = () => { bbRole = b.dataset.bbrole; bbRe(); });
+  el.querySelectorAll('[data-bbstat]').forEach(b => b.onclick = () => { bbStat = b.dataset.bbstat; bbRe(); });
+  el.querySelectorAll('tr.bbr').forEach(r => r.onclick = () => { bbOpen = bbOpen === r.dataset.bn ? '' : r.dataset.bn; bbRe(); });
+  el.querySelectorAll('tr.bbw').forEach(r => r.onclick = () => { const k = 'w' + r.dataset.wi; bbOpen = bbOpen === k ? '' : k; bbRe(); });
   el.querySelectorAll('[data-bbopen]').forEach(b => b.onclick = e => { e.stopPropagation(); showDetail(b.dataset.bbopen); });
-  el.querySelectorAll('[data-expst]').forEach(s => s.onchange = async () => { const e = BB.exps[Number(s.dataset.expst)]; const old = e.status; e.status = s.value; try{ await bbSave(); renderStats(); }catch(err){ e.status = old; msg('Không lưu được: ' + (err.message || err)); } });
+  el.querySelectorAll('[data-expst]').forEach(s => s.onchange = async () => { const e = BB.exps[Number(s.dataset.expst)]; const old = e.status; e.status = s.value; try{ await bbSave(); bbRe(); }catch(err){ e.status = old; msg('Không lưu được: ' + (err.message || err)); } });
   el.querySelectorAll('[data-expres]').forEach(s => s.onchange = async () => { const e = BB.exps[Number(s.dataset.expres)]; const old = e.result; e.result = s.value; try{ await bbSave(); msg('Đã lưu kết quả.'); }catch(err){ e.result = old; msg('Không lưu được: ' + (err.message || err)); } });
-  el.querySelectorAll('[data-exfilter]').forEach(b => b.onclick = () => { bbExSt = b.dataset.exfilter; bbEdit = null; renderStats(); });
-  el.querySelectorAll('[data-exedit]').forEach(b => b.onclick = () => { bbEdit = Number(b.dataset.exedit); renderStats(); });
-  el.querySelectorAll('[data-exnew]').forEach(b => b.onclick = () => { bbEdit = 'new'; renderStats(); });
-  el.querySelectorAll('[data-excancel]').forEach(b => b.onclick = () => { bbEdit = null; renderStats(); });
+  el.querySelectorAll('[data-exfilter]').forEach(b => b.onclick = () => { bbExSt = b.dataset.exfilter; bbEdit = null; bbRe(); });
+  el.querySelectorAll('[data-exedit]').forEach(b => b.onclick = () => { bbEdit = Number(b.dataset.exedit); bbRe(); });
+  el.querySelectorAll('[data-exnew]').forEach(b => b.onclick = () => { bbEdit = 'new'; bbRe(); });
+  el.querySelectorAll('[data-excancel]').forEach(b => b.onclick = () => { bbEdit = null; bbRe(); });
   el.querySelectorAll('[data-exdel]').forEach(b => b.onclick = async () => {
     if (!confirm('Xóa thử nghiệm này?')) return;
     const i = Number(b.dataset.exdel); const old = BB.exps.splice(i, 1)[0];
-    try{ await bbSave(); bbEdit = null; renderStats(); }catch(err){ BB.exps.splice(i, 0, old); msg('Không xóa được: ' + (err.message || err)); }
+    try{ await bbSave(); bbEdit = null; bbRe(); }catch(err){ BB.exps.splice(i, 0, old); msg('Không xóa được: ' + (err.message || err)); }
   });
   el.querySelectorAll('[data-exsave]').forEach(b => b.onclick = async () => {
     const g = k => { const x = document.getElementById('exf-' + k); return x ? x.value.trim() : ''; };
@@ -850,17 +860,17 @@ function bindBB(el){
     const o = Object.assign({}, base, {code, name: g('name'), ad: g('ad'), angle: g('angle'), persona: g('persona'), awareness: g('awareness'), format: g('format'), testvar: g('testvar') || 'detail', p: g('p'), status: g('status') || 'plan', owner: g('owner'), change: g('change'), keep: g('keep').split(',').map(s => s.trim()).filter(Boolean), hyp: g('hyp'), ok: g('ok'), copy: g('copy'), result: g('result')});
     BB_DIMS.forEach(d => bbEnsure(d[2], o[d[0]]));
     if (idx === 'new') E.push(o); else E[Number(idx)] = o;
-    try{ await bbSave(); bbEdit = null; renderStats(); }catch(err){ BB = JSON.parse(snap); msg('Không lưu được: ' + (err.message || err)); }
+    try{ await bbSave(); bbEdit = null; bbRe(); }catch(err){ BB = JSON.parse(snap); msg('Không lưu được: ' + (err.message || err)); }
   });
-  el.querySelectorAll('[data-bbst]').forEach(s => { s.onclick = e => e.stopPropagation(); s.onchange = async () => { const b = (BB.blocks || []).find(x => x.name === s.dataset.bbst); if (!b) return; const old = b.status; b.status = s.value; try{ await bbSave(); renderStats(); }catch(err){ b.status = old; msg('Không lưu được: ' + (err.message || err)); } }; });
+  el.querySelectorAll('[data-bbst]').forEach(s => { s.onclick = e => e.stopPropagation(); s.onchange = async () => { const b = (BB.blocks || []).find(x => x.name === s.dataset.bbst); if (!b) return; const old = b.status; b.status = s.value; try{ await bbSave(); bbRe(); }catch(err){ b.status = old; msg('Không lưu được: ' + (err.message || err)); } }; });
   const updChk = () => { const p = document.getElementById('conchk'); if (p) p.innerHTML = bbConPanel(); };
   el.querySelectorAll('[data-conin]').forEach(s => s.oninput = () => { bbCon[s.dataset.conin] = s.value; updChk(); });
   el.querySelectorAll('[data-condet]').forEach(s => s.onchange = () => { bbCon.det[s.dataset.condet] = s.value; updChk(); });
-  el.querySelectorAll('[data-conpick]').forEach(b => b.onclick = () => { bbCon[b.dataset.conpick] = b.dataset.v; renderStats(); });
-  el.querySelectorAll('[data-contv]').forEach(r => r.onchange = () => { bbCon.testvar = r.dataset.contv; renderStats(); });
-  const ca = el.querySelector('[data-conad]'); if (ca) ca.onchange = () => { bbCon.ad = ca.value; if (ca.value) bbConFromAd(ca.value); renderStats(); };
+  el.querySelectorAll('[data-conpick]').forEach(b => b.onclick = () => { bbCon[b.dataset.conpick] = b.dataset.v; bbRe(); });
+  el.querySelectorAll('[data-contv]').forEach(r => r.onchange = () => { bbCon.testvar = r.dataset.contv; bbRe(); });
+  const ca = el.querySelector('[data-conad]'); if (ca) ca.onchange = () => { bbCon.ad = ca.value; if (ca.value) bbConFromAd(ca.value); bbRe(); };
   const cb = el.querySelector('#conbrief'); if (cb) cb.onclick = async () => { const ok = await copyClip(bbConBrief()); msg(ok ? 'Đã copy brief. Dán vào chat với Claude.' : 'Không tự copy được.'); };
-  const cr = el.querySelector('#conreset'); if (cr) cr.onclick = () => { bbCon = bbConNew(); renderStats(); };
+  const cr = el.querySelector('#conreset'); if (cr) cr.onclick = () => { bbCon = bbConNew(); bbRe(); };
   const cs = el.querySelector('#consave'); if (cs) cs.onclick = async () => {
     const k = bbConCheck();
     if (!bbCon.name || !k.all.length){ msg('Cần tên concept và ít nhất 1 khối.'); return; }
@@ -872,33 +882,33 @@ function bindBB(el){
     k.det.forEach(x => { if (x[1] && x[1].isNew) bbEnsure(x[0], x[1].name); });
     const tn = k.weak.concat(k.nv).map(b => b.name);
     E.push({code, adapt: bbCon.adapt || '', idea: bbCon.idea || '', origin: org, name: bbCon.name, ad: bbCon.ad, angle: bbCon.angle, persona: bbCon.persona, awareness: bbCon.awareness, format: bbCon.format, testvar: k.ev || 'detail', test: tn.join('; '), change: bbCon.change || (tn.length ? 'Biến test: ' + tn.join('; ') : 'Chưa có biến test'), keep: k.val.map(b => b.name), hyp: bbCon.hyp, ok: bbCon.ok, copy: '', p: 'Trung bình', owner: '', src: 'Đội', status: 'plan', result: ''});
-    const _id = (BB.ideas || []).find(i => i.id === bbCon.idea); if (_id){ _id.status = 'done'; _id.exp = code; } try{ await bbSave(); bbCon = bbConNew(); bbBuilderOpen = false; bbTab = 'exp'; bbEdit = null; renderStats(); }catch(err){ BB = JSON.parse(snap); msg('Không lưu được: ' + (err.message || err)); }
+    const _id = (BB.ideas || []).find(i => i.id === bbCon.idea); if (_id){ _id.status = 'done'; _id.exp = code; } try{ await bbSave(); bbCon = bbConNew(); bbBuilderOpen = false; bbTab = 'exp'; bbEdit = null; bbRe(); }catch(err){ BB = JSON.parse(snap); msg('Không lưu được: ' + (err.message || err)); }
   };
   el.querySelectorAll('[data-rule]').forEach(s => s.onchange = async () => { BB.rules = Object.assign({}, BB.rules || {}); BB.rules[s.dataset.rule] = Number(s.value); try{ await bbSave(); const m = document.getElementById('rulemsg'); if (m) m.textContent = 'Đã lưu luật.'; el.querySelectorAll('[data-vd]').forEach(sp => { const e = BB.exps[Number(sp.dataset.vd)]; const v = bbVerdict(e); sp.style.background = v[0]; sp.style.color = v[1]; sp.textContent = v[2]; }); }catch(err){ msg('Không lưu được: ' + (err.message || err)); } });
   el.querySelectorAll('[data-exm]').forEach(s => s.onchange = async () => {
     const p = s.dataset.exm.split(':'); const e = BB.exps[Number(p[0])]; e.m = Object.assign({}, e.m || {}); e.m[p[1]] = s.value === '' ? null : Number(s.value);
     try{ await bbSave(); const sp = el.querySelector('[data-vd="' + p[0] + '"]'); if (sp){ const v = bbVerdict(e); sp.style.background = v[0]; sp.style.color = v[1]; sp.textContent = v[2]; } }catch(err){ msg('Không lưu được: ' + (err.message || err)); }
   });
-  el.querySelectorAll('[data-reposrc]').forEach(b => b.onclick = () => { bbRepoSrc = b.dataset.reposrc; renderStats(); });
-  el.querySelectorAll('[data-repoaw]').forEach(b => b.onclick = () => { bbRepoAw = b.dataset.repoaw; renderStats(); });
+  el.querySelectorAll('[data-reposrc]').forEach(b => b.onclick = () => { bbRepoSrc = b.dataset.reposrc; bbRe(); });
+  el.querySelectorAll('tr.rrow').forEach(r => r.onclick = e => { if (e.target.closest('button')) return; showDetail(r.dataset.rid); });
+  el.querySelectorAll('[data-repoaw]').forEach(b => b.onclick = () => { bbRepoAw = b.dataset.repoaw; bbRe(); });
   const rs = el.querySelector('[data-reposearch]'); if (rs) rs.oninput = () => { const q = rs.value.trim().toLowerCase(); el.querySelectorAll('tr[data-rq]').forEach(r => { r.style.display = !q || r.dataset.rq.indexOf(q) >= 0 ? '' : 'none'; }); };
-  el.querySelectorAll('[data-repoedit]').forEach(b => b.onclick = () => { bbRepoEdit = b.dataset.repoedit; renderStats(); });
-  el.querySelectorAll('[data-repocancel]').forEach(b => b.onclick = () => { bbRepoEdit = ''; renderStats(); });
+  el.querySelectorAll('[data-repoedit]').forEach(b => b.onclick = () => { bbRepoEdit = b.dataset.repoedit; bbRe(); });
+  el.querySelectorAll('[data-repocancel]').forEach(b => b.onclick = () => { bbRepoEdit = ''; bbRe(); });
   el.querySelectorAll('[data-reposave]').forEach(b => b.onclick = async () => {
     const x = lib.find(l => l.id === b.dataset.reposave); if (!x) return;
     const old = x.dims; x.dims = {}; BB_DIMS.forEach(d => { const v = document.getElementById('rpf-' + d[0]); x.dims[d[0]] = v ? v.value.trim() : ''; });
-    try{ await api('put', {entry: x}); bbRepoEdit = ''; renderStats(); }catch(err){ x.dims = old; msg('Không lưu được: ' + (err.message || err)); }
+    try{ await api('put', {entry: x}); bbRepoEdit = ''; bbRe(); }catch(err){ x.dims = old; msg('Không lưu được: ' + (err.message || err)); }
   });
   el.querySelectorAll('[data-repouse]').forEach(b => b.onclick = () => {
     const p = b.dataset.repouse.split('|'); const x = lib.find(l => l.id === p[0]); if (!x) return;
     const d = bbAdDims(x), key = p[1];
     bbCon = bbConNew(); bbCon.ad = String(x.title).replace(/\s+/g, ' ').trim();
     BB_DIMS.forEach(dd => { if (dd[0] === key) bbCon[key] = d[key] || ''; else { const bv = bbBestVal(dd[2]); bbCon[dd[0]] = bv ? bv.name : ''; } });
-    bbCon.testvar = key; bbBuilderOpen = true; bbTab = 'exp'; renderStats();
-    const e = document.getElementById('bbbuilder'); if (e) e.scrollIntoView({block: 'start'});
+    bbCon.testvar = key; goExp();
   });
-  el.querySelectorAll('[data-bn]').forEach(r => r.onclick = () => { bbOpen = bbOpen === r.dataset.bn ? '' : r.dataset.bn; renderStats(); });
-  el.querySelectorAll('[data-winsort]').forEach(b => b.onclick = () => { bbWinSort = b.dataset.winsort; renderStats(); });
+  el.querySelectorAll('[data-bn]').forEach(r => r.onclick = () => { bbOpen = bbOpen === r.dataset.bn ? '' : r.dataset.bn; bbRe(); });
+  el.querySelectorAll('[data-winsort]').forEach(b => b.onclick = () => { bbWinSort = b.dataset.winsort; bbRe(); });
   const bd = el.querySelector('#bbbuilder'); if (bd) bd.ontoggle = () => { bbBuilderOpen = bd.open; };
   const c = el.querySelector('#bbcopy');
   if (c) c.onclick = async () => {
@@ -908,10 +918,10 @@ function bindBB(el){
     msg(ok ? 'Đã copy. Dán vào chat với Claude (kèm file Ads Manager nếu có).' : 'Không tự copy được.');
   };
   const p = el.querySelector('#bbpaste');
-  if (p) p.onclick = () => { bbPanel = bbPanel === 'paste' ? '' : 'paste'; renderStats(); const t = $('bbta'); if (t) t.focus(); };
-  const x = el.querySelector('#bbx'); if (x) x.onclick = () => { bbPanel = ''; renderStats(); };
+  if (p) p.onclick = () => { bbPanel = bbPanel === 'paste' ? '' : 'paste'; bbRe(); const t = $('bbta'); if (t) t.focus(); };
+  const x = el.querySelector('#bbx'); if (x) x.onclick = () => { bbPanel = ''; bbRe(); };
   const g = el.querySelector('#bbgo');
-  if (g) g.onclick = async () => { g.disabled = true; try{ await bbImport($('bbta').value); renderStats(); }catch(e){ g.disabled = false; msg('Không lưu được: ' + (e.message || e)); } };
+  if (g) g.onclick = async () => { g.disabled = true; try{ await bbImport($('bbta').value); bbRe(); }catch(e){ g.disabled = false; msg('Không lưu được: ' + (e.message || e)); } };
 }
 function renderStats(){
   const el = $('stats'); const L = scoped(); const n = L.length;
@@ -937,7 +947,7 @@ function renderStats(){
   const withN = L.filter(x => x.myIdea).length;
   const count = f => { const m = {}; L.forEach(x => { const v = x.analysis && x.analysis.tags && x.analysis.tags[f]; if (v) m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((p, q) => q[1] - p[1]).slice(0, 5); };
   const bars = arr => arr.length ? arr.map(kv => '<div class="bar-r"><div class="bk" title="' + esc(kv[0]) + '">' + esc(kv[0]) + '</div><div class="bt"><div class="bf" style="width:' + Math.round(kv[1] / n * 100) + '%"></div></div><div class="bv">' + kv[1] + '</div></div>').join('') : '<span class="muted">Chưa có dữ liệu</span>';
-  el.innerHTML = '<div class="stats">' + tile(n, 'Ad trong thư viện') + tile(withC + '/' + n, 'Đã có phần Claude', '<div class="pbar"><div style="width:' + Math.round(withC / n * 100) + '%"></div></div>') + tile(avgB ? avgB.toFixed(1) + '/9' : '-', 'Beat có mặt trung bình') + tile(withN, 'Ad có nhận xét của đội') + '</div><div class="row dist"><div class="card"><h2>Tầng nhận thức</h2>' + bars(count('awareness')) + '</div><div class="card"><h2>Format phổ biến</h2>' + bars(count('format')) + '</div></div>';
+  el.innerHTML = '<div class="stats">' + tile(n, 'Ad trong kho') + tile(withC + '/' + n, 'Đã có phần Claude', '<div class="pbar"><div style="width:' + Math.round(withC / n * 100) + '%"></div></div>') + tile(avgB ? avgB.toFixed(1) + '/9' : '-', 'Beat có mặt trung bình') + tile(withN, 'Ad có nhận xét của đội') + '</div><div class="row dist"><div class="card"><h2>Tầng nhận thức</h2>' + bars(count('awareness')) + '</div><div class="card"><h2>Format phổ biến</h2>' + bars(count('format')) + '</div></div>';
 }
 function renderLib(){
   $('libtop').classList.remove('hidden'); renderStats();
@@ -959,14 +969,9 @@ function renderLib(){
     return !q || JSON.stringify(x).toLowerCase().includes(q);
   });
   $('empty').classList.toggle('hidden', base.length > 0);
-  $('grid').innerHTML = list.map(x => {
-    const a = x.analysis || {}, t = a.tags || {};
-    const th = (x.thumbs || []).slice(0, 4).map(f => '<img src="' + f.d + '">').join('');
-    return '<div class="item" data-id="' + esc(x.id) + '"><div class="th">' + th + '</div><div class="b"><div class="t">' + esc(x.title) + '</div>' +
-      '<div>' + (t.awareness ? '<span class="tag">' + esc(t.awareness) + '</span>' : '') + (t.format ? '<span class="tag g">' + esc(t.format) + '</span>' : '') + (isOwn(x) ? ((x.metrics || []).length ? '<span class="tag">ROAS ' + (calc(agg(x)).roas == null ? '-' : calc(agg(x)).roas.toFixed(2)) + '</span>' : '<span class="tag r">Chưa có số liệu</span>') + (x.analysis && x.analysis.plan ? '<span class="tag" style="background:#6C5CC4;color:#fff">Có kế hoạch cải tiến</span>' : '') : (x.mechBy === 'Claude' ? '<span class="tag" style="background:#6C5CC4;color:#fff">Đã có phần Claude</span>' : '')) + '</div>' +
-      '<div class="muted">' + esc(x.date) + (x.duration ? ' - ' + fmtT(x.duration) : '') + '</div></div></div>';
-  }).join('');
-  document.querySelectorAll('.item').forEach(el => el.onclick = () => showDetail(el.dataset.id));
+  if (libMode === 'own'){ $('grid').innerHTML = ''; return; }
+  $('grid').innerHTML = '<div style="grid-column:1/-1">' + bbRepoTable(list) + '</div>';
+  bindBB($('grid'));
 }
 ['q', 'fAw', 'fFo', 'fCl'].forEach(id => $(id).oninput = renderLib);
 
@@ -1001,8 +1006,8 @@ async function copyClip(text){
   try{ await navigator.clipboard.writeText(text); return true; }
   catch(e){ const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(t); t.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(_){} t.remove(); return ok; }
 }
-$('bcopy').onclick = () => libMode === 'own' ? ownCopy() : copyMech();
-$('bcopy2').onclick = () => copyMech();
+$('bcopy').onclick = () => copyMech();
+$('bcopy2').onclick = () => ownCopy();
 async function copyMech(){
   const todo = scoped().filter(x => x.mechBy !== 'Claude' || !(x.analysis && x.analysis.key_factor));
   if (!todo.length){ $('bmsg').innerHTML = '<div class="card">Tất cả ad đã có phần Claude.</div>'; return; }
@@ -1226,8 +1231,8 @@ function showDetail(id, switchTab){
   const x = lib.find(i => i.id === id); if (!x) return;
   if (x._partial){ $('libtop').classList.add('hidden'); $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden'); $('detail').innerHTML = '<p class="muted">Đang tải...</p>'; api('get', {id: id}).then(f => { Object.assign(x, f); delete x._partial; showDetail(id, switchTab); }).catch(e => { $('detail').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }); return; }
   if (switchTab){
-    { const tt = isOwn(x) ? 'own' : 'lib'; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === tt)); setMode(tt); }
-    $('new').classList.add('hidden'); $('lib').classList.remove('hidden');
+    { const tt = 'lib'; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === tt)); setMode(tt); }
+    $('new').classList.add('hidden'); $('exps').classList.add('hidden'); $('lib').classList.remove('hidden');
   }
   const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {};
   $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden');
