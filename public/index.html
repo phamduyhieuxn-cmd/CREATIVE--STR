@@ -256,8 +256,14 @@ async function api(action, body){
   return j;
 }
 const VCH = 3 * 1024 * 1024, VMAX = 200 * 1024 * 1024;
+const UPL = new Set(), SYNCED = new Set();
 async function vUpload(id, file, onP){
+  if (UPL.has(id)) return;
   if (file.size > VMAX) throw new Error('Video lớn hơn 200 MB, không chia sẻ lên máy chủ được.');
+  UPL.add(id);
+  try{ await vUploadRun(id, file, onP); SYNCED.add(id); } finally { UPL.delete(id); }
+}
+async function vUploadRun(id, file, onP){
   const total = Math.ceil(file.size / VCH);
   for (let n = 0; n < total; n++){
     const buf = await file.slice(n * VCH, (n + 1) * VCH).arrayBuffer();
@@ -278,7 +284,7 @@ async function vDownload(id, meta, onP){
   return new Blob(parts, {type: meta.type || 'video/mp4'});
 }
 function save(){ return true; }
-async function refresh(){ try{ const j = await api('init'); lib = j.ads || []; SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback; updCounts(); $('gmodel_show').textContent = SRV.model; }catch(e){} }
+async function refresh(){ try{ const j = await api('init'); lib = j.ads || []; setTimeout(autoSync, 1500); SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback; updCounts(); $('gmodel_show').textContent = SRV.model; }catch(e){} }
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtT = t => { const m = Math.floor(t/60), s = Math.round(t%60); return m + ':' + String(s).padStart(2,'0'); };
@@ -385,6 +391,21 @@ async function gem(parts, asJson){
 function vdb(){ return new Promise((res, rej) => { try{ const r = indexedDB.open('ls_swipe_videos', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }catch(e){ rej(e); } }); }
 async function vPut(id, blob){ const d = await vdb(); return new Promise((res, rej) => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').put(blob, id); t.oncomplete = () => res(true); t.onerror = () => rej(t.error); }); }
 async function vGet(id){ const d = await vdb(); return new Promise((res, rej) => { const q = d.transaction('v').objectStore('v').get(id); q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error); }); }
+async function vKeys(){ try{ const d = await vdb(); return await new Promise((res, rej) => { const q = d.transaction('v').objectStore('v').getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); }); }catch(e){ return []; } }
+let SYNCING = false;
+async function autoSync(){
+  if (SYNCING) return; SYNCING = true;
+  try{
+    const keys = await vKeys();
+    for (const id of keys){
+      if (SYNCED.has(id) || UPL.has(id) || !lib.some(x => x.id === id)) continue;
+      let m = null; try{ m = await api('vmeta', {id: id}); }catch(e){ continue; }
+      if (m && m.total){ SYNCED.add(id); continue; }
+      const blob = await vGet(id); if (!blob) continue;
+      try{ await vUpload(id, blob); }catch(e){ console.warn('Chưa tự chia sẻ được video ' + id, e); }
+    }
+  }finally{ SYNCING = false; }
+}
 async function vDel(id){ try{ const d = await vdb(); d.transaction('v', 'readwrite').objectStore('v').delete(id); }catch(e){} }
 function b64(file){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.onerror=()=>rej(new Error('Không đọc được file')); fr.readAsDataURL(file); }); }
 
@@ -899,16 +920,18 @@ function showDetail(id, switchTab){
     d.innerHTML = '<button class="sec" id="vshare" style="font-size:12px;padding:5px 10px">Chia sẻ video này cho cả đội</button> <span class="muted" id="vsmsg"></span>';
     box.appendChild(d);
     $('vshare').onclick = async () => {
-      $('vshare').disabled = true;
+      $('vshare').disabled = true; $('vshare').style.display = 'none';
       try{ await vUpload(id, file, p => { $('vsmsg').textContent = 'Đang tải lên... ' + p + '%'; }); d.innerHTML = '<span class="muted">Đã chia sẻ, cả đội xem được video này.</span>'; }
-      catch(err){ $('vsmsg').innerHTML = '<span style="color:#C2410C">' + esc(err.message || err) + '</span>'; $('vshare').disabled = false; }
+      catch(err){ $('vsmsg').innerHTML = '<span style="color:#C2410C">' + esc(err.message || err) + '</span>'; $('vshare').disabled = false; $('vshare').style.display = ''; $('vshare').textContent = 'Thử chia sẻ lại'; }
     };
+    if (!UPL.has(id)) $('vshare').click(); else $('vsmsg').textContent = 'Đang tự chia sẻ video cho cả đội...';
   };
   const attachUI = msg => { const box = $('vbox'); if (!box) return; box.innerHTML = '<div class="muted">' + esc(msg) + '</div><label class="sec" style="display:inline-block;cursor:pointer;margin-top:6px;padding:6px 10px;border:1px solid #4b3f8f;border-radius:6px;color:#4b3f8f;font-size:12px">Gắn lại file video gốc<input type="file" accept="video/*" id="vatt" style="display:none"></label>'; $('vatt').onchange = async e => { const f = e.target.files[0]; if (!f) return; try{ await vPut(id, f); showV(f); offerShare(f); }catch(err){ box.innerHTML = '<div class="err">Không lưu được: ' + esc(err.message || err) + '</div>'; } }; };
   const srvVideo = async haveLocal => {
     try{
       const m = await api('vmeta', {id: id});
       if (m && m.total){
+        SYNCED.add(id);
         if (!haveLocal){
           const box = $('vbox'); if (box) box.innerHTML = '<div class="muted" id="vprog">Đang tải video từ máy chủ... 0%</div>';
           const b = await vDownload(id, m, p => { const e = $('vprog'); if (e) e.textContent = 'Đang tải video từ máy chủ... ' + p + '%'; });
@@ -1078,8 +1101,8 @@ $('impgo').onclick = async () => {
 async function boot(msg){
   try{
     const j = await api('init'); lib = j.ads || []; SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback;
-    $('cnt').textContent = lib.length; $('gmodel_show').textContent = SRV.model;
-    $('login').classList.add('hidden'); renderLib();
+    updCounts(); $('gmodel_show').textContent = SRV.model;
+    $('login').classList.add('hidden'); renderLib(); setTimeout(autoSync, 1500);
   }catch(e){
     $('login').classList.remove('hidden');
     $('lmsg').innerHTML = (msg || e.auth || PASS) ? '<div class="err">' + esc(e.message || e) + '</div>' : '';
