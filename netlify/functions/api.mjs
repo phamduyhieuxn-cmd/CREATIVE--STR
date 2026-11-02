@@ -10,6 +10,30 @@ export default async (req) => {
   if (!pass) return json({ error: "Chưa cài biến TEAM_PASSWORD trên Netlify" }, 500);
   if (req.headers.get("x-team-pass") !== pass) return json({ error: "Sai mật khẩu" }, 401);
 
+  const videos = getStore("videos");
+
+  // Tải một mảnh video lên (mỗi mảnh khoảng 3 MB, body là dữ liệu nhị phân)
+  if (req.headers.get("x-bin") === "put") {
+    try {
+      const id = req.headers.get("x-id");
+      const n = Number(req.headers.get("x-n"));
+      const total = Number(req.headers.get("x-total"));
+      if (!id || !(n >= 0) || !(total > 0)) return json({ error: "Thiếu thông tin mảnh video" }, 400);
+      const buf = await req.arrayBuffer();
+      await videos.set(`${id}/${n}`, buf);
+      if (n === total - 1) {
+        await videos.setJSON(`${id}/meta`, {
+          total,
+          type: req.headers.get("x-type") || "video/mp4",
+          size: Number(req.headers.get("x-size")) || 0,
+        });
+      }
+      return json({ ok: true });
+    } catch (err) {
+      return json({ error: "Lỗi lưu video: " + (err && err.message ? err.message : err) }, 500);
+    }
+  }
+
   let b;
   try { b = await req.json(); } catch { return json({ error: "Dữ liệu gửi lên không hợp lệ" }, 400); }
 
@@ -43,7 +67,20 @@ export default async (req) => {
     }
     if (b.action === "del") {
       await store.delete(String(b.id));
+      try {
+        const { blobs } = await videos.list({ prefix: String(b.id) + "/" });
+        await Promise.all(blobs.map((x) => videos.delete(x.key)));
+      } catch (_) { /* không có video thì bỏ qua */ }
       return json({ ok: true });
+    }
+    if (b.action === "vmeta") {
+      const m = await videos.get(`${String(b.id)}/meta`, { type: "json" });
+      return json(m || {});
+    }
+    if (b.action === "vget") {
+      const buf = await videos.get(`${String(b.id)}/${Number(b.n)}`, { type: "arrayBuffer" });
+      if (!buf) return json({ error: "Không tìm thấy mảnh video" }, 404);
+      return new Response(buf, { status: 200, headers: { "Content-Type": "application/octet-stream" } });
     }
     return json({ error: "Hành động không hợp lệ" }, 400);
   } catch (err) {
