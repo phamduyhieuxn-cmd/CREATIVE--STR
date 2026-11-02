@@ -147,7 +147,6 @@ button.pri:hover{background:var(--acc2)}
   <button class="tab on" data-t="new">Phân tích mới</button>
   <button class="tab" data-t="lib">Kho ad (<span id="cnt">0</span>)</button>
   <button class="tab" data-t="own">Ad của tôi (<span id="cnt2">0</span>)</button>
-  <button class="tab" data-t="exp">Thử nghiệm</button>
   <button class="tab" data-t="set">Kết nối Gemini</button>
 </div>
 <main>
@@ -197,7 +196,7 @@ button.pri:hover{background:var(--acc2)}
   <div id="stats"></div>
   <div id="thrbox" class="hidden"></div>
   <div class="toolbar">
-    <div class="tb-filters">
+    <div class="tb-filters" style="display:none">
       <input type="text" id="q" placeholder="Tìm theo tên, nội dung...">
       <select id="fAw"><option value="">Mọi tầng nhận thức</option></select>
       <select id="fFo"><option value="">Mọi format</option></select>
@@ -231,8 +230,6 @@ button.pri:hover{background:var(--acc2)}
   <div id="detail" class="hidden"></div>
 </section>
 
-
-<section id="exps" class="hidden"><div id="expbox"></div></section>
 
 <section id="set" class="hidden">
   <div class="card" style="max-width:720px">
@@ -302,8 +299,6 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   const isLibTab = b.dataset.t === 'lib' || b.dataset.t === 'own';
   $('lib').classList.toggle('hidden', !isLibTab);
   $('set').classList.toggle('hidden', b.dataset.t !== 'set');
-  $('exps').classList.toggle('hidden', b.dataset.t !== 'exp');
-  if (b.dataset.t === 'exp'){ renderExpPage(); refresh().then(renderExpPage); }
   if (isLibTab) { setMode(b.dataset.t); $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); refresh().then(renderLib); }
 });
 
@@ -618,30 +613,107 @@ const bbTile = (l, v, c) => '<div style="background:#F9F8FE;border-radius:8px;pa
 const bbLegend = '<p class="muted" style="margin:0 0 10px;font-size:12px">Màu số liệu: <b style="color:#15803D">xanh</b> đạt ngưỡng, <b style="color:#B45309">vàng</b> gần ngưỡng, <b style="color:#B91C1C">đỏ</b> dưới ngưỡng. CP/tin nhắn và mua/tin nhắn theo luật ở tab Thử nghiệm; hook từ 20% và giữ chân từ 15% là xanh. Lượt mua Meta thấp hơn đơn thật.</p>';
 
 function bbEnsureBB(){ if (!BB) BB = {id: 'bb_library', kind: 'bb', title: 'Building Blocks', analysis: {}, blocks: [], win: [], exps: []}; }
-function bbRe(){ if (!$('exps').classList.contains('hidden')) renderExpPage(); else if (libMode === 'own') renderStats.call(null); else renderLib(); }
+function bbRe(){ if (libMode === 'own') renderStats.call(null); else renderLib(); }
 function renderExpPage(){
   bbEnsureBB(); const box = $('expbox');
   box.innerHTML = '<div class="card"><h2>Thử nghiệm: lắp ghép và theo dõi</h2><p class="muted" style="margin:0 0 10px">Lấy 1 biến (Angle, Persona, Format hoặc Tầng nhận thức) từ Kho ad rồi lắp với khối đã validate để ra brief. Thử nghiệm đã lưu được theo dõi bên dưới.</p>' + bbExpTab() + '</div>';
   bindBB(box);
 }
 function goExp(){ bbBuilderOpen = true; document.querySelector('.tab[data-t="exp"]').click(); setTimeout(() => { const e = document.getElementById('bbbuilder'); if (e) e.scrollIntoView({block: 'start'}); }, 350); }
+const bbFNew = () => ({q: '', src: '', persona: '', angle: '', aw: '', format: '', cl: '', sort: 'new'});
+let bbF = bbFNew(), bbWF = {q: '', persona: '', angle: '', aw: '', format: ''};
+const bbDK = {persona: 'persona', angle: 'angle', aw: 'awareness', format: 'format'};
+function bbRepoDash(L){
+  bbEnsureBB(); const n = L.length; const A = L.map(x => ({x, d: bbAdDims(x), own: x.kind === 'own'}));
+  const withC = L.filter(x => x.mechBy === 'Claude').length, ownN = A.filter(a => a.own).length;
+  const tile = (v, l, extra) => '<div class="stat"><div class="sn">' + v + '</div><div class="sl">' + l + '</div>' + (extra || '') + '</div>';
+  const dist = (k, title) => {
+    const m = {}; A.forEach(a => { const v = a.d[k]; if (!v) return; const key = k === 'awareness' ? bbNorm(v) : v; m[key] = m[key] || {l: v, n: 0}; m[key].n++; });
+    const top = Object.keys(m).sort((p, q) => m[q].n - m[p].n).slice(0, 6), mx = top.length ? m[top[0]].n : 1;
+    return '<div class="card" style="margin:0"><h2 style="margin:0 0 8px;font-size:14px">' + title + '</h2>' + (top.length ? top.map(key => '<div data-dist="' + k + '|' + encodeURIComponent(key) + '" style="cursor:pointer;margin-bottom:7px" title="Bấm để lọc bảng bên dưới"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span>' + esc(bbTrunc(m[key].l, 40)) + '</span><b>' + m[key].n + '</b></div><div style="background:#EEEAFB;border-radius:6px;height:7px"><div style="width:' + Math.round(m[key].n / mx * 100) + '%;background:#6B5CE7;height:7px;border-radius:6px"></div></div></div>').join('') : '<span class="muted">Chưa có dữ liệu</span>') + '</div>';
+  };
+  return '<div class="stats">' + tile(n, 'Ad trong kho') + tile(ownN, 'Ad của tôi') + tile(n - ownN, 'Ad bên ngoài') + tile(withC + '/' + n, 'Đã có phần Claude', '<div class="pbar"><div style="width:' + Math.round(withC / (n || 1) * 100) + '%"></div></div>') + '</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:16px">' + dist('persona', 'Persona') + dist('angle', 'Angle') + dist('awareness', 'Tầng nhận thức') + dist('format', 'Format') + '</div>';
+}
+function applyRepoFilter(){
+  const F = bbF, q = F.q.trim().toLowerCase(); let n = 0, tot = 0;
+  document.querySelectorAll('#grid tr.rrow').forEach(r => {
+    tot++; const d = r.dataset;
+    const ok = (!F.src || d.src === F.src) && (!F.persona || d.persona === F.persona) && (!F.angle || d.angle === F.angle) && (!F.aw || d.aw === F.aw) && (!F.format || d.format === F.format) && (!F.cl || d.cl === F.cl) && (!q || d.rq.indexOf(q) >= 0);
+    r.style.display = ok ? '' : 'none'; if (ok) n++;
+    const nx = r.nextElementSibling; if (nx && nx.classList.contains('redit')) nx.style.display = ok ? '' : 'none';
+  });
+  const c = document.getElementById('rf-count'); if (c) c.textContent = 'Hiển thị ' + n + '/' + tot + ' ad';
+}
 function bbRepoTable(list){
   bbEnsureBB();
-  const A = list.map(x => ({x, d: bbAdDims(x), own: x.kind === 'own', w: bbWinOf(x)}));
-  const srcChips = bbChips([['', 'Tất cả (' + A.length + ')'], ['own', 'Của tôi (' + A.filter(a => a.own).length + ')'], ['ext', 'Bên ngoài (' + A.filter(a => !a.own).length + ')']], bbRepoSrc, 'data-reposrc');
-  const L = A.filter(a => !bbRepoSrc || (bbRepoSrc === 'own' ? a.own : !a.own));
+  let A = list.map(x => ({x, d: bbAdDims(x), own: x.kind === 'own', w: bbWinOf(x)}));
+  const sv = {spend: a => a.w ? Number(a.w.spend) : -1, pm: a => a.w && bbOk(a.w.pm) ? Number(a.w.pm) : -1, hook: a => a.w && bbOk(a.w.hook) ? Number(a.w.hook) : -1};
+  if (bbF.sort === 'new') A.sort((p, q) => String(q.x.savedAt || q.x.date || '').localeCompare(String(p.x.savedAt || p.x.date || '')));
+  else if (bbF.sort === 'name') A.sort((p, q) => String(p.x.title).localeCompare(String(q.x.title)));
+  else A.sort((p, q) => sv[bbF.sort](q) - sv[bbF.sort](p));
+  const distinct = k => { const m = {}; A.forEach(a => { const v = a.d[k]; if (!v) return; const key = k === 'awareness' ? bbNorm(v) : v; if (!m[key]) m[key] = v; }); return Object.keys(m).sort().map(key => [key, m[key]]); };
+  const sel = (id, label, opts, cur) => '<label style="font-size:11.5px;font-weight:700;display:flex;flex-direction:column;gap:3px">' + label + '<select data-rf="' + id + '" id="rf-' + id + '" style="padding:6px 8px;font-weight:400"><option value="">Tất cả</option>' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(bbTrunc(o[1], 60)) + '</option>').join('') + '</select></label>';
+  const filters = '<div class="card" style="margin-bottom:12px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end">' +
+    '<label style="font-size:11.5px;font-weight:700;display:flex;flex-direction:column;gap:3px;grid-column:span 2;min-width:220px">Tìm kiếm<input type="text" data-rfq value="' + esc(bbF.q) + '" placeholder="Tên ad, angle, persona, format..." style="padding:6px 10px;font-weight:400"></label>' +
+    sel('src', 'Nguồn', [['own', 'Của tôi'], ['ext', 'Bên ngoài']], bbF.src) + sel('persona', 'Persona', distinct('persona'), bbF.persona) + sel('angle', 'Angle', distinct('angle'), bbF.angle) + sel('aw', 'Tầng nhận thức', distinct('awareness'), bbF.aw) + sel('format', 'Format', distinct('format'), bbF.format) + sel('cl', 'Phần Claude', [['yes', 'Đã có'], ['no', 'Chưa có']], bbF.cl) +
+    '<label style="font-size:11.5px;font-weight:700;display:flex;flex-direction:column;gap:3px">Sắp xếp<select data-rf="sort" style="padding:6px 8px;font-weight:400">' + [['new', 'Mới thêm'], ['spend', 'Chi tiêu cao'], ['pm', 'Mua/tin nhắn cao'], ['hook', 'Hook cao'], ['name', 'Tên A-Z']].map(o => '<option value="' + o[0] + '"' + (bbF.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>' +
+    '<div style="display:flex;gap:10px;align-items:center"><button class="sec" data-rfclear style="padding:6px 12px;font-size:12px">Xóa lọc</button><span class="muted" id="rf-count" style="font-size:12px"></span></div></div></div>';
   const awColor = v => { const k = bbNorm(v); return k.indexOf('PROBLEM') === 0 ? '#FEF3C7' : k.indexOf('SOLUTION') === 0 ? '#DBEAFE' : k.indexOf('PRODUCT') === 0 ? '#DCFCE7' : k.indexOf('MOST') === 0 ? '#FCE7F3' : '#E5E7EB'; };
-  const cell = (a, k) => '<td style="white-space:normal;min-width:120px;max-width:200px;vertical-align:top"><button type="button" data-repouse="' + esc(a.x.id) + '|' + k + '" title="Bấm để lấy thành phần này làm biến test trong tab Thử nghiệm" style="background:' + (k === 'awareness' && a.d[k] ? awColor(a.d[k]) : 'transparent') + ';border:0;border-radius:8px;padding:' + (k === 'awareness' && a.d[k] ? '2px 8px' : '0') + ';text-align:left;cursor:pointer;font:inherit;font-size:12.5px;color:inherit">' + (a.d[k] ? esc(bbTrunc(a.d[k], 75)) : '<span class="muted">-</span>') + '</button></td>';
-  const rows = L.map(a => {
+  const cell = (a, k) => '<td style="white-space:normal;min-width:130px;max-width:220px;vertical-align:top;font-size:12.5px">' + (a.d[k] ? (k === 'awareness' ? '<span style="background:' + awColor(a.d[k]) + ';border-radius:8px;padding:2px 8px">' + esc(a.d[k]) + '</span>' : esc(bbTrunc(a.d[k], 80))) : '<span class="muted">-</span>') + '</td>';
+  const rows = A.map(a => {
     const th = (a.x.thumbs || [])[0]; const w = a.w;
     const num = w ? '<div style="font-size:12px;line-height:1.7">Chi <b>' + bbN(Number(w.spend) / 1e6) + ' tr</b><br>Hook <b style="color:' + bbCol('hook', w.hook) + '">' + bbP(w.hook) + '</b><br>Mua/tin nhắn <b style="color:' + bbCol('pm', w.pm) + '">' + bbP(w.pm) + '</b></div>' : '<span class="muted" style="font-size:12px">' + (a.own ? 'chưa có số liệu' : '-') + '</span>';
-    const main = '<tr class="rrow" data-rid="' + esc(a.x.id) + '" style="cursor:pointer"><td style="width:54px;vertical-align:top">' + (th ? '<img src="' + th.d + '" style="width:48px;height:64px;object-fit:cover;border-radius:6px">' : '') + '</td><td style="white-space:normal;min-width:150px;vertical-align:top"><b style="font-size:12.5px;color:#4B3F8F">' + esc(bbTrunc(String(a.x.title).replace(/\s+/g, ' '), 46)) + '</b><div><span style="background:' + (a.own ? '#DCFCE7' : '#FEF3C7') + ';border-radius:8px;padding:1px 8px;font-size:11px">' + (a.own ? 'Của tôi' : 'Bên ngoài') + '</span>' + (a.x.mechBy === 'Claude' ? ' <span style="background:#EDE9FE;border-radius:8px;padding:1px 8px;font-size:11px">Đã có phần Claude</span>' : '') + '</div></td>' + cell(a, 'persona') + cell(a, 'angle') + cell(a, 'awareness') + cell(a, 'format') + '<td style="vertical-align:top">' + num + '</td><td style="vertical-align:top;white-space:nowrap"><button class="sec" data-repoedit="' + esc(a.x.id) + '" style="padding:3px 9px;font-size:12px">Sửa</button></td></tr>';
+    const rq = (a.x.title + ' ' + a.d.angle + ' ' + a.d.persona + ' ' + a.d.format + ' ' + a.d.awareness).toLowerCase();
+    const main = '<tr class="rrow" data-rid="' + esc(a.x.id) + '" data-src="' + (a.own ? 'own' : 'ext') + '" data-persona="' + esc(a.d.persona) + '" data-angle="' + esc(a.d.angle) + '" data-aw="' + esc(bbNorm(a.d.awareness)) + '" data-format="' + esc(a.d.format) + '" data-cl="' + (a.x.mechBy === 'Claude' ? 'yes' : 'no') + '" data-rq="' + esc(rq) + '" style="cursor:pointer"><td style="width:54px;vertical-align:top">' + (th ? '<img src="' + th.d + '" style="width:48px;height:64px;object-fit:cover;border-radius:6px">' : '') + '</td><td style="white-space:normal;min-width:170px;vertical-align:top"><b style="font-size:12.5px;color:#4B3F8F">' + esc(bbTrunc(String(a.x.title).replace(/\s+/g, ' '), 50)) + '</b><div><span style="background:' + (a.own ? '#DCFCE7' : '#FEF3C7') + ';border-radius:8px;padding:1px 8px;font-size:11px">' + (a.own ? 'Của tôi' : 'Bên ngoài') + '</span>' + (a.x.mechBy === 'Claude' ? ' <span style="background:#EDE9FE;border-radius:8px;padding:1px 8px;font-size:11px">Đã có phần Claude</span>' : '') + '</div></td>' + cell(a, 'persona') + cell(a, 'angle') + cell(a, 'awareness') + cell(a, 'format') + '<td style="vertical-align:top">' + num + '</td><td style="vertical-align:top;white-space:nowrap"><button class="sec" data-repoedit="' + esc(a.x.id) + '" style="padding:3px 9px;font-size:12px">Sửa</button></td></tr>';
     if (bbRepoEdit !== a.x.id) return main;
     const inp = d => '<label style="flex:1;min-width:170px;font-size:11.5px;font-weight:700">' + d[1] + '<input type="text" id="rpf-' + d[0] + '" list="dl-' + d[0] + '" value="' + esc(a.d[d[0]] || '') + '" style="width:100%;padding:5px 7px;margin-top:2px;font-weight:400"></label>';
-    return main + '<tr><td colspan="8" style="background:#FAF9FF;padding:10px 14px"><div style="display:flex;gap:10px;flex-wrap:wrap">' + BB_DIMS.map(inp).join('') + '</div><div style="margin-top:8px;display:flex;gap:8px"><button class="pri" data-reposave="' + esc(a.x.id) + '">Lưu</button><button class="sec" data-repocancel>Hủy</button></div></td></tr>';
+    return main + '<tr class="redit"><td colspan="8" style="background:#FAF9FF;padding:10px 14px"><div style="display:flex;gap:10px;flex-wrap:wrap">' + BB_DIMS.map(inp).join('') + '</div><div style="margin-top:8px;display:flex;gap:8px"><button class="pri" data-reposave="' + esc(a.x.id) + '">Lưu</button><button class="sec" data-repocancel>Hủy</button></div></td></tr>';
   }).join('');
-  return bbDLs() + '<div style="background:#FAF9FF;border:1px solid #E4E0F2;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13px"><b>Kho ad:</b> mọi ad (của bạn và bên ngoài) được phân tích thành 4 thành phần: Persona, Angle, Tầng nhận thức, Format. <b>Bấm vào một ad</b> để xem bản phân tích đầy đủ. Bấm vào một thành phần để lấy nó làm biến test (sang tab Thử nghiệm).</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + srcChips + '</div>' +
-    '<div style="overflow-x:auto"><table class="own-t"><tr><th></th><th>Ad</th><th>Persona</th><th>Angle</th><th>Tầng nhận thức</th><th>Format</th><th>Số liệu</th><th></th></tr>' + (rows || '<tr><td colspan="8" class="muted">Không có ad nào khớp.</td></tr>') + '</table></div>';
+  return bbDLs() + filters + '<div class="card" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="own-t"><tr><th></th><th>Ad (bấm để xem phân tích)</th><th>Persona</th><th>Angle</th><th>Tầng nhận thức</th><th>Format</th><th>Số liệu</th><th></th></tr>' + (rows || '<tr><td colspan="8" class="muted">Chưa có ad nào.</td></tr>') + '</table></div></div>';
+}
+function bbDash(){
+  bbEnsureBB(); const R = bbRules();
+  const own = lib.filter(x => x.kind === 'own'), withM = own.filter(x => (x.metrics || []).length);
+  let sp = 0; withM.forEach(x => { sp += agg(x).spend; });
+  const B = BB.blocks || [], val = B.filter(b => b.status === 'validated').length;
+  const tile = (v, l, extra) => '<div class="stat"><div class="sn">' + v + '</div><div class="sl">' + l + '</div>' + (extra || '') + '</div>';
+  const tiles = '<div class="stats">' + tile(own.length, 'Ad của tôi') + tile(withM.length + '/' + own.length, 'Đã có số liệu', '<div class="pbar"><div style="width:' + Math.round(withM.length / (own.length || 1) * 100) + '%"></div></div>') + tile(bbN(sp / 1e6) + ' tr', 'Tổng chi tiêu đã nhập') + tile(val + '/' + B.length, 'Khối đã validate') + '</div>';
+  const panel = (t, sub, body) => '<div class="card" style="margin:0"><h2 style="margin:0 0 2px;font-size:14px">' + t + '</h2><div class="muted" style="font-size:11.5px;margin-bottom:8px">' + sub + '</div>' + body + '</div>';
+  const row = (rank, name, pct, val2, color, extra) => '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px"><span><b style="color:#6B5CE7">' + rank + '.</b> ' + esc(bbTrunc(name, 40)) + (extra || '') + '</span><b style="color:' + color + '">' + val2 + '</b></div><div style="background:#EEEAFB;border-radius:6px;height:7px"><div style="width:' + Math.max(3, Math.min(100, pct)) + '%;background:' + color + ';height:7px;border-radius:6px"></div></div></div>';
+  const ads = (BB.win || []).filter(w => bbOk(w.pm) && Number(w.spend) / 1e6 >= R.minSpend).sort((a, b) => Number(b.pm) - Number(a.pm)).slice(0, 5);
+  const mxp = ads.length ? Number(ads[0].pm) : 1;
+  const p1 = panel('Xếp hạng ad', 'Theo mua/tin nhắn, chỉ ad chi từ ' + R.minSpend + ' tr', ads.map((w, i) => row(i + 1, String(w.name).replace(/\s+/g, ' '), Number(w.pm) / mxp * 100, bbP(w.pm), bbCol('pm', w.pm), ' <span class="muted" style="font-size:11px">' + bbN(Number(w.spend) / 1e6) + ' tr</span>')).join('') || '<span class="muted">Chưa đủ dữ liệu</span>');
+  const bl = B.filter(b => (b.ads || []).length && bbOk(b.score)).sort((a, b) => Number(b.score) - Number(a.score)).slice(0, 5);
+  const p2 = panel('Xếp hạng khối', 'Theo điểm hiệu quả (so sánh giữa các khối)', bl.map((b, i) => row(i + 1, b.name, Number(b.score), Math.round(b.score), BB_SC[b.status] || '#9CA3AF', ' <span class="muted" style="font-size:11px">' + esc(b.role) + '</span>')).join('') || '<span class="muted">Chưa có khối</span>');
+  const weak = B.filter(b => b.status === 'weak');
+  const bigWeak = (BB.win || []).filter(w => bbOk(w.hook) && Number(w.hook) < 15 && Number(w.spend) >= 1e7).sort((a, b) => Number(b.spend) - Number(a.spend)).slice(0, 3);
+  const gaps = B.filter(b => b.role === 'Awareness' && !(b.ads || []).length);
+  const li = (t, c) => '<div style="font-size:12.5px;margin-bottom:5px;border-left:4px solid ' + c + ';padding-left:8px">' + t + '</div>';
+  const p3 = panel('Cần vá và khoảng trống', 'Chỗ nên xem trước', (weak.length ? '<div style="font-size:11.5px;font-weight:700;margin:4px 0">Khối điểm yếu</div>' + weak.map(b => li(esc(b.name) + ' <span class="muted">(' + esc(b.role) + ')</span>', '#EF4444')).join('') : '') + (bigWeak.length ? '<div style="font-size:11.5px;font-weight:700;margin:8px 0 4px">Ad chi lớn, hook dưới 15%</div>' + bigWeak.map(w => li(esc(bbTrunc(String(w.name).replace(/\s+/g, ' '), 38)) + ' <span class="muted">' + bbP(w.hook) + '</span>', '#F59E0B')).join('') : '') + (gaps.length ? '<div style="font-size:11.5px;font-weight:700;margin:8px 0 4px">Tầng nhận thức chưa chạy</div>' + gaps.map(b => li(esc(b.name), '#9CA3AF')).join('') : '') || '<span class="muted">Không có</span>');
+  return tiles + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:16px">' + p1 + p2 + p3 + '</div>';
+}
+function bbWinTab(){
+  const B = BB.blocks || [];
+  const key = {spend: 'Chi tiêu', pm: 'Mua/tin nhắn', cpm: 'CP/tin nhắn thấp', hook: 'Hook', hold: 'Giữ chân'};
+  const chips = bbChips(Object.keys(key).map(k => [k, key[k]]), bbWinSort, 'data-winsort');
+  const val = (w, k) => bbOk(w[k]) ? Number(w[k]) : (k === 'cpm' ? 1e12 : -1);
+  let W = (BB.win || []).map((w, i) => { const x = lib.find(l => bbNorm(l.title) === bbNorm(w.name)); return Object.assign({_i: i, _x: x, _d: x ? bbAdDims(x) : null}, w); });
+  W.sort((a, b) => bbWinSort === 'cpm' ? val(a, 'cpm') - val(b, 'cpm') : val(b, bbWinSort) - val(a, bbWinSort));
+  const distinct = k => { const m = {}; W.forEach(w => { const v = w._d && w._d[k]; if (v) m[k === 'awareness' ? bbNorm(v) : v] = v; }); return Object.keys(m).sort().map(a => [a, m[a]]); };
+  const fk = {persona: 'persona', angle: 'angle', aw: 'awareness', format: 'format'};
+  W = W.filter(w => Object.keys(fk).every(f => { const cur = bbWF[f]; if (!cur) return true; const v = w._d ? w._d[fk[f]] : ''; return (f === 'aw' ? bbNorm(v) : v) === cur; }));
+  const sel = (id, label, opts) => '<label style="font-size:11.5px;font-weight:700;display:flex;flex-direction:column;gap:3px">' + label + '<select data-wf="' + id + '" style="padding:6px 8px;font-weight:400"><option value="">Tất cả</option>' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === bbWF[id] ? ' selected' : '') + '>' + esc(bbTrunc(o[1], 55)) + '</option>').join('') + '</select></label>';
+  const filters = '<div class="card" style="margin-bottom:12px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end"><label style="font-size:11.5px;font-weight:700;display:flex;flex-direction:column;gap:3px;grid-column:span 2;min-width:220px">Tìm kiếm<input type="text" data-wfq value="' + esc(bbWF.q) + '" placeholder="Tên ad..." style="padding:6px 10px;font-weight:400"></label>' + sel('persona', 'Persona', distinct('persona')) + sel('angle', 'Angle', distinct('angle')) + sel('aw', 'Tầng nhận thức', distinct('awareness')) + sel('format', 'Format', distinct('format')) + '<div style="display:flex;gap:10px;align-items:center"><button class="sec" data-wfclear style="padding:6px 12px;font-size:12px">Xóa lọc</button><span class="muted" style="font-size:12px">' + W.length + ' ad</span></div></div></div>';
+  const cards = W.map((w, rank) => {
+    const x = w._x, d = w._d;
+    const nb = B.filter(b => (b.ads || []).some(a => bbNorm(a.name) === bbNorm(w.name)));
+    const chipsB = nb.map(b => '<span style="display:inline-block;background:' + (BB_ST[b.status] || BB_ST.idea)[1] + ';color:' + (BB_ST[b.status] || BB_ST.idea)[2] + ';padding:1px 7px;border-radius:8px;margin:1px 3px 1px 0;font-size:11px">' + esc(bbTrunc(b.role + ': ' + b.name, 44)) + '</span>').join('');
+    const dim = d ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px">' + BB_DIMS.map(k => '<div style="border:1px solid #E4E0F2;border-radius:8px;padding:4px 8px"><div style="font-size:10px;color:#6B7280">' + k[1] + '</div><div style="font-size:12px;font-weight:600">' + esc(bbTrunc(d[k[0]] || '-', 60)) + '</div></div>').join('') + '</div>' : '';
+    return '<div data-wq="' + esc(String(w.name).replace(/\s+/g, ' ').toLowerCase()) + '" style="background:#fff;border:1px solid #E4E0F2;border-radius:12px;padding:12px 14px"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="background:#6B5CE7;color:#fff;border-radius:50%;width:22px;height:22px;display:inline-block;text-align:center;line-height:22px;font-size:12px;font-weight:700">' + (rank + 1) + '</span><b>' + esc(String(w.name).replace(/\s+/g, ' ')) + '</b><span class="muted" style="font-size:12px">' + esc(w.role || '') + '</span>' + (x ? '<button class="sec" data-bbopen="' + esc(x.id) + '" style="margin-left:auto;padding:3px 10px;font-size:12px">Mở ad</button>' : '') + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin-top:8px">' + bbTile('Chi tiêu', bbN(Number(w.spend) / 1e6) + ' tr', '#374151') + bbTile('Mua/tin nhắn', bbP(w.pm), bbCol('pm', w.pm)) + bbTile('CP/tin nhắn', bbN(w.cpm), bbCol('cpm', w.cpm)) + bbTile('Hook', bbP(w.hook), bbCol('hook', w.hook)) + bbTile('Giữ chân', bbP(w.hold), bbCol('hold', w.hold)) + bbTile('ROAS Meta', bbR(w.roas), '#9CA3AF') + '</div>' + dim +
+      (w.note ? '<p style="margin:8px 0 0;font-size:12.5px">' + esc(w.note) + '</p>' : '') + (w.todo ? '<p style="margin:4px 0 0;font-size:12.5px;background:#FAF9FF;border-radius:6px;padding:5px 8px"><b>Nên làm:</b> ' + esc(w.todo) + '</p>' : '') + (chipsB ? '<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:#4B3F8F">Khối cấu thành (' + nb.length + ')</summary><div style="margin-top:4px">' + chipsB + '</div></details>' : '') + '</div>';
+  }).join('');
+  return bbLegend + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center"><span class="muted" style="font-size:12px">Xếp theo:</span>' + chips + '</div>' + filters + '<div id="wincards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:12px;align-items:start">' + (cards || '<p class="muted">Không có ad nào khớp bộ lọc.</p>') + '</div>';
 }
 function bbBlockDetail(b){
   const ex = (BB.exps || []).filter(e => e.test === b.name || (e.keep || []).indexOf(b.name) >= 0 || [e.angle, e.persona, e.format, e.awareness].indexOf(b.name) >= 0).map(e => '<span style="display:inline-block;background:' + (BB_XS[e.status || 'plan'] || BB_XS.plan)[1] + ';padding:2px 8px;border-radius:8px;margin:2px 4px 2px 0;font-size:12px">' + esc(e.code) + ' - ' + (BB_XS[e.status || 'plan'] || BB_XS.plan)[0] + '</span>').join('');
@@ -672,22 +744,6 @@ function bbBlocksTab(){
     html += '<div style="margin-bottom:16px"><div style="font-weight:800;color:#4B3F8F;margin-bottom:6px">' + role + ' <span class="muted" style="font-weight:400;font-size:12px">- ' + esc(BB_ROLE_HINT[role] || '') + '</span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">' + cards + '</div></div>';
   });
   return html + (any ? '' : '<p class="muted">Không có khối nào khớp bộ lọc.</p>');
-}
-function bbWinTab(){
-  const B = BB.blocks || [];
-  const key = {spend: 'Chi tiêu', pm: 'Mua/tin nhắn', cpm: 'CP/tin nhắn thấp', hook: 'Hook', hold: 'Giữ chân'};
-  const chips = bbChips(Object.keys(key).map(k => [k, key[k]]), bbWinSort, 'data-winsort');
-  const val = (w, k) => bbOk(w[k]) ? Number(w[k]) : (k === 'cpm' ? 1e12 : -1);
-  const W = (BB.win || []).map((w, i) => Object.assign({_i: i}, w)).sort((a, b) => bbWinSort === 'cpm' ? val(a, 'cpm') - val(b, 'cpm') : val(b, bbWinSort) - val(a, bbWinSort));
-  const cards = W.map((w, rank) => {
-    const x = lib.find(l => bbNorm(l.title) === bbNorm(w.name)); const d = x ? bbAdDims(x) : null;
-    const chipsB = B.filter(b => (b.ads || []).some(a => bbNorm(a.name) === bbNorm(w.name))).map(b => '<span style="display:inline-block;background:' + (BB_ST[b.status] || BB_ST.idea)[1] + ';color:' + (BB_ST[b.status] || BB_ST.idea)[2] + ';padding:1px 7px;border-radius:8px;margin:1px 3px 1px 0;font-size:11px">' + esc(bbTrunc(b.role + ': ' + b.name, 44)) + '</span>').join('');
-    const dim = d ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px">' + BB_DIMS.map(k => '<div style="border:1px solid #E4E0F2;border-radius:8px;padding:4px 8px"><div style="font-size:10px;color:#6B7280">' + k[1] + '</div><div style="font-size:12px;font-weight:600">' + esc(bbTrunc(d[k[0]] || '-', 60)) + '</div></div>').join('') + '</div>' : '';
-    return '<div style="background:#fff;border:1px solid #E4E0F2;border-radius:12px;padding:12px 14px;margin-bottom:10px"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="background:#6B5CE7;color:#fff;border-radius:50%;width:22px;height:22px;display:inline-block;text-align:center;line-height:22px;font-size:12px;font-weight:700">' + (rank + 1) + '</span><b>' + esc(String(w.name).replace(/\s+/g, ' ')) + '</b><span class="muted" style="font-size:12px">' + esc(w.role || '') + '</span>' + (x ? '<button class="sec" data-bbopen="' + esc(x.id) + '" style="margin-left:auto;padding:3px 10px;font-size:12px">Mở ad</button>' : '') + '</div>' +
-      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin-top:8px">' + bbTile('Chi tiêu', bbN(Number(w.spend) / 1e6) + ' tr', '#374151') + bbTile('Mua/tin nhắn', bbP(w.pm), bbCol('pm', w.pm)) + bbTile('CP/tin nhắn', bbN(w.cpm), bbCol('cpm', w.cpm)) + bbTile('Hook', bbP(w.hook), bbCol('hook', w.hook)) + bbTile('Giữ chân', bbP(w.hold), bbCol('hold', w.hold)) + bbTile('ROAS Meta', bbR(w.roas), '#9CA3AF') + '</div>' + dim +
-      (w.note ? '<p style="margin:8px 0 0;font-size:12.5px">' + esc(w.note) + '</p>' : '') + (w.todo ? '<p style="margin:4px 0 0;font-size:12.5px;background:#FAF9FF;border-radius:6px;padding:5px 8px"><b>Nên làm:</b> ' + esc(w.todo) + '</p>' : '') + (chipsB ? '<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:#4B3F8F">Khối cấu thành (' + B.filter(b => (b.ads || []).some(a => bbNorm(a.name) === bbNorm(w.name))).length + ')</summary><div style="margin-top:4px">' + chipsB + '</div></details>' : '') + '</div>';
-  }).join('');
-  return '<p class="muted" style="margin:0 0 8px">Các ad của bạn có số liệu, xếp theo tiêu chí bạn chọn. Mỗi ad có 4 thành phần (Persona, Angle, Tầng nhận thức, Format), số liệu tô màu và việc nên làm.</p>' + bbLegend + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center"><span class="muted" style="font-size:12px">Xếp theo:</span>' + chips + '</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:12px;align-items:start">' + cards + '</div>';
 }
 function bbBuilderPanel(){
   const inner = bbBuildTab().replace(bbDLs(), '');
@@ -818,7 +874,7 @@ function bbHtml(){
   const kpis = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px">' + kp(cnt('validated'), 'Khối đã validate (làm nền 80%)', '#DCFCE7') + kp(cnt('testing') + cnt('idea'), 'Khối đang test / ý tưởng', '#FEF3C7') + kp(cnt('weak'), 'Điểm yếu cần vá', '#FEE2E2') + kp(E.filter(e => e.status === 'run').length + '/' + E.length, 'Thử nghiệm đang chạy / tổng', '#EDE9FE') + '</div>';
   const tabs = [['blocks', 'Khối'], ['win', 'Ad win']].map(t => '<button class="' + (bbTab === t[0] ? 'pri' : 'sec') + '" data-bbtab="' + t[0] + '" style="padding:6px 12px;font-size:13px">' + t[1] + '</button>').join(' ');
   const body = bbTab === 'win' ? bbWinTab() : bbBlocksTab();
-  return '<div class="card">' + head + '<p class="muted" style="margin:0">' + (BB.source ? esc(BB.source) + '. ' : '') + (BB.updated ? 'Cập nhật ' + esc(BB.updated) + '.' : '') + '</p>' + kpis + '<div style="margin:8px 0 12px">' + tabs + '</div>' + body + bbBtns() + '</div>';
+  return bbDash() + '<div class="card">' + head + '<p class="muted" style="margin:0">' + (BB.source ? esc(BB.source) + '. ' : '') + (BB.updated ? 'Cập nhật ' + esc(BB.updated) + '.' : '') + '</p><div style="margin:8px 0 12px">' + tabs + '</div>' + body + bbBtns() + '</div>';
 }
 async function bbSave(){ BB.updated = new Date().toISOString().slice(0, 10); await api('put', {entry: BB}); }
 async function bbImport(txt){
@@ -911,6 +967,12 @@ function bindBB(el){
   el.querySelectorAll('[data-bn]').forEach(r => r.onclick = () => { bbOpen = bbOpen === r.dataset.bn ? '' : r.dataset.bn; bbRe(); });
   el.querySelectorAll('[data-winsort]').forEach(b => b.onclick = () => { bbWinSort = b.dataset.winsort; bbRe(); });
   const bd = el.querySelector('#bbbuilder'); if (bd) bd.ontoggle = () => { bbBuilderOpen = bd.open; };
+  el.querySelectorAll('[data-rf]').forEach(s => s.onchange = () => { bbF[s.dataset.rf] = s.value; if (s.dataset.rf === 'sort') bbRe(); else applyRepoFilter(); });
+  const rq0 = el.querySelector('[data-rfq]'); if (rq0) rq0.oninput = () => { bbF.q = rq0.value; applyRepoFilter(); };
+  el.querySelectorAll('[data-rfclear]').forEach(b => b.onclick = () => { const so = bbF.sort; bbF = bbFNew(); bbF.sort = so; bbRe(); });
+  el.querySelectorAll('[data-wf]').forEach(s => s.onchange = () => { bbWF[s.dataset.wf] = s.value; bbRe(); });
+  const wq0 = el.querySelector('[data-wfq]'); if (wq0) wq0.oninput = () => { bbWF.q = wq0.value; const q = wq0.value.trim().toLowerCase(); el.querySelectorAll('[data-wq]').forEach(c => { c.style.display = !q || c.dataset.wq.indexOf(q) >= 0 ? '' : 'none'; }); };
+  el.querySelectorAll('[data-wfclear]').forEach(b => b.onclick = () => { bbWF = {q: '', persona: '', angle: '', aw: '', format: ''}; bbRe(); });
   const c = el.querySelector('#bbcopy');
   if (c) c.onclick = async () => {
     const ads = scoped().map(x => { const a2 = agg(x); return {title: x.title, tags: x.analysis && x.analysis.tags, hook: x.analysis && x.analysis.hook && x.analysis.hook.type, so_lieu: a2}; });
@@ -936,18 +998,13 @@ function renderStats(){
     const roas = tot.spend ? tot.revenue / tot.spend : null;
     const rows = withM.map(x => { const a2 = agg(x), c = calc(a2), d = diagnose(x.metrics, thr);
       return '<tr class="clk" data-id="' + esc(x.id) + '"><td style="white-space:normal;min-width:180px">' + esc(x.title) + '</td><td>' + fmtM(a2.spend) + '</td><td>' + pill('hook', c.hook, thr) + '</td><td>' + pill('hold', c.hold, thr) + '</td><td>' + pill('ctr', c.ctr, thr) + '</td><td>' + pill('cr', c.cr, thr) + '</td><td>' + pill('cpa', c.cpa, thr) + '</td><td>' + pill('roas', c.roas, thr) + '</td><td style="white-space:normal">' + esc(d ? d.title : '') + '</td></tr>'; }).join('');
-    el.innerHTML = '<div class="stats">' + tile(n, 'Ad của tôi') + tile(withM.length + '/' + n, 'Đã có số liệu', '<div class="pbar"><div style="width:' + Math.round(withM.length / n * 100) + '%"></div></div>') + tile(fmtM(tot.spend), 'Tổng chi tiêu đã nhập (VND)') + tile(roas == null ? '-' : roas.toFixed(2), 'ROAS gộp (doanh thu thật ÷ chi tiêu)') + '</div>' + bbHtml();
+    el.innerHTML = bbHtml();
     el.querySelectorAll('tr.clk').forEach(r => r.onclick = () => showDetail(r.dataset.id));
     bindBB(el);
     return;
   }
-  const withC = L.filter(x => x.mechBy === 'Claude').length;
-  const bt = L.map(x => (x.analysis && x.analysis.beats) || []).filter(b => b.length);
-  const avgB = bt.length ? (bt.reduce((s, b) => s + b.filter(r => r.present).length, 0) / bt.length) : 0;
-  const withN = L.filter(x => x.myIdea).length;
-  const count = f => { const m = {}; L.forEach(x => { const v = x.analysis && x.analysis.tags && x.analysis.tags[f]; if (v) m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((p, q) => q[1] - p[1]).slice(0, 5); };
-  const bars = arr => arr.length ? arr.map(kv => '<div class="bar-r"><div class="bk" title="' + esc(kv[0]) + '">' + esc(kv[0]) + '</div><div class="bt"><div class="bf" style="width:' + Math.round(kv[1] / n * 100) + '%"></div></div><div class="bv">' + kv[1] + '</div></div>').join('') : '<span class="muted">Chưa có dữ liệu</span>';
-  el.innerHTML = '<div class="stats">' + tile(n, 'Ad trong kho') + tile(withC + '/' + n, 'Đã có phần Claude', '<div class="pbar"><div style="width:' + Math.round(withC / n * 100) + '%"></div></div>') + tile(avgB ? avgB.toFixed(1) + '/9' : '-', 'Beat có mặt trung bình') + tile(withN, 'Ad có nhận xét của đội') + '</div><div class="row dist"><div class="card"><h2>Tầng nhận thức</h2>' + bars(count('awareness')) + '</div><div class="card"><h2>Format phổ biến</h2>' + bars(count('format')) + '</div></div>';
+  el.innerHTML = bbRepoDash(L);
+  el.querySelectorAll('[data-dist]').forEach(b => b.onclick = () => { const p = b.dataset.dist.split('|'); const k = p[0] === 'awareness' ? 'aw' : p[0]; const v = decodeURIComponent(p[1]); const sl = document.getElementById('rf-' + k); if (sl){ bbF[k] = v; sl.value = v; applyRepoFilter(); sl.scrollIntoView({block: 'center'}); } });
 }
 function renderLib(){
   $('libtop').classList.remove('hidden'); renderStats();
@@ -970,8 +1027,8 @@ function renderLib(){
   });
   $('empty').classList.toggle('hidden', base.length > 0);
   if (libMode === 'own'){ $('grid').innerHTML = ''; return; }
-  $('grid').innerHTML = '<div style="grid-column:1/-1">' + bbRepoTable(list) + '</div>';
-  bindBB($('grid'));
+  $('grid').innerHTML = '<div style="grid-column:1/-1">' + bbRepoTable(base) + '</div>';
+  bindBB($('grid')); applyRepoFilter();
 }
 ['q', 'fAw', 'fFo', 'fCl'].forEach(id => $(id).oninput = renderLib);
 
@@ -1232,7 +1289,7 @@ function showDetail(id, switchTab){
   if (x._partial){ $('libtop').classList.add('hidden'); $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden'); $('detail').innerHTML = '<p class="muted">Đang tải...</p>'; api('get', {id: id}).then(f => { Object.assign(x, f); delete x._partial; showDetail(id, switchTab); }).catch(e => { $('detail').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }); return; }
   if (switchTab){
     { const tt = 'lib'; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === tt)); setMode(tt); }
-    $('new').classList.add('hidden'); $('exps').classList.add('hidden'); $('lib').classList.remove('hidden');
+    $('new').classList.add('hidden'); $('lib').classList.remove('hidden');
   }
   const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {};
   $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden');
