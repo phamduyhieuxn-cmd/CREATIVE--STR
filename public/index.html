@@ -1623,7 +1623,7 @@ function showDetail(id, switchTab){
   const kpi = (l, v) => '<div class="kpi"><div class="kl">' + l + '</div><div class="kv">' + esc(v || '-') + '</div></div>';
   const mc = mechCard(a);
   $('detail').innerHTML =
-    '<div class="dbar"><button class="sec" id="back">&larr; Quay lại</button><span class="sp"></span><div class="grp"><span class="lbl">Claude</span><button class="pri" id="ask" style="padding:7px 12px;font-size:13px">Copy để hỏi Claude</button><button class="sec" id="pad">Dán kết quả</button></div><button class="sec" id="edt">Chỉnh sửa</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch sang tiếng Việt</button>' : '') + '<button class="sec" id="kindbtn">' + (own ? 'Chuyển về ad tham khảo' : 'Chuyển sang ad của tôi') + '</button><button class="sec del" id="del">Xoá</button></div><div id="msg2"></div>' +
+    '<div class="dbar"><button class="sec" id="back">&larr; Quay lại</button><span class="sp"></span><div class="grp"><span class="lbl">Claude</span><button class="pri" id="ask" style="padding:7px 12px;font-size:13px">Copy để hỏi Claude</button><button class="sec" id="pad">Dán kết quả</button></div><button class="sec" id="lnk" title="Copy link riêng của ad này để dán vào Trello">Copy link</button><button class="sec" id="edt">Chỉnh sửa</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch sang tiếng Việt</button>' : '') + '<button class="sec" id="kindbtn">' + (own ? 'Chuyển về ad tham khảo' : 'Chuyển sang ad của tôi') + '</button><button class="sec del" id="del">Xoá</button></div><div id="msg2"></div>' +
     '<div class="hero"><h1 class="hero-t">' + esc(x.title) + ' <button class="sec" id="renbtn" style="padding:2px 10px;font-size:12px;vertical-align:middle">Đổi tên</button></h1><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
     '<div class="kpis">' + kpi('Tầng nhận thức', t.awareness) + kpi('Loại hook', hk.type) + '<div class="kpi"><div class="kl">Beat có mặt</div><div class="kv">' + nb + '/' + nbt + '</div>' + beatMeter(a) + '</div>' + (own ? kpi('Kế hoạch cải tiến', a.plan ? 'Đã có' : 'Chưa có') : kpi('Phần Claude', x.mechBy === 'Claude' ? 'Đã có' : 'Chưa có')) + '</div>' +
     (a.key_factor ? keyBox(a) : '<div class="keybox empty">Chưa có "Yếu tố quyết định nhất". Bấm "Copy để hỏi Claude" để bổ sung.</div>') + awWarnBox(x) + fitBox(x) +
@@ -1652,7 +1652,9 @@ function showDetail(id, switchTab){
   if ($('renbtn')) $('renbtn').onclick = async () => { const old = x.title, t = prompt('Tên mới cho ad này:', old); if (!t || !t.trim() || t.trim() === old) return; x.title = t.trim(); try{ await api('put', {entry: x}); showDetail(id, true); }catch(e){ x.title = old; alert(e.message || e); } };
   $('kindbtn').onclick = async () => { x.kind = own ? 'ref' : 'own'; try{ await api('put', {entry: x}); showDetail(id, true); }catch(e){ x.kind = own ? 'own' : 'ref'; alert(e.message || e); } };
   document.querySelectorAll('.dtab').forEach(b => b.onclick = () => { document.querySelectorAll('.dtab').forEach(c => c.classList.toggle('on', c === b)); document.querySelectorAll('.dpanel').forEach(pn => pn.classList.toggle('hidden', pn.dataset.p !== b.dataset.p)); });
-  $('back').onclick = () => { $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); };
+  try{ history.replaceState(null, '', '#ad=' + id); }catch(e){}
+  $('lnk').onclick = async () => { const u = location.origin + location.pathname + '#ad=' + id; try{ await navigator.clipboard.writeText(u); }catch(e){ prompt('Copy link này:', u); return; } $('lnk').textContent = 'Đã copy link'; setTimeout(() => { const b = $('lnk'); if (b) b.textContent = 'Copy link'; }, 1800); };
+  $('back').onclick = () => { try{ history.replaceState(null, '', location.pathname); }catch(e){} $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); };
   $('del').onclick = () => { if (confirm('Xoá ad này khỏi thư viện?')){ lib = lib.filter(i => i.id !== id); api('del', {id: id}).catch(e => alert('Không xoá được trên máy chủ: ' + e.message)); vDel(id); $('back').onclick(); } };
   const showV = blob => { const box = $('vbox'); if (!box) return; const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.style.cssText = 'max-width:100%;max-height:520px;border-radius:8px;background:#000'; v.src = URL.createObjectURL(blob); box.innerHTML = ''; box.appendChild(v); };
   const offerShare = file => {
@@ -1840,11 +1842,17 @@ $('impgo').onclick = async () => {
   }catch(e){ $('impmsg').innerHTML = '<div class="err">JSON không hợp lệ: ' + esc(e.message) + '</div>'; }
 };
 
+function openHashAd(){
+  const m = String(location.hash || '').match(/^#ad=(.+)$/); if (!m) return;
+  const id = decodeURIComponent(m[1]); const x = lib.find(i => i.id === id); if (!x) return;
+  const tb = document.querySelector('.tab[data-t="' + (isOwn(x) ? 'own' : 'lib') + '"]'); if (tb) tb.click();
+  setTimeout(() => showDetail(id), 50);
+}
 async function boot(msg){
   try{
     const j = await api('init'); lib = takeBB(j); SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback;
     updCounts(); $('gmodel_show').textContent = SRV.model;
-    $('login').classList.add('hidden'); renderLib(); setTimeout(autoSync, 1500);
+    $('login').classList.add('hidden'); renderLib(); setTimeout(autoSync, 1500); setTimeout(openHashAd, 400);
   }catch(e){
     $('login').classList.remove('hidden');
     $('lmsg').innerHTML = (msg || e.auth || PASS) ? '<div class="err">' + esc(e.message || e) + '</div>' : '';
