@@ -462,7 +462,7 @@ async function vDownload(id, meta, onP){
   return new Blob(parts, {type: meta.type || 'video/mp4'});
 }
 function save(){ return true; }
-async function refresh(){ try{ const j = await api('init'); lib = takeBB(j); setTimeout(autoSync, 1500); SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback; updCounts(); $('gmodel_show').textContent = SRV.model; }catch(e){} }
+async function refresh(){ try{ const j = await api('init'); lib = takeBB(j); setTimeout(autoSync, 1500); setTimeout(awSweep, 2500); SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback; updCounts(); $('gmodel_show').textContent = SRV.model; }catch(e){} }
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtT = t => { const m = Math.floor(t/60), s = Math.round(t%60); return m + ':' + String(s).padStart(2,'0'); };
@@ -618,7 +618,7 @@ ${MECH_SCHEMA}
 "strengths":[""],"weaknesses":[""],
 "variants":[{"code":"_H1","change":"đổi gì","idea":"ý tưởng cụ thể cho LIGHTSOUL","hypothesis":"giả thuyết cần kiểm chứng của biến thể này","priority":"cao|vừa|thấp"}],
 "lessons":["bài học áp dụng cho LIGHTSOUL"],"compliance":["điều cần tránh khi áp dụng"]}
-Cách gắn tầng nhận thức (awareness): xét theo thông điệp CHÍNH mà ad nói với người xem, không theo nỗi đau mà người xem có thể có. Unaware: mở bằng chuyện đời thường, chưa nêu vấn đề hay giải pháp. Problem aware: ad mở bằng nỗi đau hoặc vấn đề và dành thời gian khoét sâu nó, giải pháp đến sau. Solution aware: ad mở bằng kết quả hoặc loại giải pháp (một chiếc đèn, một món quà, một góc bàn), người xem đã biết loại giải pháp này tồn tại và ad cho thấy nó hợp thế nào. Product aware: ad nhắc đích danh thương hiệu hoặc sản phẩm, so sánh hoặc nêu lý do chọn. Most aware: ad đi thẳng vào ưu đãi, giá, bảo hành, CTA. Nếu hook nêu giải pháp và ad không có đoạn nêu vấn đề thì KHÔNG phải Problem aware. Viết tiếng Việt có dấu. Nếu lời thoại hoặc chữ trên hình không phải tiếng Việt, hãy dịch toàn bộ sang tiếng Việt tự nhiên (không dịch từng chữ), và mọi chữ hiện trên hình trong phần visual cũng ghi bằng tiếng Việt kèm bản gốc trong ngoặc. Có đủ 9 beat và 5 đến 7 biến thể. Phần emotion có 6 đến 9 mốc dọc theo video, level từ 0 đến 10 là ước lượng cảm xúc người xem, không phải số liệu đo.`;
+Nếu hook hoặc 3 giây đầu nêu đích danh sản phẩm/thương hiệu (Đèn Mây Xoay, Spacelamp, LIGHTSOUL) thì gắn Product aware. Cách gắn tầng nhận thức (awareness): xét theo thông điệp CHÍNH mà ad nói với người xem, không theo nỗi đau mà người xem có thể có. Unaware: mở bằng chuyện đời thường, chưa nêu vấn đề hay giải pháp. Problem aware: ad mở bằng nỗi đau hoặc vấn đề và dành thời gian khoét sâu nó, giải pháp đến sau. Solution aware: ad mở bằng kết quả hoặc loại giải pháp (một chiếc đèn, một món quà, một góc bàn), người xem đã biết loại giải pháp này tồn tại và ad cho thấy nó hợp thế nào. Product aware: ad nhắc đích danh thương hiệu hoặc sản phẩm, so sánh hoặc nêu lý do chọn. Most aware: ad đi thẳng vào ưu đãi, giá, bảo hành, CTA. Nếu hook nêu giải pháp và ad không có đoạn nêu vấn đề thì KHÔNG phải Problem aware. Viết tiếng Việt có dấu. Nếu lời thoại hoặc chữ trên hình không phải tiếng Việt, hãy dịch toàn bộ sang tiếng Việt tự nhiên (không dịch từng chữ), và mọi chữ hiện trên hình trong phần visual cũng ghi bằng tiếng Việt kèm bản gốc trong ngoặc. Có đủ 9 beat và 5 đến 7 biến thể. Phần emotion có 6 đến 9 mốc dọc theo video, level từ 0 đến 10 là ước lượng cảm xúc người xem, không phải số liệu đo.`;
 
 function parseJSON(txt){
   let s = String(txt).trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
@@ -920,11 +920,18 @@ function bbRepoTable(list){
 }
 const AW_PAIN_START = /^\s*(loay hoay|không biết|chưa biết|bí |khó |mệt|chói|rụng|đau|táo bón|lo |sợ|phiền|tốn|mất công|bực|chán|thất vọng|hối hận|tôi đang|mình đang)/i;
 const AW_INDIRECT = /ngầm|gián tiếp|gợi nhắc|nhắc khéo|nhắc tới|nhắc đến|đề cập|không nêu|không nhắc|bỏ qua|đi thẳng/i;
+const AW_PROD = /(đèn\s*(mây\s*xoay|vũ\s*trụ)|mây\s*xoay\s*lamp|spacelamp|space\s*lamp|lightsoul)/i;
 function awGuard(a){
   const t = (a && a.tags) || {};
-  if (!/^problem/i.test(String(t.awareness || '').trim())) return null;
+  const cur = String(t.awareness || '').trim();
+  const hk = a.hook || {};
+  // Luật 1: hook / 3 giây đầu nêu đích danh sản phẩm hoặc thương hiệu -> Product aware
+  if (/^(problem|solution|unaware)/i.test(cur) && AW_PROD.test(String(hk.text || '') + ' ' + String(hk.first3s || ''))) {
+    return {level: 'Product aware', why: 'hook nêu đích danh sản phẩm/thương hiệu nên người xem bắt đầu ở mức biết sản phẩm'};
+  }
+  if (!/^problem/i.test(cur)) return null;
   const pb = (a.beats || []).find(b => b.beat === 'Problem'), present = !!pb && pb.present !== false, note = pb ? String(pb.note || '') : '';
-  const hookPain = AW_PAIN_START.test(String((a.hook || {}).text || ''));
+  const hookPain = AW_PAIN_START.test(String(hk.text || ''));
   let why = '';
   if (!present) why = 'ad không có đoạn nêu vấn đề (beat Problem vắng), nên không thể là Problem aware';
   else if (AW_INDIRECT.test(note) && !hookPain) why = 'vấn đề chỉ được nhắc gián tiếp và hook không mở bằng nỗi đau, nên điểm bắt đầu là Solution aware';
@@ -933,10 +940,26 @@ function awGuard(a){
 }
 function awGuardApply(a){
   const g = awGuard(a); if (!g) return null;
-  a.awareness_auto = {from: a.tags.awareness, to: g.level, why: g.why};
+  a.awareness_auto = {from: (a.awareness_auto && a.awareness_auto.from) || a.tags.awareness, to: g.level, why: g.why};
   a.tags.awareness = g.level;
   a.awareness_reason = 'Tự điều chỉnh từ ' + a.awareness_auto.from + ' sang ' + g.level + ': ' + g.why + '.';
   return g;
+}
+// tự chữa: quét toàn bộ ad sau mỗi lần tải, sửa tầng sai và lưu lại
+let _awSweeping = false;
+async function awSweep(){
+  if (_awSweeping || !Array.isArray(lib)) return; _awSweeping = true;
+  try {
+    let n = 0;
+    for (const x of lib.slice()) {
+      const aw = String(((x.analysis || {}).tags || {}).awareness || '');
+      if (!/^(problem|solution|unaware)/i.test(aw)) continue;
+      let full = x; if (x._partial) { try { const r = await api('get', {id: x.id}); full = Object.assign({}, x, r); delete full._partial; } catch (e) { continue; } }
+      if (!full || !full.analysis) continue;
+      if (awGuardApply(full.analysis)) { try { await api('put', {entry: full}); const i = lib.findIndex(y => y.id === full.id); if (i >= 0) lib[i].analysis = full.analysis; n++; } catch (e) {} }
+    }
+    if (n) { try { renderLib(); renderStats && renderStats(); } catch (e) {} }
+  } finally { _awSweeping = false; }
 }
 function tsec(s){ const m = String(s || '').match(/(\d+):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : null; }
 function prodBrief(x){
@@ -1794,7 +1817,7 @@ Khung phân tích: Concept = Persona x Angle x Offer x Format (angle là lý do 
 CHỈ trả về một khối JSON hợp lệ (không giải thích thêm), đúng schema:
 {"title":"tên ad","source":"link hoặc nguồn nếu có","transcript":"lời thoại và chữ trên video theo thứ tự thời gian","analysis":{"summary":"","hook":{"text":"","type":""},"tags":{"angle":"","persona":"","awareness":"Unaware|Problem aware|Solution aware|Product aware|Most aware","format":"","offer":""},
 "awareness_reason":"vì sao chọn tầng này, 1 câu, trích đúng câu hoặc cảnh trong ad làm căn cứ","visual":[{"time":"0:00-0:04","scene":"","camera":"","purpose":""}],"beats":[{"beat":"Hook","present":true,"note":""}],"strengths":[""],"weaknesses":[""],"variants":[{"code":"_H1","change":"","idea":"","priority":"cao|vừa|thấp"}],"lessons":[""],"compliance":[""]}}
-Cách gắn tầng nhận thức (awareness): xét theo thông điệp CHÍNH mà ad nói với người xem, không theo nỗi đau mà người xem có thể có. Unaware: mở bằng chuyện đời thường, chưa nêu vấn đề hay giải pháp. Problem aware: ad mở bằng nỗi đau hoặc vấn đề và dành thời gian khoét sâu nó, giải pháp đến sau. Solution aware: ad mở bằng kết quả hoặc loại giải pháp (một chiếc đèn, một món quà, một góc bàn), người xem đã biết loại giải pháp này tồn tại và ad cho thấy nó hợp thế nào. Product aware: ad nhắc đích danh thương hiệu hoặc sản phẩm, so sánh hoặc nêu lý do chọn. Most aware: ad đi thẳng vào ưu đãi, giá, bảo hành, CTA. Nếu hook nêu giải pháp và ad không có đoạn nêu vấn đề thì KHÔNG phải Problem aware. Viết tiếng Việt có dấu, 5 đến 7 biến thể, 9 beat đủ từng beat.`;
+Nếu hook hoặc 3 giây đầu nêu đích danh sản phẩm/thương hiệu (Đèn Mây Xoay, Spacelamp, LIGHTSOUL) thì gắn Product aware. Cách gắn tầng nhận thức (awareness): xét theo thông điệp CHÍNH mà ad nói với người xem, không theo nỗi đau mà người xem có thể có. Unaware: mở bằng chuyện đời thường, chưa nêu vấn đề hay giải pháp. Problem aware: ad mở bằng nỗi đau hoặc vấn đề và dành thời gian khoét sâu nó, giải pháp đến sau. Solution aware: ad mở bằng kết quả hoặc loại giải pháp (một chiếc đèn, một món quà, một góc bàn), người xem đã biết loại giải pháp này tồn tại và ad cho thấy nó hợp thế nào. Product aware: ad nhắc đích danh thương hiệu hoặc sản phẩm, so sánh hoặc nêu lý do chọn. Most aware: ad đi thẳng vào ưu đãi, giá, bảo hành, CTA. Nếu hook nêu giải pháp và ad không có đoạn nêu vấn đề thì KHÔNG phải Problem aware. Viết tiếng Việt có dấu, 5 đến 7 biến thể, 9 beat đủ từng beat.`;
 $('imp').onclick = () => $('impbox').classList.toggle('hidden');
 $('impx').onclick = () => $('impbox').classList.add('hidden');
 $('impgo').onclick = async () => {
