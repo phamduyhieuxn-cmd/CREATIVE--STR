@@ -832,7 +832,7 @@ function bbMatrix(L){
   return '<div class="card" style="margin-bottom:16px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">Format × Tầng nhận thức</h2><span class="sp" style="flex:1"></span>' + btn('all', 'Tất cả') + btn('own', 'Của tôi') + btn('ext', 'Bên ngoài') + '</div><div class="muted" style="margin-bottom:10px">Số trong ô là số ad. Ô sáng càng đậm càng nhiều ad, ô "—" là chưa ai thử. Hook và Mua/tin nhắn chỉ tính ad của tôi có số liệu (trung bình theo chi tiêu). Ad bên ngoài chỉ cho biết mức phổ biến, chưa chứng minh hiệu quả. Dưới khoảng 10 ad mỗi ô thì chưa nên kết luận.</div>' +
     (R.length ? '<div style="overflow-x:auto"><table class="mx-t"><tr><th>Format</th>' + AW_ST.map(a => '<th>' + a[1] + '</th>').join('') + '</tr>' + body + '</table></div>' : '<div class="muted">Chưa có ad nào đủ Format và Tầng nhận thức.</div>') + '</div>';
 }
-const bbFNew = () => ({q: '', src: '', persona: '', angle: '', aw: '', format: '', fk: '', cl: '', sort: 'new'});
+const bbFNew = () => ({q: '', src: '', persona: '', angle: '', aw: '', format: '', fk: '', awp: '', cl: '', sort: 'new'});
 let bbF = bbFNew(), bbWF = {q: '', persona: '', angle: '', aw: '', format: ''};
 const bbDK = {persona: 'persona', angle: 'angle', aw: 'awareness', format: 'format'};
 function bbRepoDash(L){
@@ -850,11 +850,11 @@ function applyRepoFilter(){
   const F = bbF, q = F.q.trim().toLowerCase(); let n = 0, tot = 0;
   document.querySelectorAll('#grid tr.rrow').forEach(r => {
     tot++; const d = r.dataset;
-    const ok = (!F.src || d.src === F.src) && (!F.persona || d.persona === F.persona) && (!F.angle || d.angle === F.angle) && (!F.aw || d.aw === F.aw) && (!F.format || d.format === F.format) && (!F.fk || d.fk === F.fk) && (!F.cl || d.cl === F.cl) && (!q || d.rq.indexOf(q) >= 0);
+    const ok = (!F.src || d.src === F.src) && (!F.persona || d.persona === F.persona) && (!F.angle || d.angle === F.angle) && (!F.aw || d.aw === F.aw) && (!F.format || d.format === F.format) && (!F.fk || d.fk === F.fk) && (!F.awp || d.aw.indexOf(F.awp) === 0) && (!F.cl || d.cl === F.cl) && (!q || d.rq.indexOf(q) >= 0);
     r.style.display = ok ? '' : 'none'; if (ok) n++;
     const nx = r.nextElementSibling; if (nx && nx.classList.contains('redit')) nx.style.display = ok ? '' : 'none';
   });
-  const c = document.getElementById('rf-count'); if (c) c.textContent = 'Hiển thị ' + n + '/' + tot + ' ad' + (F.fk ? ' (lọc theo ma trận)' : '');
+  const c = document.getElementById('rf-count'); if (c) c.textContent = 'Hiển thị ' + n + '/' + tot + ' ad' + (F.fk || F.awp ? ' (lọc theo ma trận)' : '');
 }
 function bbRepoTable(list){
   bbEnsureBB();
@@ -1204,7 +1204,7 @@ function bindBB(el){
   el.querySelectorAll('[data-bn]').forEach(r => r.onclick = () => { bbOpen = bbOpen === r.dataset.bn ? '' : r.dataset.bn; bbRe(); });
   el.querySelectorAll('[data-winsort]').forEach(b => b.onclick = () => { bbWinSort = b.dataset.winsort; bbRe(); });
   const bd = el.querySelector('#bbbuilder'); if (bd) bd.ontoggle = () => { bbBuilderOpen = bd.open; };
-  el.querySelectorAll('[data-rf]').forEach(s => s.onchange = () => { bbF[s.dataset.rf] = s.value; if (s.dataset.rf === 'format') bbF.fk = ''; if (s.dataset.rf === 'sort') bbRe(); else applyRepoFilter(); });
+  el.querySelectorAll('[data-rf]').forEach(s => s.onchange = () => { bbF[s.dataset.rf] = s.value; if (s.dataset.rf === 'format') bbF.fk = ''; if (s.dataset.rf === 'aw') bbF.awp = ''; if (s.dataset.rf === 'sort') bbRe(); else applyRepoFilter(); });
   const rq0 = el.querySelector('[data-rfq]'); if (rq0) rq0.oninput = () => { bbF.q = rq0.value; applyRepoFilter(); };
   el.querySelectorAll('[data-rfclear]').forEach(b => b.onclick = () => { const so = bbF.sort; bbF = bbFNew(); bbF.sort = so; bbRe(); });
   el.querySelectorAll('[data-wf]').forEach(s => s.onchange = () => { bbWF[s.dataset.wf] = s.value; bbRe(); });
@@ -1242,7 +1242,7 @@ function renderStats(){
   }
   el.innerHTML = bbRepoDash(L);
   el.querySelectorAll('[data-mxl]').forEach(b => b.onclick = () => { bbMxLayer = b.dataset.mxl; renderLib(); });
-  el.querySelectorAll('[data-mx]').forEach(c => c.onclick = () => { const p = c.dataset.mx.split('|'); bbF = bbFNew(); bbF.fk = p[0]; bbF.aw = p[1]; if (bbMxLayer !== 'all') bbF.src = bbMxLayer; renderLib(); const t = document.querySelector('.ftable'); if (t) t.scrollIntoView({block: 'start'}); });
+  el.querySelectorAll('[data-mx]').forEach(c => c.onclick = () => { const p = c.dataset.mx.split('|'); bbF = bbFNew(); bbF.fk = p[0]; bbF.awp = p[1]; if (bbMxLayer !== 'all') bbF.src = bbMxLayer; renderLib(); const t = document.querySelector('.ftable'); if (t) t.scrollIntoView({block: 'start'}); });
   el.querySelectorAll('[data-dist]').forEach(b => b.onclick = () => { const p = b.dataset.dist.split('|'); const k = p[0] === 'awareness' ? 'aw' : p[0]; const v = decodeURIComponent(p[1]); const sl = document.getElementById('rf-' + k); if (sl){ bbF[k] = v; sl.value = v; applyRepoFilter(); sl.scrollIntoView({block: 'center'}); } });
 }
 function renderLib(){
