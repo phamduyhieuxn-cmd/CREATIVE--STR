@@ -207,14 +207,18 @@ b[style*="color:#6B5CE7"]{color:var(--acc)!important}
 @media(max-width:900px){.pb-g{grid-template-columns:1fr}.pb-side{border-right:0}}
 .fitbox{border-left:5px solid #34D399;background:#101117;border-radius:10px;padding:12px 14px;margin:6px 0 14px}
 .fitbox .kb-l{font-size:11px;font-weight:800;letter-spacing:.7px}.fitbox .kb-t{font-size:15px;font-weight:600;margin-top:4px;color:var(--tx)}
-.mx-t{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}
-.mx-t th{background:transparent;color:var(--mut);font-size:12.5px;text-align:center;padding:6px;border:0}
-.mx-t th:first-child{width:26%;text-align:left}
-.mx-t td{border:0!important;border-radius:8px;padding:10px 6px;text-align:center;font-size:13px}
-.mx-t td.mx-f{text-align:left;background:transparent!important;color:var(--tx);padding-left:2px}
-.mx-t td.mx-e{border:1px dashed #333646!important;color:#4a4d60;background:transparent!important}
-.mx-t td.mx-c{cursor:pointer;color:#fff}.mx-t td.mx-c:hover{outline:2px solid var(--acc)}
-.mx-t td.mx-c b{font-size:18px}.mx-m{font-size:11.5px;color:#fff;opacity:.85;margin-top:3px;line-height:1.35}
+.mx-t{border-collapse:separate;border-spacing:5px;width:100%;table-layout:fixed;min-width:820px}
+.mx-t th{background:transparent;color:var(--tx);font-size:13.5px;font-weight:700;text-align:center;padding:6px 4px;border:0;vertical-align:bottom}
+.mx-t .mx-h0{width:25%;text-align:left}.mx-t .mx-h9{width:64px;color:var(--mut)}
+.mx-ct{font-size:12px;font-weight:400;color:var(--mut);margin-top:2px}
+.mx-t td{border:0!important;background:transparent!important;padding:0;text-align:center;height:56px;vertical-align:middle}
+.mx-t td.mx-f{text-align:left;font-size:14px;color:var(--tx);padding-right:8px;line-height:1.3}
+.mx-t td.mx-e{color:#3b3e50;font-size:18px;background:#101117!important;border-radius:10px}
+.mx-t td.mx-c{cursor:pointer;background:#2a1f14!important;border-radius:10px;border:1px solid #5a3d1f!important;transition:border-color .12s}
+.mx-t td.mx-c:hover{border-color:var(--acc)!important}
+.mx-n{display:inline-block;font-size:20px;font-weight:800;color:#FFB366;line-height:1.1}
+.mx-m{display:flex;justify-content:center;gap:10px;font-size:12px;margin-top:3px;font-weight:600}
+.mx-t td.mx-t2{color:var(--mut);font-size:14px;font-weight:700}
 /* Kho ad table */
 .ftcard{padding:0;overflow:hidden}
 .ftable{border-collapse:separate;border-spacing:0;font-size:13px;table-layout:auto}
@@ -821,16 +825,17 @@ function bbMatrix(L){
   const lay = bbMxLayer, A = L.filter(x => lay === 'all' || (lay === 'own') === (x.kind === 'own')).map(x => ({x, d: bbAdDims(x), own: x.kind === 'own'}));
   const rowsM = {}; A.forEach(a => { const i = awIdx(a.d.awareness); const fk = fmKey(a.d.format); if (i < 0 || !fk) return; const r = rowsM[fk] = rowsM[fk] || {fk, label: String(a.d.format).replace(/\s*\([^)]*\)/g, '').trim(), n: 0, c: [0, 1, 2, 3, 4].map(() => ({n: 0, w: []}))}; r.n++; r.c[i].n++; if (a.own) { const w = bbWinOf(a.x); if (w && Number(w.spend) > 0) r.c[i].w.push(w); } });
   const R = Object.values(rowsM).sort((p, q) => q.n - p.n).slice(0, 14);
-  const mx = Math.max(1, ...R.map(r => Math.max(...r.c.map(c => c.n))));
   const wavg = (ws, k) => { let s = 0, t = 0; ws.forEach(w => { if (bbOk(w[k])) { s += Number(w[k]) * Number(w.spend); t += Number(w.spend); } }); return t ? s / t : null; };
-  const btn = (k, l) => '<button class="' + (lay === k ? 'pri' : 'sec') + '" data-mxl="' + k + '" style="padding:5px 12px;font-size:13px">' + l + '</button>';
-  const body = R.map(r => '<tr><td class="mx-f">' + esc(bbTrunc(r.label, 48)) + ' <span class="muted">(' + r.n + ')</span></td>' + r.c.map((c, i) => {
-    if (!c.n) return '<td class="mx-e" data-mxe="1">—</td>';
-    const h = wavg(c.w, 'hook'), p = wavg(c.w, 'pm');
-    return '<td class="mx-c" data-mx="' + esc(r.fk) + '|' + AW_ST[i][0] + '" style="background:rgba(255,154,60,' + (0.12 + 0.5 * c.n / mx).toFixed(2) + ')" title="Bấm để lọc bảng bên dưới"><b>' + c.n + '</b>' + (c.w.length ? '<div class="mx-m">Hook ' + bbP(h) + '<br>Mua ' + bbP(p) + '</div>' : '') + '</td>';
-  }).join('') + '</tr>').join('');
-  return '<div class="card" style="margin-bottom:16px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">Format × Tầng nhận thức</h2><span class="sp" style="flex:1"></span>' + btn('all', 'Tất cả') + btn('own', 'Của tôi') + btn('ext', 'Bên ngoài') + '</div><div class="muted" style="margin-bottom:10px">Số trong ô là số ad. Ô sáng càng đậm càng nhiều ad, ô "—" là chưa ai thử. Hook và Mua/tin nhắn chỉ tính ad của tôi có số liệu (trung bình theo chi tiêu). Ad bên ngoài chỉ cho biết mức phổ biến, chưa chứng minh hiệu quả. Dưới khoảng 10 ad mỗi ô thì chưa nên kết luận.</div>' +
-    (R.length ? '<div style="overflow-x:auto"><table class="mx-t"><tr><th>Format</th>' + AW_ST.map(a => '<th>' + a[1] + '</th>').join('') + '</tr>' + body + '</table></div>' : '<div class="muted">Chưa có ad nào đủ Format và Tầng nhận thức.</div>') + '</div>';
+  const btn = (k, l) => '<button class="' + (lay === k ? 'pri' : 'sec') + '" data-mxl="' + k + '" style="padding:6px 14px;font-size:13px">' + l + '</button>';
+  const colTot = [0, 1, 2, 3, 4].map(i => R.reduce((t, r) => t + r.c[i].n, 0));
+  const body = R.map(r => '<tr><td class="mx-f"><div>' + esc(bbTrunc(r.label, 44)) + '</div></td>' + r.c.map((c, i) => {
+    if (!c.n) return '<td class="mx-e">·</td>';
+    const h = wavg(c.w, 'hook'), g = wavg(c.w, 'hold');
+    const m = c.w.length ? '<div class="mx-m"><span style="color:' + bbCol('hook', h) + '">Hook ' + bbP(h) + '</span><span style="color:' + bbCol('hold', g) + '">Giữ ' + bbP(g) + '</span></div>' : '';
+    return '<td class="mx-c" data-mx="' + esc(r.fk) + '|' + AW_ST[i][0] + '" title="Bấm để lọc bảng bên dưới"><span class="mx-n">' + c.n + '</span>' + m + '</td>';
+  }).join('') + '<td class="mx-t2">' + r.n + '</td></tr>').join('');
+  return '<div class="card" style="margin-bottom:16px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px"><h2 style="margin:0">Format × Tầng nhận thức</h2><span style="flex:1"></span>' + btn('all', 'Tất cả') + btn('own', 'Của tôi') + btn('ext', 'Bên ngoài') + '</div><div class="muted" style="margin-bottom:12px">Chữ số là số ad. Chỉ ad của tôi có số liệu mới hiện Hook và Giữ chân (trung bình theo chi tiêu). Dấu chấm là chưa có ad. Dưới khoảng 10 ad mỗi ô thì chưa nên kết luận. Bấm một ô để lọc bảng bên dưới.</div>' +
+    (R.length ? '<div style="overflow-x:auto"><table class="mx-t"><tr><th class="mx-h0">Format</th>' + AW_ST.map((a, i) => '<th>' + a[1] + '<div class="mx-ct">' + colTot[i] + ' ad</div></th>').join('') + '<th class="mx-h9">Tổng</th></tr>' + body + '</table></div>' : '<div class="muted">Chưa có ad nào đủ Format và Tầng nhận thức.</div>') + '</div>';
 }
 let bbExtOpen = '';
 function bbExtBlocks(){
@@ -1000,8 +1005,8 @@ function bbBlocksTab(){
     L.forEach(b => {
       const has = (b.ads || []).length > 0;
       cards += '<div data-bn="' + esc(b.name) + '" style="background:#fff;border:1px solid ' + (bbOpen === b.name ? '#6B5CE7' : '#E4E0F2') + ';border-left:6px solid ' + (BB_SC[b.status] || '#9CA3AF') + ';border-radius:10px;padding:10px 12px;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><b style="font-size:13px;line-height:1.3">' + esc(b.name) + '</b>' + bbPill(b.status) + '</div>' +
-        '<div class="muted" style="font-size:11.5px;margin:3px 0 8px">' + (has ? (Number(b.wins) || (b.ads || []).length) + ' ad · chi ' + bbN(Number(b.spend) / 1e6) + ' tr' : 'chưa có ad nào chạy') + '</div>' +
-        (has ? '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">' + bbTile('Mua/tin nhắn', bbP(b.pm), bbCol('pm', b.pm)) + bbTile('CP/tin nhắn', bbN(b.cpm), bbCol('cpm', b.cpm)) + bbTile('Hook', bbP(b.hook), bbCol('hook', b.hook)) + bbTile('Giữ chân', bbP(b.hold), bbCol('hold', b.hold)) + '</div><div style="margin-top:8px">' + bbBar(b.score) + '</div>' : '<div class="muted" style="font-size:12px">' + esc(bbTrunc(b.desc || b.next || '', 90)) + '</div>') + '</div>';
+        '<div class="muted" style="font-size:11.5px;margin:3px 0 8px">' + (has ? (Number(b.wins) || (b.ads || []).length) + ' ad' : 'chưa có ad nào chạy') + '</div>' +
+        (has ? '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">' + bbTile('Hook', bbP(b.hook), bbCol('hook', b.hook)) + bbTile('Giữ chân', bbP(b.hold), bbCol('hold', b.hold)) + '</div>' : '<div class="muted" style="font-size:12px">' + esc(bbTrunc(b.desc || b.next || '', 90)) + '</div>') + '</div>';
       if (bbOpen === b.name) cards += bbBlockDetail(b);
     });
     html += '<div style="margin-bottom:16px"><div style="font-weight:800;color:#4B3F8F;margin-bottom:6px">' + role + ' <span class="muted" style="font-weight:400;font-size:12px">- ' + esc(BB_ROLE_HINT[role] || '') + '</span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">' + cards + '</div></div>';
