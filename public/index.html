@@ -205,6 +205,16 @@ b[style*="color:#6B5CE7"]{color:var(--acc)!important}
 .pb-t .pb-rl{width:92px;color:var(--acc);font-weight:700;font-size:11.5px;border-left:0}
 .pb-corner{width:92px;color:var(--mut)}
 @media(max-width:900px){.pb-g{grid-template-columns:1fr}.pb-side{border-right:0}}
+.fitbox{border-left:5px solid #34D399;background:#101117;border-radius:10px;padding:12px 14px;margin:6px 0 14px}
+.fitbox .kb-l{font-size:11px;font-weight:800;letter-spacing:.7px}.fitbox .kb-t{font-size:15px;font-weight:600;margin-top:4px;color:var(--tx)}
+.mx-t{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}
+.mx-t th{background:transparent;color:var(--mut);font-size:12.5px;text-align:center;padding:6px;border:0}
+.mx-t th:first-child{width:26%;text-align:left}
+.mx-t td{border:0!important;border-radius:8px;padding:10px 6px;text-align:center;font-size:13px}
+.mx-t td.mx-f{text-align:left;background:transparent!important;color:var(--tx);padding-left:2px}
+.mx-t td.mx-e{border:1px dashed #333646!important;color:#4a4d60;background:transparent!important}
+.mx-t td.mx-c{cursor:pointer;color:#fff}.mx-t td.mx-c:hover{outline:2px solid var(--acc)}
+.mx-t td.mx-c b{font-size:18px}.mx-m{font-size:11.5px;color:#fff;opacity:.85;margin-top:3px;line-height:1.35}
 /* Kho ad table */
 .ftcard{padding:0;overflow:hidden}
 .ftable{border-collapse:separate;border-spacing:0;font-size:13px;table-layout:auto}
@@ -596,6 +606,7 @@ Chỉ trả về JSON hợp lệ theo schema:
 ${MECH_SCHEMA}
 "tags":{"angle":"","persona":"","awareness":"Unaware|Problem aware|Solution aware|Product aware|Most aware","format":"","offer":""},
 "key_factor":"MỘT yếu tố quyết định nhất khiến ad hiệu quả, 1-2 câu, đây là nhận định chứ không phải số liệu",
+"fit":{"level":"tốt|tạm|lệch","note":"format này hợp hay không hợp với tầng nhận thức của ad và vì sao, 1-2 câu"},
 "emotion":[{"time":"0:00","level":3,"label":"cảm xúc người xem ở mốc này (nỗi đau, tò mò, hy vọng...)"}],
 "visual":[{"time":"0:00-0:04","scene":"","camera":"chuyển động máy và ánh sáng","purpose":"tác dụng khung hình"}],
 "beats":[{"beat":"Hook","present":true,"note":""}],
@@ -783,7 +794,45 @@ function renderExpPage(){
   bindBB(box);
 }
 function goExp(){ bbBuilderOpen = true; document.querySelector('.tab[data-t="exp"]').click(); setTimeout(() => { const e = document.getElementById('bbbuilder'); if (e) e.scrollIntoView({block: 'start'}); }, 350); }
-const bbFNew = () => ({q: '', src: '', persona: '', angle: '', aw: '', format: '', cl: '', sort: 'new'});
+let bbMxLayer = 'all';
+const AW_ST = [['UNAWARE', 'Unaware'], ['PROBLEM', 'Problem aware'], ['SOLUTION', 'Solution aware'], ['PRODUCT', 'Product aware'], ['MOST', 'Most aware']];
+const awIdx = v => { const k = bbNorm(v); for (let i = 0; i < 5; i++) if (k.indexOf(AW_ST[i][0]) === 0) return i; return -1; };
+const fmKey = f => String(f || '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+const FIT_CLASS = [
+  {re: /ugc|voice|kể chuyện|pov|tâm sự|testimonial|review|talking|phỏng vấn/i, n: 'format kể chuyện / giọng người thật', l: [2, 2, 1, 1, 0], t: ['Hợp: người xem chưa biết vấn đề, một câu chuyện đời thường kéo họ vào dễ hơn lời bán hàng.', 'Hợp: kể lại đúng tình huống khách đang gặp để họ thấy mình trong đó.', 'Tạm: cần thêm đoạn so sánh với cách giải quyết khác, kể chuyện một mình chưa đủ.', 'Tạm: nên chèn chứng cứ và lý do chọn sản phẩm này.', 'Lệch: khách sắp mua cần offer và lý do hành động, kể chuyện dài dễ làm chậm.']},
+  {re: /showcase|unbox|asmr|b-roll|không lời|aesthetic|setup|timelapse|time-lapse|demo/i, n: 'format trình diễn sản phẩm bằng hình ảnh', l: [0, 1, 2, 2, 1], t: ['Lệch: khách chưa biết mình cần gì, hình ảnh sản phẩm đẹp một mình ít lý do để dừng lại.', 'Tạm: cần một dòng chữ hoặc hook nêu đúng vấn đề, nếu không video chỉ đẹp mà không nói đến nhu cầu.', 'Hợp: khách đang tìm giải pháp, hình ảnh sản phẩm hoạt động là câu trả lời trực tiếp.', 'Hợp: khách đã biết sản phẩm, trình diễn chi tiết giúp họ chốt.', 'Tạm: cần kèm offer hoặc CTA rõ vì khách đã sẵn sàng.']},
+  {re: /so sánh|a\/b|side-by-side|comparison|trước.?sau|before|vs\b/i, n: 'format so sánh', l: [0, 1, 2, 2, 0], t: ['Lệch: so sánh chỉ có nghĩa khi người xem đã biết có các lựa chọn.', 'Tạm: hợp khi so sánh xoáy vào lỗi của cách cũ, khách nhận ra vấn đề của mình.', 'Hợp: khách đang cân nhắc các giải pháp, so sánh giúp họ chọn.', 'Hợp: đặt cạnh sản phẩm khác để chốt lý do chọn.', 'Lệch: khách đã quyết, so sánh dài dễ làm họ nghi ngờ lại.']},
+  {re: /quà|set|bundle|combo|giảm|khuyến mãi|flash|sale|offer|ưu đãi/i, n: 'format thiên về quà và offer', l: [0, 1, 1, 2, 2], t: ['Lệch: chưa biết nhu cầu thì offer chưa có sức nặng.', 'Tạm: cần nêu vấn đề (bí quà, không biết tặng gì) trước khi đưa offer.', 'Tạm: hợp nếu offer nằm trong lý do chọn giải pháp.', 'Hợp: khách đã biết sản phẩm, offer và quà tặng kèm đẩy họ chốt.', 'Hợp: khách sẵn sàng mua, offer rõ và hạn dùng là thứ họ cần.']},
+  {re: /tier|meme|hài|trend|reaction|podcast|hoạt hình|animation|tin nhắn|chat|carousel/i, n: 'format giải trí / native', l: [2, 2, 1, 0, 0], t: ['Hợp: kéo sự chú ý của người chưa có nhu cầu bằng cách tự nhiên, không giống quảng cáo.', 'Hợp: giúp khách nhận ra vấn đề mà không bị cảm giác bị bán hàng.', 'Tạm: cần thêm phần chứng minh và so sánh sau khi thu hút.', 'Lệch: khách đã biết sản phẩm cần thông tin chốt, format giải trí ít có chỗ cho điều đó.', 'Lệch: khách sắp mua nên đi thẳng vào offer.']}
+];
+function fitOf(x){
+  const a = x.analysis || {}, t = a.tags || {};
+  if (a.fit && a.fit.level) return {level: a.fit.level, note: a.fit.note || '', src: 'claude'};
+  const i = awIdx(t.awareness); if (i < 0 || !t.format) return null;
+  const c = FIT_CLASS.find(c => c.re.test(t.format)); if (!c) return null;
+  return {level: ['lệch', 'tạm', 'tốt'][c.l[i]], note: c.t[i], cls: c.n, src: 'auto'};
+}
+function fitBox(x){
+  const f = fitOf(x); if (!f) return '';
+  const col = f.level === 'tốt' ? '#34D399' : f.level === 'tạm' ? '#FBBF24' : '#F87171', t = (x.analysis || {}).tags || {};
+  return '<div class="fitbox" style="border-left-color:' + col + '"><div class="kb-l" style="color:' + col + '">FORMAT × TẦNG NHẬN THỨC: ' + f.level.toUpperCase() + '</div><div class="kb-t">' + esc(t.format) + ' tại tầng ' + esc(t.awareness) + '</div><div class="muted" style="margin-top:4px">' + esc(f.note) + '</div><div class="muted" style="font-size:12px;margin-top:6px">' + (f.src === 'claude' ? 'Nhận định của Claude.' : 'Tự động theo lý thuyết (' + esc(f.cls) + '), chưa phải kết quả từ số liệu. Muốn nhận định riêng cho ad này, bấm "Copy để hỏi Claude".') + '</div></div>';
+}
+function bbMatrix(L){
+  const lay = bbMxLayer, A = L.filter(x => lay === 'all' || (lay === 'own') === (x.kind === 'own')).map(x => ({x, d: bbAdDims(x), own: x.kind === 'own'}));
+  const rowsM = {}; A.forEach(a => { const i = awIdx(a.d.awareness); const fk = fmKey(a.d.format); if (i < 0 || !fk) return; const r = rowsM[fk] = rowsM[fk] || {fk, label: String(a.d.format).replace(/\s*\([^)]*\)/g, '').trim(), n: 0, c: [0, 1, 2, 3, 4].map(() => ({n: 0, w: []}))}; r.n++; r.c[i].n++; if (a.own) { const w = bbWinOf(a.x); if (w && Number(w.spend) > 0) r.c[i].w.push(w); } });
+  const R = Object.values(rowsM).sort((p, q) => q.n - p.n).slice(0, 14);
+  const mx = Math.max(1, ...R.map(r => Math.max(...r.c.map(c => c.n))));
+  const wavg = (ws, k) => { let s = 0, t = 0; ws.forEach(w => { if (bbOk(w[k])) { s += Number(w[k]) * Number(w.spend); t += Number(w.spend); } }); return t ? s / t : null; };
+  const btn = (k, l) => '<button class="' + (lay === k ? 'pri' : 'sec') + '" data-mxl="' + k + '" style="padding:5px 12px;font-size:13px">' + l + '</button>';
+  const body = R.map(r => '<tr><td class="mx-f">' + esc(bbTrunc(r.label, 48)) + ' <span class="muted">(' + r.n + ')</span></td>' + r.c.map((c, i) => {
+    if (!c.n) return '<td class="mx-e" data-mxe="1">—</td>';
+    const h = wavg(c.w, 'hook'), p = wavg(c.w, 'pm');
+    return '<td class="mx-c" data-mx="' + esc(r.fk) + '|' + AW_ST[i][0] + '" style="background:rgba(255,154,60,' + (0.12 + 0.5 * c.n / mx).toFixed(2) + ')" title="Bấm để lọc bảng bên dưới"><b>' + c.n + '</b>' + (c.w.length ? '<div class="mx-m">Hook ' + bbP(h) + '<br>Mua ' + bbP(p) + '</div>' : '') + '</td>';
+  }).join('') + '</tr>').join('');
+  return '<div class="card" style="margin-bottom:16px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">Format × Tầng nhận thức</h2><span class="sp" style="flex:1"></span>' + btn('all', 'Tất cả') + btn('own', 'Của tôi') + btn('ext', 'Bên ngoài') + '</div><div class="muted" style="margin-bottom:10px">Số trong ô là số ad. Ô sáng càng đậm càng nhiều ad, ô "—" là chưa ai thử. Hook và Mua/tin nhắn chỉ tính ad của tôi có số liệu (trung bình theo chi tiêu). Ad bên ngoài chỉ cho biết mức phổ biến, chưa chứng minh hiệu quả. Dưới khoảng 10 ad mỗi ô thì chưa nên kết luận.</div>' +
+    (R.length ? '<div style="overflow-x:auto"><table class="mx-t"><tr><th>Format</th>' + AW_ST.map(a => '<th>' + a[1] + '</th>').join('') + '</tr>' + body + '</table></div>' : '<div class="muted">Chưa có ad nào đủ Format và Tầng nhận thức.</div>') + '</div>';
+}
+const bbFNew = () => ({q: '', src: '', persona: '', angle: '', aw: '', format: '', fk: '', cl: '', sort: 'new'});
 let bbF = bbFNew(), bbWF = {q: '', persona: '', angle: '', aw: '', format: ''};
 const bbDK = {persona: 'persona', angle: 'angle', aw: 'awareness', format: 'format'};
 function bbRepoDash(L){
@@ -795,17 +844,17 @@ function bbRepoDash(L){
     const top = Object.keys(m).sort((p, q) => m[q].n - m[p].n).slice(0, 6), mx = top.length ? m[top[0]].n : 1;
     return '<div class="card" style="margin:0"><h2 style="margin:0 0 8px;font-size:14px">' + title + '</h2>' + (top.length ? top.map(key => '<div data-dist="' + k + '|' + encodeURIComponent(key) + '" style="cursor:pointer;margin-bottom:7px" title="Bấm để lọc bảng bên dưới"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>' + esc(bbTrunc(m[key].l, 40)) + '</span><b>' + m[key].n + '</b></div><div style="background:#EEEAFB;border-radius:6px;height:7px"><div style="width:' + Math.round(m[key].n / mx * 100) + '%;background:#6B5CE7;height:7px;border-radius:6px"></div></div></div>').join('') : '<span class="muted">Chưa có dữ liệu</span>') + '</div>';
   };
-  return '<div class="stats">' + tile(n, 'Ad trong kho') + tile(ownN, 'Ad của tôi') + tile(n - ownN, 'Ad bên ngoài') + tile(withC + '/' + n, 'Đã có phần Claude', '<div class="pbar"><div style="width:' + Math.round(withC / (n || 1) * 100) + '%"></div></div>') + '</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:16px">' + dist('persona', 'Persona') + dist('angle', 'Angle') + dist('awareness', 'Tầng nhận thức') + dist('format', 'Format') + '</div>';
+  return '<div class="stats">' + tile(n, 'Ad trong kho') + tile(ownN, 'Ad của tôi') + tile(n - ownN, 'Ad bên ngoài') + tile(withC + '/' + n, 'Đã có phần Claude', '<div class="pbar"><div style="width:' + Math.round(withC / (n || 1) * 100) + '%"></div></div>') + '</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:16px">' + dist('persona', 'Persona') + dist('angle', 'Angle') + dist('awareness', 'Tầng nhận thức') + dist('format', 'Format') + '</div>' + bbMatrix(L);
 }
 function applyRepoFilter(){
   const F = bbF, q = F.q.trim().toLowerCase(); let n = 0, tot = 0;
   document.querySelectorAll('#grid tr.rrow').forEach(r => {
     tot++; const d = r.dataset;
-    const ok = (!F.src || d.src === F.src) && (!F.persona || d.persona === F.persona) && (!F.angle || d.angle === F.angle) && (!F.aw || d.aw === F.aw) && (!F.format || d.format === F.format) && (!F.cl || d.cl === F.cl) && (!q || d.rq.indexOf(q) >= 0);
+    const ok = (!F.src || d.src === F.src) && (!F.persona || d.persona === F.persona) && (!F.angle || d.angle === F.angle) && (!F.aw || d.aw === F.aw) && (!F.format || d.format === F.format) && (!F.fk || d.fk === F.fk) && (!F.cl || d.cl === F.cl) && (!q || d.rq.indexOf(q) >= 0);
     r.style.display = ok ? '' : 'none'; if (ok) n++;
     const nx = r.nextElementSibling; if (nx && nx.classList.contains('redit')) nx.style.display = ok ? '' : 'none';
   });
-  const c = document.getElementById('rf-count'); if (c) c.textContent = 'Hiển thị ' + n + '/' + tot + ' ad';
+  const c = document.getElementById('rf-count'); if (c) c.textContent = 'Hiển thị ' + n + '/' + tot + ' ad' + (F.fk ? ' (lọc theo ma trận)' : '');
 }
 function bbRepoTable(list){
   bbEnsureBB();
@@ -825,7 +874,7 @@ function bbRepoTable(list){
     const th = (a.x.thumbs || [])[0]; const w = a.w;
     const num = w ? '<div style="font-size:13px;line-height:1.7">Chi <b>' + bbN(Number(w.spend) / 1e6) + ' tr</b><br>Hook <b style="color:' + bbCol('hook', w.hook) + '">' + bbP(w.hook) + '</b><br>Mua/tin nhắn <b style="color:' + bbCol('pm', w.pm) + '">' + bbP(w.pm) + '</b></div>' : '<span class="muted" style="font-size:13px">' + (a.own ? 'chưa có số liệu' : '-') + '</span>';
     const rq = (a.x.title + ' ' + a.d.angle + ' ' + a.d.persona + ' ' + a.d.format + ' ' + a.d.awareness).toLowerCase();
-    const main = '<tr class="rrow" data-rid="' + esc(a.x.id) + '" data-src="' + (a.own ? 'own' : 'ext') + '" data-persona="' + esc(a.d.persona) + '" data-angle="' + esc(a.d.angle) + '" data-aw="' + esc(bbNorm(a.d.awareness)) + '" data-format="' + esc(a.d.format) + '" data-cl="' + (a.x.mechBy === 'Claude' ? 'yes' : 'no') + '" data-rq="' + esc(rq) + '" style="cursor:pointer"><td style="width:54px;vertical-align:top">' + (th ? '<img src="' + th.d + '" style="width:48px;height:64px;object-fit:cover;border-radius:6px">' : '') + '</td><td style="white-space:normal;min-width:170px;vertical-align:top"><b style="font-size:14px;color:#F1F2F7">' + esc(bbTrunc(String(a.x.title).replace(/\s+/g, ' '), 50)) + '</b><div><span style="background:' + (a.own ? '#DCFCE7' : '#FEF3C7') + ';color:#1a1a1a;border-radius:8px;padding:1px 8px;font-size:12px">' + (a.own ? 'Của tôi' : 'Bên ngoài') + '</span>' + (a.x.mechBy === 'Claude' ? ' <span style="background:#EDE9FE;border-radius:8px;padding:1px 8px;font-size:12px">Đã có phần Claude</span>' : '') + '</div></td>' + cell(a, 'persona') + cell(a, 'angle') + cell(a, 'awareness') + cell(a, 'format') + '<td style="vertical-align:top">' + num + '</td><td style="vertical-align:top;white-space:nowrap"><button class="sec" data-repoedit="' + esc(a.x.id) + '" style="padding:3px 9px;font-size:13px">Sửa</button></td></tr>';
+    const main = '<tr class="rrow" data-rid="' + esc(a.x.id) + '" data-src="' + (a.own ? 'own' : 'ext') + '" data-persona="' + esc(a.d.persona) + '" data-angle="' + esc(a.d.angle) + '" data-aw="' + esc(bbNorm(a.d.awareness)) + '" data-format="' + esc(a.d.format) + '" data-fk="' + esc(fmKey(a.d.format)) + '" data-cl="' + (a.x.mechBy === 'Claude' ? 'yes' : 'no') + '" data-rq="' + esc(rq) + '" style="cursor:pointer"><td style="width:54px;vertical-align:top">' + (th ? '<img src="' + th.d + '" style="width:48px;height:64px;object-fit:cover;border-radius:6px">' : '') + '</td><td style="white-space:normal;min-width:170px;vertical-align:top"><b style="font-size:14px;color:#F1F2F7">' + esc(bbTrunc(String(a.x.title).replace(/\s+/g, ' '), 50)) + '</b><div><span style="background:' + (a.own ? '#DCFCE7' : '#FEF3C7') + ';color:#1a1a1a;border-radius:8px;padding:1px 8px;font-size:12px">' + (a.own ? 'Của tôi' : 'Bên ngoài') + '</span>' + (a.x.mechBy === 'Claude' ? ' <span style="background:#EDE9FE;border-radius:8px;padding:1px 8px;font-size:12px">Đã có phần Claude</span>' : '') + '</div></td>' + cell(a, 'persona') + cell(a, 'angle') + cell(a, 'awareness') + cell(a, 'format') + '<td style="vertical-align:top">' + num + '</td><td style="vertical-align:top;white-space:nowrap"><button class="sec" data-repoedit="' + esc(a.x.id) + '" style="padding:3px 9px;font-size:13px">Sửa</button></td></tr>';
     if (bbRepoEdit !== a.x.id) return main;
     const inp = d => '<label style="flex:1;min-width:170px;font-size:12.5px;font-weight:700">' + d[1] + '<input type="text" id="rpf-' + d[0] + '" list="dl-' + d[0] + '" value="' + esc(a.d[d[0]] || '') + '" style="width:100%;padding:5px 7px;margin-top:2px;font-weight:400"></label>';
     return main + '<tr class="redit"><td colspan="8" style="background:#FAF9FF;padding:10px 14px"><div style="display:flex;gap:10px;flex-wrap:wrap">' + BB_DIMS.map(inp).join('') + '</div><div style="margin-top:8px;display:flex;gap:8px"><button class="pri" data-reposave="' + esc(a.x.id) + '">Lưu</button><button class="sec" data-repocancel>Hủy</button></div></td></tr>';
@@ -1155,7 +1204,7 @@ function bindBB(el){
   el.querySelectorAll('[data-bn]').forEach(r => r.onclick = () => { bbOpen = bbOpen === r.dataset.bn ? '' : r.dataset.bn; bbRe(); });
   el.querySelectorAll('[data-winsort]').forEach(b => b.onclick = () => { bbWinSort = b.dataset.winsort; bbRe(); });
   const bd = el.querySelector('#bbbuilder'); if (bd) bd.ontoggle = () => { bbBuilderOpen = bd.open; };
-  el.querySelectorAll('[data-rf]').forEach(s => s.onchange = () => { bbF[s.dataset.rf] = s.value; if (s.dataset.rf === 'sort') bbRe(); else applyRepoFilter(); });
+  el.querySelectorAll('[data-rf]').forEach(s => s.onchange = () => { bbF[s.dataset.rf] = s.value; if (s.dataset.rf === 'format') bbF.fk = ''; if (s.dataset.rf === 'sort') bbRe(); else applyRepoFilter(); });
   const rq0 = el.querySelector('[data-rfq]'); if (rq0) rq0.oninput = () => { bbF.q = rq0.value; applyRepoFilter(); };
   el.querySelectorAll('[data-rfclear]').forEach(b => b.onclick = () => { const so = bbF.sort; bbF = bbFNew(); bbF.sort = so; bbRe(); });
   el.querySelectorAll('[data-wf]').forEach(s => s.onchange = () => { bbWF[s.dataset.wf] = s.value; bbRe(); });
@@ -1192,6 +1241,8 @@ function renderStats(){
     return;
   }
   el.innerHTML = bbRepoDash(L);
+  el.querySelectorAll('[data-mxl]').forEach(b => b.onclick = () => { bbMxLayer = b.dataset.mxl; renderLib(); });
+  el.querySelectorAll('[data-mx]').forEach(c => c.onclick = () => { const p = c.dataset.mx.split('|'); bbF = bbFNew(); bbF.fk = p[0]; bbF.aw = p[1]; if (bbMxLayer !== 'all') bbF.src = bbMxLayer; renderLib(); const t = document.querySelector('.ftable'); if (t) t.scrollIntoView({block: 'start'}); });
   el.querySelectorAll('[data-dist]').forEach(b => b.onclick = () => { const p = b.dataset.dist.split('|'); const k = p[0] === 'awareness' ? 'aw' : p[0]; const v = decodeURIComponent(p[1]); const sl = document.getElementById('rf-' + k); if (sl){ bbF[k] = v; sl.value = v; applyRepoFilter(); sl.scrollIntoView({block: 'center'}); } });
 }
 function renderLib(){
@@ -1242,7 +1293,7 @@ async function ownCopy(){
   }catch(e){ $('bmsg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; }
 }
 const CLAUDE_ASK = 'Hãy làm phần "cơ chế và áp dụng" cho các ad dưới đây theo đúng kiến thức LIGHTSOUL: tách lớp (persona, angle, hook, format, offer, proof), tìm lớp tạo hiệu quả, viết cơ chế một câu không gắn sản phẩm, rồi áp dụng cho Đèn Mây Xoay và Đèn Vũ Trụ Spacelamp (hook + script đủ 9 beat, chỗ cần dữ liệu thật để [chèn ...]). Tuân thủ compliance: hook là câu khẳng định, không claim sức khỏe/tâm lý, không tuyệt đối hóa, không bịa số liệu hay lời khách. ' +
-  'Với mỗi ad, thêm "key_factor" (một yếu tố quyết định nhất, 1-2 câu), "emotion" (6 đến 9 mốc cảm xúc người xem theo thời gian, level 0-10 là ước lượng) và "hypotheses" (giả thuyết cần kiểm chứng cho từng biến thể, theo mã). Chỉ trả về MỘT khối JSON dạng mảng, mỗi phần tử: {"id":"(giữ nguyên id)","key_factor":"","emotion":[{"time":"0:00","level":3,"label":""}],"hypotheses":{"_H1":""},"hook":{"type","concept","first3s"},"tags":{"awareness","format"},"mechanism":{"sentence","driver","needs":[],"keep":[],"change":[],"drop":[]},"adaptations":[{"product","fits":true,"ingredients":[],"hook","script":[{"beat","line"}],"note"}]}.';
+  'Với mỗi ad, thêm "key_factor" (một yếu tố quyết định nhất, 1-2 câu), "fit" ({"level":"tốt|tạm|lệch","note":"format hợp hay không hợp với tầng nhận thức, 1-2 câu"}), "emotion" (6 đến 9 mốc cảm xúc người xem theo thời gian, level 0-10 là ước lượng) và "hypotheses" (giả thuyết cần kiểm chứng cho từng biến thể, theo mã). Chỉ trả về MỘT khối JSON dạng mảng, mỗi phần tử: {"id":"(giữ nguyên id)","key_factor":"","emotion":[{"time":"0:00","level":3,"label":""}],"hypotheses":{"_H1":""},"hook":{"type","concept","first3s"},"tags":{"awareness","format"},"mechanism":{"sentence","driver","needs":[],"keep":[],"change":[],"drop":[]},"adaptations":[{"product","fits":true,"ingredients":[],"hook","script":[{"beat","line"}],"note"}]}.';
 function briefOf(x){
   const a = x.analysis || {};
   return {id: x.id, title: x.title, summary: a.summary, tags: a.tags, hook: a.hook, beats: a.beats, variants: a.variants, lessons: a.lessons, transcript: x.transcript_goc ? (x.transcript + '\n' + x.transcript_goc) : x.transcript, ghi_chu_cua_doi: x.myIdea || ''};
@@ -1325,6 +1376,7 @@ function applyClaude(x, o){
   if (o.mechanism){ a.mechanism = o.mechanism; did = mech = true; }
   if (o.adaptations){ a.adaptations = o.adaptations; did = mech = true; }
   if (o.key_factor){ a.key_factor = o.key_factor; did = mech = true; }
+  if (o.fit && o.fit.level){ a.fit = o.fit; did = mech = true; }
   if (Array.isArray(o.emotion) && o.emotion.length){ a.emotion = o.emotion; did = mech = true; }
   if (o.hypotheses && a.variants){ a.variants.forEach(v => { if (o.hypotheses[v.code]) v.hypothesis = o.hypotheses[v.code]; }); did = mech = true; }
   if (o.plan && typeof o.plan === 'object'){ a.plan = o.plan; x.planAt = lastAt(x); did = true; }
@@ -1490,7 +1542,7 @@ function showDetail(id, switchTab){
     '<div class="dbar"><button class="sec" id="back">&larr; Quay lại</button><span class="sp"></span><div class="grp"><span class="lbl">Claude</span><button class="pri" id="ask" style="padding:7px 12px;font-size:13px">Copy để hỏi Claude</button><button class="sec" id="pad">Dán kết quả</button></div><button class="sec" id="edt">Chỉnh sửa</button>' + (x.transcript && !x.transcript_goc ? '<button class="sec" id="tr">Dịch sang tiếng Việt</button>' : '') + '<button class="sec" id="kindbtn">' + (own ? 'Chuyển về ad tham khảo' : 'Chuyển sang ad của tôi') + '</button><button class="sec del" id="del">Xoá</button></div><div id="msg2"></div>' +
     '<div class="hero"><h1 class="hero-t">' + esc(x.title) + ' <button class="sec" id="renbtn" style="padding:2px 10px;font-size:12px;vertical-align:middle">Đổi tên</button></h1><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
     '<div class="kpis">' + kpi('Tầng nhận thức', t.awareness) + kpi('Loại hook', hk.type) + '<div class="kpi"><div class="kl">Beat có mặt</div><div class="kv">' + nb + '/' + nbt + '</div>' + beatMeter(a) + '</div>' + (own ? kpi('Kế hoạch cải tiến', a.plan ? 'Đã có' : 'Chưa có') : kpi('Phần Claude', x.mechBy === 'Claude' ? 'Đã có' : 'Chưa có')) + '</div>' +
-    (a.key_factor ? keyBox(a) : '<div class="keybox empty">Chưa có "Yếu tố quyết định nhất". Bấm "Copy để hỏi Claude" để bổ sung.</div>') +
+    (a.key_factor ? keyBox(a) : '<div class="keybox empty">Chưa có "Yếu tố quyết định nhất". Bấm "Copy để hỏi Claude" để bổ sung.</div>') + fitBox(x) +
     '<div class="hero-grid"><div><div id="vbox" style="margin:0 0 10px"><span class="muted">Đang tải video gốc...</span></div>' +
     '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div></div>' +
     '<div><p class="sum">' + esc(a.summary) + '</p>' +
