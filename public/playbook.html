@@ -56,7 +56,7 @@ async function api(action, body){
   return j;
 }
 const when = t => t ? new Date(t).toLocaleString('vi-VN', {hour12:false, day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
-let D = {items:[], sources:[], runs:[], seen:[]}, TAB = 'new', TOPIC = '', CH = '';
+let D = {items:[], sources:[], runs:[], seen:[]}, TAB = 'new', TOPIC = '', CH = '', OPEN = new Set();
 const TABS = [['new','Chờ duyệt'],['approved','Playbook đã duyệt'],['duplicate','Trùng skill'],['rejected','Đã bỏ'],['channels','Theo kênh'],['videos','Theo video'],['sources','Nguồn kênh'],['runs','Lịch sử chạy']];
 function cnt(s){ return D.items.filter(i => i.status === s).length; }
 function renderTabs(){
@@ -101,11 +101,16 @@ function render(){
   const v = $('view');
   if (['new','approved','duplicate','rejected'].includes(TAB)){
     const all = D.items.filter(i => i.status === TAB), list = TOPIC ? all.filter(i => (i.topic || 'Khác') === TOPIC) : all;
-    const head = TAB === 'new' ? '<div class="note" style="margin-bottom:12px">Đây là kiến thức mới mà các skill hiện có chưa có. Duyệt mục nào đáng học, bỏ mục không cần. Chỉ mục đã duyệt mới được dùng để tạo hoặc cập nhật skill.</div>'
+    const head = TAB === 'new' ? '<div class="note" style="margin-bottom:12px">Đây là kiến thức mới mà các skill hiện có chưa có. Mục được xếp theo kênh (thư mục), rồi theo kỹ năng. Bấm vào thư mục kênh để mở, duyệt mục nào đáng học, bỏ mục không cần. Chỉ mục đã duyệt mới được dùng để tạo hoặc cập nhật skill.</div>'
       : TAB === 'approved' ? '<div style="margin-bottom:12px"><button class="pri" id="cap">Copy mục đã duyệt để hỏi Claude tạo/cập nhật skill</button> <span id="cmsg" class="muted"></span></div>'
       : TAB === 'duplicate' ? '<div class="note" style="margin-bottom:12px">Kiến thức đã có trong skill hiện tại, nên không cần học lại. Nếu thấy mục nào bổ sung được chi tiết, bấm "Vẫn giữ".</div>' : '';
-    v.innerHTML = head + topicBar(all) + (list.map(i => itemCard(i, TAB)).join('') || '<div class="card"><p class="muted">Chưa có mục nào.' + (TAB === 'new' ? ' Nhắn Claude "cập nhật kiến thức YouTube" hoặc chờ lần chạy hằng tuần.' : '') + '</p></div>');
+    const grouped = () => { const chs = {}; list.forEach(i => { const c = (i.source || {}).channel || 'Không rõ kênh'; ((chs[c] = chs[c] || {})[i.topic || 'Khác'] = chs[c][i.topic || 'Khác'] || []).push(i); });
+      return Object.keys(chs).sort().map(c => { const tp = chs[c], n = Object.values(tp).reduce((a, b) => a + b.length, 0), k1 = TAB + '|' + c;
+        return '<details class="card" data-k="' + esc(k1) + '" style="margin-bottom:12px"' + (OPEN.has(k1) || Object.keys(chs).length === 1 ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;font-size:16px">📁 ' + esc(c) + ' <span class="muted" style="font-weight:400">· ' + n + ' mục · ' + Object.keys(tp).length + ' kỹ năng</span></summary>' +
+          Object.keys(tp).sort().map(t => { const k2 = k1 + '|' + t; return '<details data-k="' + esc(k2) + '" style="margin:10px 0 0 6px"' + (OPEN.has(k2) ? ' open' : '') + '><summary style="cursor:pointer;font-weight:600;color:var(--acc)">' + esc(t) + ' <span class="muted" style="font-weight:400">(' + tp[t].length + ')</span></summary><div style="margin-top:8px">' + tp[t].map(i => itemCard(i, TAB)).join('') + '</div></details>'; }).join('') + '</details>'; }).join(''); };
+    v.innerHTML = head + topicBar(all) + (grouped() || '<div class="card"><p class="muted">Chưa có mục nào.' + (TAB === 'new' ? ' Nhắn Claude "cập nhật kiến thức YouTube" hoặc chờ lần chạy hằng tuần.' : '') + '</p></div>');
     document.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { TOPIC = b.dataset.tp; render(); });
+    document.querySelectorAll('details[data-k]').forEach(e => e.addEventListener('toggle', () => { e.open ? OPEN.add(e.dataset.k) : OPEN.delete(e.dataset.k); }));
     if ($('cap')) $('cap').onclick = copyApproved;
     bind();
   } else if (TAB === 'channels'){
