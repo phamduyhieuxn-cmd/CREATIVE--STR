@@ -127,7 +127,7 @@ function topicBar(list){
 function copyApproved(){
   const ap = D.items.filter(i => i.status === 'approved');
   const by = {}; ap.forEach(i => (by[i.topic || 'Khác'] = by[i.topic || 'Khác'] || []).push({tieu_de: i.title, tom_tat: i.summary, y_chinh: i.points, ap_dung_cho_lightsoul: i.applyForLightsoul, trung_skill: i.matchSkill, nguon: (i.source || {}).url}));
-  const p = 'Dưới đây là kiến thức Meta Ads tôi đã DUYỆT từ Playbook (ls1213). Hãy đề xuất: (1) skill nào hiện có nên được bổ sung phần nào, (2) có cần tạo skill mới không và tên, mô tả, mục lục. Chưa lưu gì cho tới khi tôi đồng ý. Chỉ dựa trên nội dung dưới đây, không bịa số liệu.\n\n' + JSON.stringify(by);
+  const p = 'Dưới đây là kiến thức Meta Ads tôi đã DUYỆT từ Playbook (creativestr). Hãy đề xuất: (1) skill nào hiện có nên được bổ sung phần nào, (2) có cần tạo skill mới không và tên, mô tả, mục lục. Chưa lưu gì cho tới khi tôi đồng ý. Chỉ dựa trên nội dung dưới đây, không bịa số liệu.\n\n' + JSON.stringify(by);
   navigator.clipboard.writeText(p).then(() => $('cmsg').textContent = 'Đã copy ' + ap.length + ' mục đã duyệt, dán cho Claude.', () => $('cmsg').textContent = 'Không copy được.');
 }
 function render(){
@@ -202,6 +202,13 @@ function render(){
     if (!S){ v.innerHTML = '<div class="card"><p class="muted">Chưa có bản đồ hệ thống. Nhắn Claude "dựng bản đồ hệ thống".</p></div>'; }
     else {
       const G = S.giai_doan || [], LN = S.lop_nen || [], vl = videoList(), li = a => (a && a.length) ? '<ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
+      const pa = P => !P ? '' : '<div class="apply" style="background:#f4f1fb;border-left:4px solid #6b4fb3"><b>Ý chính:</b> ' + esc(P.y_chinh || '') + '</div>' +
+        (P.nguyen_ly && P.nguyen_ly.length ? '<h3>Nguyên lý cần nắm</h3><ul>' + P.nguyen_ly.map(x => '<li><b>' + esc(x.ten) + '.</b> ' + esc(x.y) + '</li>').join('') + '</ul>' : '') +
+        (P.cach_lam ? '<h3>Cách làm, theo thứ tự</h3><ol>' + P.cach_lam.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '') +
+        (P.sai_lam ? '<h3>Sai lầm hay gặp</h3>' + li(P.sai_lam) : '') +
+        (P.chi_bao ? '<h3>Chỉ số cần theo dõi</h3>' + li(P.chi_bao) : '') +
+        (P.lightsoul ? '<h3>Áp dụng cho LIGHTSOUL</h3>' + li(P.lightsoul) : '') +
+        (P.luu_y ? '<h3>Lưu ý, cần kiểm chứng</h3>' + li(P.luu_y) : '');
       const inStage = (V, k) => V && (V.giai_doan === k || (V.giai_doan_phu || []).includes(k));
       const stV = k => { const g = G.find(x => x.key === k) || LN.find(x => x.key === k) || {}; return vl.filter(x => (g.video || []).includes(x.id) || inStage((D.deep || {})[x.id], k)); };
       const stI = k => D.items.filter(i => i.stage === k);
@@ -214,6 +221,7 @@ function render(){
       if (cur){
         const its = stI(cur.key), vs = stV(cur.key), nx = (S.noi || []).find(e => e.tu === cur.key);
         detail = '<div class="card" id="stgdetail" style="border-top:5px solid ' + SC_COL[cur.key] + '"><h2>' + esc((cur.so ? cur.so + '. ' : '') + cur.ten) + '</h2>' + (cur.cau_hoi ? '<div class="muted" style="margin-bottom:6px">Câu hỏi của giai đoạn: <b>' + esc(cur.cau_hoi) + '</b></div>' : '') + '<p style="font-size:14.5px">' + esc(cur.tom_tat) + '</p>' +
+          pa(cur.phan_tich) +
           (cur.dau_ra ? '<div class="apply"><b>Đầu ra của giai đoạn:</b> ' + esc(cur.dau_ra) + '</div>' : '') +
           (nx ? '<div class="muted" style="margin:8px 0">Nối tới bước tiếp: <b>' + esc(nm(nx.den)) + '</b> (' + esc(nx.nhan) + ')</div>' : '') +
           (cur.skills ? '<div style="margin:8px 0"><b>Skill hiện có liên quan:</b> ' + cur.skills.map(s => '<span class="chip">' + esc(s) + '</span>').join('') + '</div>' : '') +
