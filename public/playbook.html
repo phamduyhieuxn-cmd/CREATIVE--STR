@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playbook Meta Ads - LIGHTSOUL</title>
+<style>
+:root{--acc:#4B3F8F;--acc2:#6C5CC4;--bg:#F6F5FB;--card:#fff;--line:#E4E0F2;--tx:#25223A;--mut:#6B6784;--ok:#1E8E5A;--warn:#C2410C}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5}
+header{background:linear-gradient(120deg,#3A2F7A 0%,#4B3F8F 55%,#6C5CC4 100%);color:#fff;padding:18px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font-size:21px}header p{margin:2px 0 0;color:#DDD7F7;font-size:12.5px}header a{color:#fff;font-size:13px}.sp{flex:1}
+.tabs{display:flex;gap:4px;padding:10px 24px 0;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap}
+.tab{padding:9px 16px;border:0;background:none;cursor:pointer;font-size:14px;color:var(--mut);border-bottom:3px solid transparent;font-weight:600}.tab.on{color:var(--acc);border-color:var(--acc)}
+.tab .n{background:#EEEAF7;color:var(--acc);border-radius:99px;padding:0 8px;font-size:12px;margin-left:4px}.tab .n.hot{background:#FDE7DD;color:var(--warn)}
+main{padding:18px 24px;max-width:1100px;margin:0 auto}.hidden{display:none!important}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px;color:var(--acc)}
+label{display:block;font-weight:600;font-size:12.5px;margin:10px 0 4px}
+input[type=text],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+button.pri{background:var(--acc);color:#fff;border:0;padding:9px 16px;border-radius:8px;font-weight:700;cursor:pointer}
+button.sec{background:#fff;color:var(--acc);border:1px solid var(--acc);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+button.ok{background:var(--ok);color:#fff;border:0;padding:7px 14px;border-radius:8px;font-weight:700;cursor:pointer}
+button.no{background:#fff;color:var(--warn);border:1px solid var(--warn);padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+.muted{color:var(--mut);font-size:12.5px}.chip{display:inline-block;background:#EEEAF7;color:var(--acc);padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;margin-right:6px}
+.chip.dup{background:#FFF1D6;color:#A86B00}.chip.ok{background:#E2F4EA;color:var(--ok)}
+.it h3{margin:6px 0 4px;font-size:15px;color:var(--tx)}.it ul{margin:6px 0 6px 18px;padding:0}.it li{margin-bottom:3px}
+.apply{background:#F3F0FD;border-left:4px solid var(--acc2);border-radius:6px;padding:8px 12px;margin:8px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.stat b{display:block;font-size:20px;color:var(--acc)}.stat span{font-size:12px;color:var(--mut)}
+.note{background:#FFF6E5;border:1px solid #F3DCA7;padding:10px;border-radius:8px;font-size:12.5px}
+.err{background:#FDE7DD;border:1px solid #F4B9A0;padding:10px;border-radius:8px;color:#7A2E0E}
+table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--acc);color:#fff;text-align:left;padding:7px 9px}td{border:1px solid var(--line);padding:7px 9px;vertical-align:top}
+a{color:var(--acc2)}
+</style>
+</head>
+<body>
+<header><div><h1>Playbook Meta Ads</h1><p>Kiến thức mới từ YouTube, đã so với các skill hiện có. Bạn duyệt, rồi Claude mới tạo hoặc cập nhật skill.</p></div><div class="sp"></div><a href="quet.html">Quét đối thủ</a><a href="./">← Kho ad</a></header>
+<div class="tabs" id="tabs"></div>
+<main>
+<div id="nologin" class="hidden card"><h2>Chưa đăng nhập</h2><p>Mở <a href="./">trang Kho ad</a>, đăng nhập bằng tên và mật khẩu team, rồi quay lại trang này.</p></div>
+<div id="app">
+ <div class="stats" id="stats"></div>
+ <div id="view"></div>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let PASS = '', NAME = '';
+try{ PASS = localStorage.getItem('ls_team_pass') || ''; NAME = localStorage.getItem('ls_team_name') || ''; }catch(e){}
+async function api(action, body){
+  const r = await fetch('/.netlify/functions/api', {method:'POST', headers:{'Content-Type':'application/json','x-team-pass':PASS}, body: JSON.stringify(Object.assign({action}, body || {}))});
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new Error('Sai mật khẩu, hãy đăng nhập lại ở trang Kho ad.');
+  if (!r.ok) throw new Error(j.error || ('Lỗi máy chủ ' + r.status));
+  return j;
+}
+const when = t => t ? new Date(t).toLocaleString('vi-VN', {hour12:false, day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
+let D = {items:[], sources:[], runs:[], seen:[]}, TAB = 'new', TOPIC = '';
+const TABS = [['new','Chờ duyệt'],['approved','Playbook đã duyệt'],['duplicate','Trùng skill'],['rejected','Đã bỏ'],['sources','Nguồn kênh'],['runs','Lịch sử chạy']];
+function cnt(s){ return D.items.filter(i => i.status === s).length; }
+function renderTabs(){
+  $('tabs').innerHTML = TABS.map(t => '<button class="tab' + (TAB === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + (['new','approved','duplicate','rejected'].includes(t[0]) ? ' <span class="n' + (t[0] === 'new' && cnt('new') ? ' hot' : '') + '">' + cnt(t[0]) + '</span>' : '') + '</button>').join('');
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { TAB = b.dataset.t; TOPIC = ''; render(); });
+}
+function renderStats(){
+  const last = D.runs[0];
+  $('stats').innerHTML = [[cnt('new'), 'chờ bạn duyệt'], [cnt('approved'), 'đã duyệt'], [cnt('duplicate'), 'trùng skill'], [D.seen.length, 'video đã học'], [D.sources.filter(s => s.active).length, 'nguồn đang theo dõi'], [last ? when(last.at) : '-', 'lần chạy gần nhất']].map(x => '<div class="stat"><b>' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
+}
+function itemCard(i, mode){
+  const src = i.source || {};
+  const btns = mode === 'new' ? '<button class="ok" data-a="approved" data-id="' + i.id + '">Duyệt</button> <button class="no" data-a="rejected" data-id="' + i.id + '">Bỏ</button>'
+    : mode === 'duplicate' ? '<button class="sec" data-a="approved" data-id="' + i.id + '">Vẫn giữ (duyệt)</button> <button class="no" data-a="rejected" data-id="' + i.id + '">Bỏ</button>'
+    : mode === 'approved' ? '<button class="sec" data-a="new" data-id="' + i.id + '">Trả về chờ duyệt</button>'
+    : '<button class="sec" data-a="new" data-id="' + i.id + '">Khôi phục</button>';
+  return '<div class="card it"><div><span class="chip">' + esc(i.topic || 'Khác') + '</span>' + (i.status === 'duplicate' ? '<span class="chip dup">Trùng: ' + esc(i.matchSkill || 'skill hiện có') + '</span>' : '') + (i.status === 'approved' ? '<span class="chip ok">Đã duyệt</span>' : '') + '</div>' +
+    '<h3>' + esc(i.title) + '</h3><div>' + esc(i.summary) + '</div>' +
+    ((i.points || []).length ? '<ul>' + i.points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' : '') +
+    (i.applyForLightsoul ? '<div class="apply"><b>Áp dụng cho LIGHTSOUL:</b> ' + esc(i.applyForLightsoul) + '</div>' : '') +
+    (i.matchNote ? '<div class="muted">So với skill: ' + esc(i.matchNote) + '</div>' : '') +
+    '<div class="muted" style="margin-top:6px">Nguồn: ' + (src.url ? '<a href="' + esc(src.url) + '" target="_blank" rel="noopener">' + esc(src.title || src.url) + '</a>' : esc(src.title || '')) + (src.channel ? ' · ' + esc(src.channel) : '') + (src.date ? ' · ' + esc(src.date) : '') + ' · học lúc ' + when(i.createdAt) + '</div>' +
+    '<div style="margin-top:10px">' + btns + ' <button class="no" style="border-color:var(--line);color:var(--mut)" data-del="' + i.id + '">Xóa</button></div></div>';
+}
+function bind(){
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await api('playbook_set', {id: b.dataset.id, status: b.dataset.a, note: NAME}); await load(); }catch(e){ alert(e.message); b.disabled = false; } });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Xóa mục này?')) return; try{ await api('playbook_del', {id: b.dataset.del}); await load(); }catch(e){ alert(e.message); } });
+}
+function topicBar(list){
+  const ts = [...new Set(list.map(i => i.topic || 'Khác'))].sort();
+  if (ts.length < 2) return '';
+  return '<div style="margin-bottom:10px"><button class="sec" data-tp="" style="' + (!TOPIC ? 'background:var(--acc);color:#fff' : '') + '">Tất cả</button> ' + ts.map(t => '<button class="sec" data-tp="' + esc(t) + '" style="' + (TOPIC === t ? 'background:var(--acc);color:#fff' : '') + '">' + esc(t) + ' (' + list.filter(i => (i.topic || 'Khác') === t).length + ')</button>').join(' ') + '</div>';
+}
+function copyApproved(){
+  const ap = D.items.filter(i => i.status === 'approved');
+  const by = {}; ap.forEach(i => (by[i.topic || 'Khác'] = by[i.topic || 'Khác'] || []).push({tieu_de: i.title, tom_tat: i.summary, y_chinh: i.points, ap_dung_cho_lightsoul: i.applyForLightsoul, trung_skill: i.matchSkill, nguon: (i.source || {}).url}));
+  const p = 'Dưới đây là kiến thức Meta Ads tôi đã DUYỆT từ Playbook (ls1213). Hãy đề xuất: (1) skill nào hiện có nên được bổ sung phần nào, (2) có cần tạo skill mới không và tên, mô tả, mục lục. Chưa lưu gì cho tới khi tôi đồng ý. Chỉ dựa trên nội dung dưới đây, không bịa số liệu.\n\n' + JSON.stringify(by);
+  navigator.clipboard.writeText(p).then(() => $('cmsg').textContent = 'Đã copy ' + ap.length + ' mục đã duyệt, dán cho Claude.', () => $('cmsg').textContent = 'Không copy được.');
+}
+function render(){
+  renderTabs(); renderStats();
+  const v = $('view');
+  if (['new','approved','duplicate','rejected'].includes(TAB)){
+    const all = D.items.filter(i => i.status === TAB), list = TOPIC ? all.filter(i => (i.topic || 'Khác') === TOPIC) : all;
+    const head = TAB === 'new' ? '<div class="note" style="margin-bottom:12px">Đây là kiến thức mới mà các skill hiện có chưa có. Duyệt mục nào đáng học, bỏ mục không cần. Chỉ mục đã duyệt mới được dùng để tạo hoặc cập nhật skill.</div>'
+      : TAB === 'approved' ? '<div style="margin-bottom:12px"><button class="pri" id="cap">Copy mục đã duyệt để hỏi Claude tạo/cập nhật skill</button> <span id="cmsg" class="muted"></span></div>'
+      : TAB === 'duplicate' ? '<div class="note" style="margin-bottom:12px">Kiến thức đã có trong skill hiện tại, nên không cần học lại. Nếu thấy mục nào bổ sung được chi tiết, bấm "Vẫn giữ".</div>' : '';
+    v.innerHTML = head + topicBar(all) + (list.map(i => itemCard(i, TAB)).join('') || '<div class="card"><p class="muted">Chưa có mục nào.' + (TAB === 'new' ? ' Nhắn Claude "cập nhật kiến thức YouTube" hoặc chờ lần chạy hằng tuần.' : '') + '</p></div>');
+    document.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { TOPIC = b.dataset.tp; render(); });
+    if ($('cap')) $('cap').onclick = copyApproved;
+    bind();
+  } else if (TAB === 'sources'){
+    v.innerHTML = '<div class="card"><h2>Thêm kênh hoặc playlist YouTube</h2><div class="grid2"><div><label>Tên gọi</label><input type="text" id="sn" placeholder="Ole Strand"></div><div><label>Loại</label><select id="sk"><option value="channel">Kênh</option><option value="playlist">Playlist</option></select></div></div><label>Link</label><input type="text" id="su" placeholder="https://www.youtube.com/@OleStrandMarketing"><div style="margin-top:12px"><button class="pri" id="sadd">Thêm</button> <span id="smsg" class="muted"></span></div><p class="muted">Mỗi lần chạy, Claude lấy video mới của các nguồn đang bật, đọc bản chép lời, so với skill và đưa kiến thức mới vào tab Chờ duyệt.</p></div>' +
+      '<div class="card"><h2>Nguồn đang có</h2>' + (D.sources.length ? '<table><tr><th>Tên</th><th>Loại</th><th>Link</th><th>Trạng thái</th><th></th></tr>' + D.sources.map(s => '<tr><td>' + esc(s.name) + '</td><td>' + (s.kind === 'playlist' ? 'Playlist' : 'Kênh') + '</td><td><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.url) + '</a></td><td>' + (s.active ? 'Đang theo dõi' : 'Tạm dừng') + '</td><td><button class="sec" data-tg="' + s.id + '">' + (s.active ? 'Tạm dừng' : 'Bật lại') + '</button> <button class="no" data-sd="' + s.id + '">Xóa</button></td></tr>').join('') + '</table>' : '<p class="muted">Chưa có nguồn nào. Thêm kênh ở trên.</p>') + '</div>';
+    $('sadd').onclick = async () => { try{ await api('playbook_source_put', {source: {name: $('sn').value.trim() || $('su').value.trim(), url: $('su').value.trim(), kind: $('sk').value}}); await load(); }catch(e){ $('smsg').textContent = e.message; } };
+    document.querySelectorAll('[data-sd]').forEach(b => b.onclick = async () => { if (!confirm('Xóa nguồn này?')) return; await api('playbook_source_del', {id: b.dataset.sd}); load(); });
+    document.querySelectorAll('[data-tg]').forEach(b => b.onclick = async () => { const s = D.sources.find(x => x.id === b.dataset.tg); await api('playbook_source_put', {source: Object.assign({}, s, {active: !s.active})}); load(); });
+  } else {
+    v.innerHTML = '<div class="card"><h2>Lịch sử chạy</h2>' + (D.runs.length ? '<table><tr><th>Lúc</th><th>Video đã đọc</th><th>Kiến thức mới</th><th>Trùng skill</th><th>Ghi chú</th></tr>' + D.runs.map(r => '<tr><td>' + when(r.at) + '</td><td>' + r.videos + '</td><td>' + r.newItems + '</td><td>' + r.duplicates + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table>' : '<p class="muted">Chưa có lần chạy nào.</p>') + '</div>';
+  }
+}
+async function load(){
+  try{ D = await api('playbook_list'); render(); }catch(e){ $('view').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+}
+if (!PASS){ $('nologin').classList.remove('hidden'); $('app').classList.add('hidden'); } else load();
+</script>
+</body>
+</html>
