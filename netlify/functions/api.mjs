@@ -85,6 +85,82 @@ export default async (req) => {
       if (!buf) return json({ error: "Không tìm thấy mảnh video" }, 404);
       return new Response(buf, { status: 200, headers: { "Content-Type": "application/octet-stream" } });
     }
+    // ===== Quét đối thủ (Meta Ads Library, Kalodata): hàng đợi việc, kết quả, theo dõi =====
+    if (typeof b.action === "string" && /^(scan_|watch_|runner_|kalo_)/.test(b.action)) {
+      const scans = getStore("scans");
+      const now = Date.now();
+      const uid = (p) => p + now.toString(36) + Math.random().toString(36).slice(2, 6);
+      const readAll = async (prefix) => {
+        const { blobs } = await scans.list({ prefix });
+        return (await Promise.all(blobs.map((x) => scans.get(x.key, { type: "json" })))).filter(Boolean);
+      };
+      if (b.action === "scan_create") {
+        const j = b.job || {};
+        const job = { id: uid("job_"), kind: j.kind || "keywords", title: String(j.title || "Quét mới").slice(0, 120),
+          keywords: (j.keywords || []).slice(0, 8).map(String), brand: j.brand ? String(j.brand) : "", pageId: j.pageId ? String(j.pageId) : "",
+          country: String(j.country || "VN").toUpperCase().slice(0, 3), max: Math.min(Number(j.max) || 60, 150), top: Math.min(Number(j.top) || 10, 30),
+          match: j.match ? String(j.match) : "", brands: Math.min(Number(j.brands) || 0, 5), status: "pending", createdAt: now, createdBy: String(j.by || "").slice(0, 40), watchId: j.watchId || "" };
+        await scans.setJSON("job/" + job.id, job);
+        return json({ ok: true, job });
+      }
+      if (b.action === "scan_list") {
+        const jobs = (await readAll("job/")).map((x) => ({ ...x, result: undefined, hasResult: !!x.result, ads: x.result ? x.result.adCount : 0 }));
+        jobs.sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0));
+        const ping = (await scans.get("runner/ping", { type: "json" })) || {};
+        return json({ jobs: jobs.slice(0, 100), runner: ping, now });
+      }
+      if (b.action === "scan_get") {
+        const j = await scans.get("job/" + String(b.id), { type: "json" });
+        return j ? json(j) : json({ error: "Không tìm thấy" }, 404);
+      }
+      if (b.action === "scan_del") { await scans.delete("job/" + String(b.id)); return json({ ok: true }); }
+      if (b.action === "scan_claim") {
+        await scans.setJSON("runner/ping", { at: now, name: String(b.name || "").slice(0, 40) });
+        const pend = (await readAll("job/")).filter((x) => x.status === "pending").sort((a, c) => a.createdAt - c.createdAt)[0];
+        // việc kẹt ở trạng thái running quá 40 phút thì cho chạy lại
+        const stuck = (await readAll("job/")).find((x) => x.status === "running" && now - (x.startedAt || 0) > 40 * 60000);
+        const job = pend || stuck;
+        if (!job) return json({ job: null });
+        job.status = "running"; job.startedAt = now; job.runner = String(b.name || "");
+        await scans.setJSON("job/" + job.id, job);
+        return json({ job });
+      }
+      if (b.action === "scan_done") {
+        const j = await scans.get("job/" + String(b.id), { type: "json" });
+        if (!j) return json({ error: "Không tìm thấy" }, 404);
+        j.status = b.error ? "error" : "done"; j.finishedAt = now; j.error = b.error ? String(b.error).slice(0, 500) : ""; j.log = String(b.log || "").slice(-1500);
+        if (b.result) j.result = b.result;
+        await scans.setJSON("job/" + j.id, j);
+        return json({ ok: true });
+      }
+      if (b.action === "scan_analysis") {
+        const j = await scans.get("job/" + String(b.id), { type: "json" });
+        if (!j) return json({ error: "Không tìm thấy" }, 404);
+        j.analysis = Object.assign(j.analysis || {}, b.analysis || {});
+        await scans.setJSON("job/" + j.id, j);
+        return json({ ok: true });
+      }
+      if (b.action === "runner_ping") { await scans.setJSON("runner/ping", { at: now, name: String(b.name || "").slice(0, 40) }); return json({ ok: true }); }
+      if (b.action === "watch_list") return json({ items: (await readAll("watch/")).sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0)) });
+      if (b.action === "watch_put") {
+        const w = b.item || {};
+        const item = { id: w.id || uid("w_"), name: String(w.name || "").slice(0, 80), kind: w.kind || "brand", brand: w.brand || "", pageId: w.pageId || "", keywords: (w.keywords || []).map(String).slice(0, 6),
+          country: String(w.country || "VN").toUpperCase().slice(0, 3), everyDays: Math.max(1, Number(w.everyDays) || 7), lastRun: w.lastRun || 0, createdAt: w.createdAt || now, active: w.active !== false };
+        await scans.setJSON("watch/" + item.id, item);
+        return json({ ok: true, item });
+      }
+      if (b.action === "watch_del") { await scans.delete("watch/" + String(b.id)); return json({ ok: true }); }
+      // Kalodata: Claude chạy trên Chrome rồi dán bảng số liệu (JSON) vào đây
+      if (b.action === "kalo_put") {
+        const k = b.item || {};
+        const item = { id: k.id || uid("kalo_"), title: String(k.title || "Kalodata").slice(0, 120), kind: k.kind || "product", market: String(k.market || "VN"), period: String(k.period || ""),
+          columns: (k.columns || []).slice(0, 14).map(String), rows: (k.rows || []).slice(0, 300), notes: String(k.notes || "").slice(0, 3000), createdAt: k.createdAt || now, by: String(k.by || "").slice(0, 40) };
+        await scans.setJSON("kalo/" + item.id, item);
+        return json({ ok: true, item });
+      }
+      if (b.action === "kalo_list") return json({ items: (await readAll("kalo/")).sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0)) });
+      if (b.action === "kalo_del") { await scans.delete("kalo/" + String(b.id)); return json({ ok: true }); }
+    }
     return json({ error: "Hành động không hợp lệ" }, 400);
   } catch (err) {
     return json({ error: "Lỗi máy chủ: " + (err && err.message ? err.message : err) }, 500);
