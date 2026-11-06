@@ -166,8 +166,8 @@ function adCard(a, i, tag){
 }
 function adFull(a, i, tag){
   const x = (CUR.analysis || {})[a.id], t = (x && x.tags) || {}, hk = (x && x.hook) || {};
-  const vids = (a.videos || []).map((u, k) => '<a class="sec" style="text-decoration:none;display:inline-block;margin-right:6px" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" download="' + esc((a.page_name || 'ad') + '-' + a.id + (k ? '-' + (k + 1) : '') + '.mp4') + '">&#11015; Tải video' + (a.videos.length > 1 ? ' ' + (k + 1) : '') + '</a>').join('');
-  const imgs = (a.imgs && a.imgs.length ? a.imgs : (a.img_url ? [a.img_url] : [])).slice(0, 4).map(u => '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><img class="thumb" referrerpolicy="no-referrer" src="' + esc(u) + '" onerror="this.parentNode.style.display=\'none\'"></a>').join(' ');
+  const vids = (a.videos || []).map((u, k) => '<a class="sec dlv" style="text-decoration:none;display:inline-block;margin-right:6px;cursor:pointer" data-u="' + esc(u) + '" data-n="' + esc(((a.page_name || 'ad') + '-' + a.id + (k ? '-' + (k + 1) : '')).replace(/[^\w.-]+/g, '_')) + '.mp4" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">&#11015; Tải video' + (a.videos.length > 1 ? ' ' + (k + 1) : '') + '</a>').join('');
+  const imgs = (a.imgs && a.imgs.length ? a.imgs : (a.img_url ? [a.img_url] : [])).slice(0, 4).map(u => '<img class="thumb" referrerpolicy="no-referrer" src="' + esc(u) + '" onerror="this.style.display=\'none\'">').join(' ');
   return '<div class="adbody"><div style="margin-bottom:8px"><a href="' + esc(a.lib) + '" target="_blank" rel="noopener">Xem ad trong thư viện ↗</a></div>' +
    (vids ? '<div style="margin-bottom:8px">' + vids + '<span class="muted">Link của Meta hết hạn sau vài giờ đến vài ngày; chỉ dùng nội bộ để tham khảo.</span></div>' : (a.format === 'VIDEO' ? '<div class="muted" style="margin-bottom:8px">Chưa có link video (quét lại bằng máy chạy nền bản mới).</div>' : '')) +
    (imgs ? '<div style="margin-bottom:8px">' + imgs + '</div>' : (a.img ? '<img class="thumb" src="' + a.img + '">' : '')) +
@@ -179,6 +179,18 @@ function adFull(a, i, tag){
     : '<div class="note" style="margin-top:8px">Chưa phân tích. Bấm "Copy để hỏi Claude" ở đầu báo cáo, dán cho Claude, rồi dán JSON trả về vào ô cuối trang.</div>') + '</div>';
 }
 function bars(rows, total){ return rows.map(r => '<div style="display:grid;grid-template-columns:130px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:6px 0"><span>' + esc(r[0]) + '</span><div style="background:#EEEAFB;border-radius:6px;height:8px"><div style="width:' + Math.max(3, Math.round(r[1] * 100 / total)) + '%;background:var(--acc2);height:8px;border-radius:6px"></div></div><b>' + Math.round(r[1] * 100 / total) + '%</b></div>').join(''); }
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest && e.target.closest('a.dlv'); if (!b) return;
+  e.preventDefault(); const u = b.dataset.u, old = b.innerHTML; b.innerHTML = 'Đang tải...';
+  try{
+    const r = await fetch(u, {referrerPolicy: 'no-referrer'}); if (!r.ok) throw new Error('http ' + r.status);
+    const blob = await r.blob(), url = URL.createObjectURL(blob), el = document.createElement('a'); el.href = url; el.download = b.dataset.n; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+    b.innerHTML = 'Đã tải xong'; setTimeout(() => b.innerHTML = old, 3000);
+  }catch(err){
+    window.open(u, '_blank', 'noopener'); b.innerHTML = old;
+    alert('Trình duyệt chặn tải trực tiếp, đã mở video ở tab mới. Bấm nút ⋮ ở góc video chọn "Tải xuống" (hoặc chuột phải > Lưu video thành).');
+  }
+});
 function topN(arr, n){ const m = {}; arr.filter(Boolean).forEach(v => { const k = String(v).trim(); m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n); }
 function keyPanel(R, list){
   const A = CUR.analysis || {}, an = list.filter(a => A[a.id]), X = an.map(a => A[a.id]);
