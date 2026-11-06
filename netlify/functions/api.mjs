@@ -161,6 +161,70 @@ export default async (req) => {
       if (b.action === "kalo_list") return json({ items: (await readAll("kalo/")).sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0)) });
       if (b.action === "kalo_del") { await scans.delete("kalo/" + String(b.id)); return json({ ok: true }); }
     }
+    // ===== Playbook Meta Ads: kiến thức học từ YouTube, so với skill, chờ duyệt =====
+    if (typeof b.action === "string" && b.action.startsWith("playbook_")) {
+      const pb = getStore({ name: "playbook", consistency: "strong" });
+      const now = Date.now();
+      const uid = (p) => p + now.toString(36) + Math.random().toString(36).slice(2, 6);
+      const readAll = async (prefix) => {
+        const { blobs } = await pb.list({ prefix });
+        return (await Promise.all(blobs.map((x) => pb.get(x.key, { type: "json" })))).filter(Boolean);
+      };
+      const S = (v, n) => String(v == null ? "" : v).slice(0, n);
+      const STATUS = ["new", "duplicate", "approved", "rejected"];
+      if (b.action === "playbook_list") {
+        const items = (await readAll("item/")).sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0)).slice(0, 600);
+        const sources = (await readAll("source/")).sort((a, c) => (a.createdAt || 0) - (c.createdAt || 0));
+        const runs = (await readAll("run/")).sort((a, c) => (c.at || 0) - (a.at || 0)).slice(0, 30);
+        const seen = (await pb.get("seen", { type: "json" })) || [];
+        return json({ items, sources, runs, seen, now });
+      }
+      if (b.action === "playbook_source_put") {
+        const s = b.source || {};
+        const src = { id: s.id || uid("src_"), name: S(s.name, 80), url: S(s.url, 300), kind: s.kind === "playlist" ? "playlist" : "channel", active: s.active !== false, createdAt: s.createdAt || now };
+        if (!src.url) return json({ error: "Thiếu link kênh/playlist" }, 400);
+        await pb.setJSON("source/" + src.id, src);
+        return json({ ok: true, source: src });
+      }
+      if (b.action === "playbook_source_del") { await pb.delete("source/" + S(b.id, 80)); return json({ ok: true }); }
+      if (b.action === "playbook_items_put") {
+        const list = Array.isArray(b.items) ? b.items.slice(0, 40) : [];
+        const out = [];
+        for (const it of list) {
+          const item = { id: it.id || uid("it_"), topic: S(it.topic, 60), title: S(it.title, 160), summary: S(it.summary, 1200),
+            points: (it.points || []).slice(0, 8).map((p) => S(p, 400)), status: STATUS.includes(it.status) ? it.status : "new",
+            matchSkill: S(it.matchSkill, 80), matchNote: S(it.matchNote, 500), applyForLightsoul: S(it.applyForLightsoul, 600),
+            source: { title: S(it.source && it.source.title, 200), channel: S(it.source && it.source.channel, 80), url: S(it.source && it.source.url, 300), date: S(it.source && it.source.date, 20) },
+            createdAt: it.createdAt || now, decision: "" };
+          await pb.setJSON("item/" + item.id, item);
+          out.push(item.id);
+        }
+        return json({ ok: true, ids: out });
+      }
+      if (b.action === "playbook_seen_add") {
+        const cur = (await pb.get("seen", { type: "json" })) || [];
+        const add = (b.ids || []).map((v) => S(v, 40)).filter(Boolean);
+        const next = [...new Set([...cur, ...add])].slice(-3000);
+        await pb.setJSON("seen", next);
+        return json({ ok: true, count: next.length });
+      }
+      if (b.action === "playbook_set") {
+        const it = await pb.get("item/" + S(b.id, 80), { type: "json" });
+        if (!it) return json({ error: "Không tìm thấy" }, 404);
+        if (STATUS.includes(b.status)) it.status = b.status;
+        if (b.note != null) it.decision = S(b.note, 500);
+        it.decidedAt = now;
+        await pb.setJSON("item/" + it.id, it);
+        return json({ ok: true, item: it });
+      }
+      if (b.action === "playbook_del") { await pb.delete("item/" + S(b.id, 80)); return json({ ok: true }); }
+      if (b.action === "playbook_run_put") {
+        const r = b.run || {};
+        const run = { id: uid("run_"), at: now, videos: Number(r.videos) || 0, newItems: Number(r.newItems) || 0, duplicates: Number(r.duplicates) || 0, note: S(r.note, 800), by: S(r.by, 40) };
+        await pb.setJSON("run/" + run.id, run);
+        return json({ ok: true, run });
+      }
+    }
     return json({ error: "Hành động không hợp lệ" }, 400);
   } catch (err) {
     return json({ error: "Lỗi máy chủ: " + (err && err.message ? err.message : err) }, 500);
