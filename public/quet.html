@@ -81,15 +81,16 @@ a{color:var(--acc2)}
 </section>
 
 <section id="kalo" class="hidden">
- <div class="card"><h2>Nhờ Claude quét Kalodata</h2>
-  <p class="muted">Kalodata cần tài khoản đang đăng nhập trên Chrome, nên Claude quét giúp rồi bạn dán kết quả vào đây để cả team xem. Điền yêu cầu, bấm Copy và dán cho Claude.</p>
-  <div class="row"><div><label>Loại</label><select id="kk"><option value="product">Sản phẩm bán chạy</option><option value="video">Video bán chạy</option><option value="creator">Creator (KOL/KOC)</option><option value="shop">Shop / thương hiệu</option></select></div>
-   <div><label>Thị trường</label><select id="km"><option>VN</option><option>US</option></select></div>
-   <div><label>Từ khóa / ngành</label><input type="text" id="kq" placeholder="đèn thiên hà"></div>
-   <div><label>Số dòng</label><input type="number" id="kn" value="20"></div></div>
-  <div style="margin-top:12px"><button class="sec" id="kcopy">Copy yêu cầu cho Claude</button> <span id="kmsg" class="muted"></span></div>
-  <h3>Dán kết quả Claude trả về (JSON)</h3><textarea id="kjson" placeholder='{"title":"...","kind":"product","market":"VN","period":"30 ngày","columns":["Tên","Doanh thu"],"rows":[["Đèn A","1,2 tỷ"]],"notes":"..."}'></textarea>
-  <div style="margin-top:8px"><button class="pri" id="ksave">Lưu</button></div></div>
+ <div class="card"><h2>Quét Kalodata</h2>
+  <p class="muted">Máy chạy nền mở Chrome, vào Kalodata bằng tài khoản đã đăng nhập sẵn trên máy đó và đọc bảng xếp hạng. Kết quả hiện ngay bên dưới sau khoảng 1 đến 2 phút. Chỉ đọc số liệu, số liệu Kalodata là ước tính.</p>
+  <div class="row"><div><label>Loại</label><select id="kk"><option value="product">Sản phẩm bán chạy</option><option value="video">Video bán chạy</option><option value="creator">Creator (KOL/KOC)</option><option value="shop">Cửa hàng / thương hiệu</option></select></div>
+   <div><label>Thị trường</label><select id="km"><option>VN</option><option>US</option><option>TH</option><option>GB</option></select></div>
+   <div><label>Từ khóa (để trống = bảng xếp hạng chung)</label><input type="text" id="kq" placeholder="đèn thiên hà"></div>
+   <div><label>Số dòng</label><input type="number" id="kn" value="20" min="10" max="60"></div></div>
+  <div style="margin-top:12px"><button class="pri" id="kgo">Quét Kalodata</button> <span id="kmsg" class="muted"></span></div>
+  <details style="margin-top:14px"><summary class="muted" style="cursor:pointer">Dán kết quả thủ công (JSON)</summary>
+   <textarea id="kjson" placeholder='{"title":"...","kind":"product","market":"VN","period":"30 ngày","columns":["Tên","Doanh thu"],"rows":[["Đèn A","1,2 tỷ"]],"notes":"..."}'></textarea>
+   <div style="margin-top:8px"><button class="sec" id="ksave">Lưu</button></div></details></div>
  <div id="klist"></div>
 </section>
 </main>
@@ -110,7 +111,7 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.quer
 $('kind').onchange = () => { const k = $('kind').value; $('f-kw').classList.toggle('hidden', k !== 'keywords'); $('f-br').classList.toggle('hidden', k !== 'brand'); $('f-pg').classList.toggle('hidden', k !== 'page'); };
 
 // ---------- Quét Meta ----------
-let JOBS = [], CUR = null;
+let JOBS = [], CUR = null, kaloPoll = 0;
 const when = t => t ? new Date(t).toLocaleString('vi-VN', {hour12:false, day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
 const STL = {pending:'Chờ máy quét', running:'Đang quét', done:'Xong', error:'Lỗi'};
 async function loadJobs(keep){
@@ -158,6 +159,7 @@ function bars(rows, total){ return rows.map(r => '<div style="display:grid;grid-
 function renderRep(){
   const j = CUR; if (!j) return;
   if (j.status !== 'done' || !j.result){ $('rep').innerHTML = '<div class="card"><h2>' + esc(j.title) + '</h2><p><span class="st ' + j.status + '">' + STL[j.status] + '</span></p>' + (j.error ? '<div class="err">' + esc(j.error) + '</div>' : '<p class="muted">' + (j.status === 'pending' ? 'Đang chờ máy chạy nền nhận việc.' : 'Máy chạy nền đang quét, trang tự cập nhật.') + '</p>') + '<button class="sec del" id="jdel">Xóa lượt quét</button></div>'; $('jdel').onclick = delJob; return; }
+  if (j.result.kalo){ $('rep').innerHTML = '<div class="card"><h2>' + esc(j.title) + '</h2><p class="muted">Kết quả nằm ở tab Kalodata.</p><button class="sec del" id="jdel">Xóa lượt quét</button></div>'; $('jdel').onclick = delJob; return; }
   const R = j.result, by = id => R.ads.find(a => a.id === id);
   const win = R.winners.map(by).filter(Boolean), test = R.testing.map(by).filter(Boolean);
   let n = 0;
@@ -207,10 +209,10 @@ $('wadd').onclick = async () => {
 };
 
 // ---------- Kalodata ----------
-$('kcopy').onclick = () => {
-  const L = {product:'sản phẩm bán chạy', video:'video bán chạy', creator:'creator (KOL/KOC)', shop:'shop/thương hiệu'};
-  const p = 'Hãy quét Kalodata (tài khoản tôi đang đăng nhập trên Chrome) cho thị trường ' + $('km').value + ': ' + L[$('kk').value] + ' với từ khóa/ngành "' + $('kq').value + '", lấy khoảng ' + $('kn').value + ' dòng, kỳ 30 ngày. Chỉ đọc số liệu. Trả về MỘT khối JSON: {"title":"","kind":"' + $('kk').value + '","market":"' + $('km').value + '","period":"","columns":["..."],"rows":[["..."]],"notes":"nhận xét ngắn: ai đang thắng, pattern đáng học cho Đèn Mây Xoay; số liệu Kalodata là ước tính"}. Mỗi dòng của rows khớp thứ tự columns (tên, doanh thu, số bán, giá, follower, link nếu có).';
-  navigator.clipboard.writeText(p).then(() => $('kmsg').textContent = 'Đã copy, dán cho Claude.', () => $('kmsg').textContent = 'Không copy được.');
+$('kgo').onclick = async () => {
+  const k = {type: $('kk').value, market: $('km').value, keyword: $('kq').value.trim(), rows: +$('kn').value};
+  const L = {product:'Sản phẩm', video:'Video', creator:'Creator', shop:'Cửa hàng'};
+  try{ await api('scan_create', {job: {kind: 'kalo', title: 'Kalodata: ' + L[k.type] + (k.keyword ? ' "' + k.keyword + '"' : ' bán chạy') + ' (' + k.market + ')', country: k.market, kalo: k, by: NAME}}); $('kmsg').textContent = 'Đã gửi, máy chạy nền sẽ quét (kết quả hiện bên dưới).'; kaloPoll = 12; loadKalo(); }catch(e){ $('kmsg').textContent = e.message; }
 };
 $('ksave').onclick = async () => {
   try{ let t = $('kjson').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); const item = JSON.parse(t); item.by = NAME; await api('kalo_put', {item}); $('kjson').value = ''; loadKalo(); }catch(e){ alert('JSON không hợp lệ: ' + e.message); }
@@ -224,7 +226,7 @@ async function loadKalo(){
 }
 
 if (!PASS){ $('nologin').classList.remove('hidden'); document.querySelectorAll('section').forEach(s => s.classList.add('hidden')); }
-else { loadJobs(); setInterval(() => loadJobs(true), 15000); }
+else { loadJobs(); setInterval(() => { loadJobs(true); if (kaloPoll > 0 && !$('kalo').classList.contains('hidden')) { kaloPoll--; loadKalo(); } }, 15000); }
 </script>
 </body>
 </html>
