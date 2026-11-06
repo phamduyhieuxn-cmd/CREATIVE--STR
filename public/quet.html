@@ -141,7 +141,7 @@ const STL = {pending:'Chờ máy quét', running:'Đang quét', done:'Xong', err
 async function loadJobs(keep){
   try{
     const d = await api('scan_list'); JOBS = d.jobs;
-    const on = d.runner && d.runner.at && (d.now - d.runner.at) < 60000;
+    const on = d.runner && d.runner.at && (d.now - d.runner.at) < 150000;
     $('rstat').innerHTML = '<span class="dot' + (on ? ' on' : '') + '"></span>' + (on ? 'Máy chạy nền: bật (' + esc(d.runner.name || '') + ')' : 'Máy chạy nền: chưa bật, việc sẽ chờ <a id="rbtn" href="lightsoul-runner://start" style="background:#fff;color:#4B3F8F;padding:3px 10px;border-radius:6px;font-weight:700;text-decoration:none;margin-left:6px">Bật máy chạy nền</a>');
     const rb = $('rbtn'); if (rb) rb.onclick = () => { rb.textContent = 'Đang bật... (nếu không có gì, chạy cai-nut-bat-web.bat một lần)'; };
     $('jobs').innerHTML = JOBS.length ? JOBS.map(j => '<div class="job' + (CUR && CUR.id === j.id ? ' on' : '') + '" data-id="' + j.id + '"><b>' + esc(j.title) + '</b><br><span class="st ' + j.status + '">' + STL[j.status] + '</span> <span class="muted">' + esc(j.country) + ' · ' + when(j.createdAt) + (j.createdBy ? ' · ' + esc(j.createdBy) : '') + (j.ads ? ' · ' + j.ads + ' ad' : '') + '</span>' + (j.error ? '<div class="muted" style="color:var(--warn)">' + esc(j.error) + '</div>' : '') + '</div>').join('') : '<p class="muted">Chưa có lượt quét nào.</p>';
