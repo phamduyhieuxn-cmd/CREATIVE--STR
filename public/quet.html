@@ -37,6 +37,17 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--acc
 .keybox{background:#EEEAFB;border-left:4px solid var(--acc2);border-radius:6px;padding:8px 12px;margin:8px 0}.thumb{height:170px;border-radius:6px;border:1px solid var(--line)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){.two{grid-template-columns:1fr}}
 a{color:var(--acc2)}
+details.ad{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}details.ad[open]{border-color:var(--acc2)}
+details.ad>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:28px 76px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px}
+details.ad>summary::-webkit-details-marker{display:none}
+.th{width:76px;height:76px;border-radius:8px;object-fit:cover;background:#EEEAF7;display:block}
+.hk{font-size:15px;font-weight:700;margin:4px 0;line-height:1.35}.kf{font-size:13px;color:var(--tx);background:#F3F0FD;border-radius:6px;padding:4px 8px;margin:4px 0}
+.minis{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.mini{font-size:12px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:1px 9px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}.mini b{color:var(--acc)}
+.chev{font-size:12px;color:var(--acc2);font-weight:700}.adbody{padding:0 14px 14px;border-top:1px solid var(--line);padding-top:10px}
+.key{background:linear-gradient(135deg,#F3F0FD,#fff);border:2px solid var(--acc2);border-radius:12px;padding:16px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0 14px}.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.kpi b{display:block;font-size:20px;color:var(--acc)}.kpi span{font-size:12px;color:var(--mut)}
+.kcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.kcol{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.kcol h4{margin:0 0 6px;font-size:13px;color:var(--acc)}.kcol ul{margin:0;padding-left:18px;font-size:13px}.kcol li{margin-bottom:4px}
+@media(max-width:700px){details.ad>summary{grid-template-columns:28px 56px minmax(0,1fr)}.chev{display:none}.th{width:56px;height:56px}}
 </style>
 </head>
 <body>
@@ -144,10 +155,16 @@ const chk = (l, a, c) => a && a.length ? '<div class="pb-s"><div class="pb-l" st
 function brief(b){ if (!b) return ''; return '<div style="overflow-x:auto"><table class="pb-t"><tr><th style="width:90px">Đoạn</th>' + SEG.map(s => '<th style="border-top:3px solid ' + s[2] + ';color:' + s[2] + '">' + s[1] + '</th>').join('') + '</tr>' + ROWS.map(r => '<tr><td class="pb-rl">' + r[1] + '</td>' + SEG.map(s => '<td>' + ((b[s[0]] && b[s[0]][r[0]]) ? '<div' + (r[2] ? ' style="font-style:italic"' : '') + '>' + nl(b[s[0]][r[0]]) + '</div>' : '<span class="muted">-</span>') + '</td>').join('') + '</tr>').join('') + '</table></div>'; }
 function adCard(a, i, tag){
   const x = (CUR.analysis || {})[a.id], t = (x && x.tags) || {}, hk = (x && x.hook) || {};
-  const chips = [a.days + ' ngày', a.variants + ' biến thể', a.format || '?', a.cta || ''].filter(Boolean).map((c, k) => '<span class="pb-chip' + (k === 0 ? ' hot' : '') + '">' + esc(c) + '</span>').join('') + (tag ? '<span class="pb-chip warn">' + tag + '</span>' : '');
-  const tags = x ? [t.awareness, t.angle, t.persona, t.format].filter(Boolean).map(v => '<span class="tag">' + esc(v) + '</span>').join('') : '';
-  return '<div class="card"><div class="pb-h"><span class="pb-ic">' + i + '</span><b>' + esc(a.page_name) + '</b><a href="' + esc(a.lib) + '" target="_blank" rel="noopener" class="muted">Xem ad trong thư viện</a><span class="sp"></span>' + chips + '</div>' +
-   (a.img ? '<img class="thumb" src="' + a.img + '">' : '') + (tags ? '<div style="margin:6px 0">' + tags + '</div>' : '') +
+  const chips = [a.days + ' ngày', a.variants + ' biến thể', a.format || '?'].filter(Boolean).map((c, k) => '<span class="pb-chip' + (k === 0 ? ' hot' : '') + '">' + esc(c) + '</span>').join('') + (tag ? '<span class="pb-chip warn">' + tag + '</span>' : '');
+  const hook = String(hk.text || a.title || a.body || '').replace(/\s+/g, ' ').slice(0, 120);
+  const st = x ? [['Tầng', t.awareness], ['Angle', t.angle], ['Offer', t.offer]].filter(r => r[1]).map(r => '<span class="mini"><b>' + r[0] + ':</b> ' + esc(r[1]) + '</span>').join('') : '';
+  return '<details class="ad"><summary><span class="pb-ic">' + i + '</span>' + (a.img ? '<img class="th" src="' + a.img + '">' : '<span class="th"></span>') +
+   '<div class="sm"><div><b>' + esc(a.page_name) + '</b> ' + chips + '</div><div class="hk">&ldquo;' + esc(hook) + '&rdquo;</div>' + (x && x.key_factor ? '<div class="kf">&#128161; ' + esc(x.key_factor) + '</div>' : (x ? '' : '<div class="muted">Chưa phân tích</div>')) + (st ? '<div class="minis">' + st + '</div>' : '') + '</div><span class="chev">Chi tiết ▾</span></summary>' + adFull(a, i, tag) + '</details>';
+}
+function adFull(a, i, tag){
+  const x = (CUR.analysis || {})[a.id], t = (x && x.tags) || {}, hk = (x && x.hook) || {};
+  return '<div class="adbody"><div style="margin-bottom:6px"><a href="' + esc(a.lib) + '" target="_blank" rel="noopener">Xem ad trong thư viện ↗</a></div>' +
+   (a.img ? '<img class="thumb" src="' + a.img + '">' : '') +
    (a.title ? '<div style="font-weight:700;margin-top:6px">' + esc(a.title) + '</div>' : '') +
    '<p class="muted" style="margin:6px 0">' + nl(a.body.slice(0, 420)) + (a.body.length > 420 ? '...' : '') + '</p>' + (a.link ? '<div class="muted">Trang đích: ' + esc(a.link.replace(/^https?:\/\//, '').slice(0, 70)) + '</div>' : '') +
    (x ? (x.summary ? '<p>' + esc(x.summary) + '</p>' : '') + (x.key_factor ? '<div class="keybox"><div class="pb-l" style="color:var(--acc)">Yếu tố quyết định nhất</div>' + esc(x.key_factor) + '</div>' : '') +
@@ -156,6 +173,30 @@ function adCard(a, i, tag){
     : '<div class="note" style="margin-top:8px">Chưa phân tích. Bấm "Copy để hỏi Claude" ở đầu báo cáo, dán cho Claude, rồi dán JSON trả về vào ô cuối trang.</div>') + '</div>';
 }
 function bars(rows, total){ return rows.map(r => '<div style="display:grid;grid-template-columns:130px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:6px 0"><span>' + esc(r[0]) + '</span><div style="background:#EEEAFB;border-radius:6px;height:8px"><div style="width:' + Math.max(3, Math.round(r[1] * 100 / total)) + '%;background:var(--acc2);height:8px;border-radius:6px"></div></div><b>' + Math.round(r[1] * 100 / total) + '%</b></div>').join(''); }
+function topN(arr, n){ const m = {}; arr.filter(Boolean).forEach(v => { const k = String(v).trim(); m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n); }
+function keyPanel(R, list){
+  const A = CUR.analysis || {}, an = list.filter(a => A[a.id]), X = an.map(a => A[a.id]);
+  const topPage = topN(list.map(a => a.page_name), 1)[0], avgDays = list.length ? Math.round(list.reduce((s, a) => s + (a.days || 0), 0) / list.length) : 0;
+  const maxA = list.reduce((m, a) => (a.days || 0) > (m.days || 0) ? a : m, {days: 0});
+  const fmt = topN(list.map(a => a.format), 1)[0], cta = topN(list.map(a => a.cta), 1)[0];
+  const kpis = [[R.adCount, 'quảng cáo đang chạy'], [R.creatives, 'creative'], [avgDays + ' ngày', 'TB ad thắng chạy'], [maxA.days + ' ngày', 'ad lâu nhất'], [fmt ? fmt[0] : '-', 'format chủ lực'], [cta ? cta[0] : '-', 'CTA chủ lực']].map(k => '<div class="kpi"><b>' + esc(k[0]) + '</b><span>' + k[1] + '</span></div>').join('');
+  let cols = '';
+  if (X.length){
+    const li = (arr) => '<ul>' + arr.map(v => '<li>' + v + '</li>').join('') + '</ul>';
+    const aw = topN(X.map(x => x.tags && x.tags.awareness), 4).map(r => esc(r[0]) + ' <b>(' + r[1] + ')</b>');
+    const ang = topN(X.map(x => x.tags && x.tags.angle), 4).map(r => esc(r[0]) + (r[1] > 1 ? ' <b>(' + r[1] + ')</b>' : ''));
+    const off = topN(X.map(x => x.tags && x.tags.offer).filter(o => o && !/^không/i.test(o)), 3).map(r => esc(r[0]));
+    const les = topN(X.flatMap(x => (x.lessons || []).slice(0, 2)), 5).map(r => esc(r[0]));
+    const vr = an.flatMap(a => (A[a.id].variants || []).filter(v => /cao/i.test(v.priority) && !/^\[chèn/i.test(v.change || '')).map(v => '<b>Ad #' + (list.indexOf(a) + 1) + ' ' + esc(v.code) + ':</b> ' + esc(v.change))).slice(0, 5);
+    const cp = topN(X.flatMap(x => (x.compliance || []).slice(0, 2)), 3).map(r => esc(r[0]));
+    cols = '<div class="kcols"><div class="kcol"><h4>Đối thủ đang đánh vào đâu</h4>' + li(['<b>Tầng nhận thức:</b> ' + (aw.join(', ') || '-')].concat(ang.length ? ['<b>Angle:</b> ' + ang.join('; ')] : [], off.length ? ['<b>Offer:</b> ' + off.join('; ')] : [])) + '</div>' +
+      '<div class="kcol"><h4>Rút ra cho LIGHTSOUL</h4>' + li(les.length ? les : ['-']) + '</div>' +
+      '<div class="kcol"><h4>Nên test trước (ưu tiên cao)</h4>' + li(vr.length ? vr : ['Chưa có biến thể ưu tiên cao']) + '</div>' +
+      (cp.length ? '<div class="kcol"><h4>Lưu ý compliance</h4>' + li(cp) + '</div>' : '') + '</div>' +
+      '<p class="muted" style="margin:8px 0 0">Tổng hợp từ ' + X.length + '/' + list.length + ' ad đã phân tích. Bấm từng ad bên dưới để xem chi tiết (persona, script 9 beat, biến thể).</p>';
+  } else cols = '<div class="note">Chưa có phân tích. Bấm "Copy để hỏi Claude", dán cho Claude, rồi dán JSON trả về ở cuối trang để hiện phần tổng hợp key chính.</div>';
+  return '<div class="key"><h2 style="margin:0">Key chính' + (topPage ? ' · ' + esc(topPage[0]) + ' có ' + topPage[1] + ' ad trong top' : '') + '</h2><div class="kpis">' + kpis + '</div>' + cols + '</div>';
+}
 function renderRep(){
   const j = CUR; if (!j) return;
   if (j.status !== 'done' || !j.result){ $('rep').innerHTML = '<div class="card"><h2>' + esc(j.title) + '</h2><p><span class="st ' + j.status + '">' + STL[j.status] + '</span></p>' + (j.error ? '<div class="err">' + esc(j.error) + '</div>' : '<p class="muted">' + (j.status === 'pending' ? 'Đang chờ máy chạy nền nhận việc.' : 'Máy chạy nền đang quét, trang tự cập nhật.') + '</p>') + '<button class="sec del" id="jdel">Xóa lượt quét</button></div>'; $('jdel').onclick = delJob; return; }
@@ -166,7 +207,8 @@ function renderRep(){
   const brandSec = (R.byBrand || []).filter(b => b.winners.length).map(b => '<h2>Ad win của ' + esc(b.page_name) + '</h2><p class="muted">' + b.count + ' ad đang chạy</p>' + b.winners.map(by).filter(Boolean).map((a, i) => adCard(a, i + 1)).join('')).join('');
   $('rep').innerHTML = '<div class="card"><h2>' + esc(j.title) + '</h2><div class="muted">Quét ' + when(R.scannedAt) + ' · thị trường ' + esc(R.country) + ' · ' + R.adCount + ' quảng cáo · ' + R.creatives + ' creative' + (R.templateAds ? ' (đã loại ' + R.templateAds + ' ad mẫu DCO chưa điền nội dung)' : '') + '</div>' +
    '<div style="margin-top:10px"><button class="sec" id="cq">Copy để hỏi Claude</button> <button class="sec" id="cx">Tải Excel (CSV)</button> <button class="sec del" id="jdel">Xóa</button> <span id="cmsg" class="muted"></span></div></div>' +
-   '<h2>Top ' + win.length + ' ad thắng của đối thủ</h2>' + (win.map(a => adCard(a, ++n)).join('') || '<div class="note">Chưa có ad nào chạy đủ 7 ngày.</div>') +
+   keyPanel(R, win.concat(test)) +
+   '<h2>Top ' + win.length + ' ad thắng của đối thủ <span class="muted" style="font-weight:400">· bấm vào ad để mở chi tiết</span></h2>' + (win.map(a => adCard(a, ++n)).join('') || '<div class="note">Chưa có ad nào chạy đủ 7 ngày.</div>') +
    (test.length ? '<h2>Đang test (mới dưới 7 ngày, nhiều biến thể)</h2>' + test.map(a => adCard(a, ++n, 'đang test')).join('') : '') + brandSec +
    '<h2>Top page trong ngành</h2><div class="card" style="overflow-x:auto"><table><tr><th>Page</th><th>Số ad</th><th>Creative</th><th>Mới 7 ngày</th><th>Lâu nhất</th><th>TB ngày</th><th>Format / CTA chính</th></tr>' + R.pages.map(p => '<tr><td><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=' + esc(R.country) + '&view_all_page_id=' + esc(p.page_id) + '">' + esc(p.page_name) + '</a></td><td>' + p.ads + '</td><td>' + p.creatives + '</td><td>' + p.new7 + '</td><td>' + p.max_days + ' ngày</td><td>' + p.avg_days + ' ngày</td><td>' + esc(p.fmt) + ' · ' + esc(p.cta) + '</td></tr>').join('') + '</table></div>' +
    '<div class="two"><div class="card"><h3>Format phổ biến</h3>' + bars(R.fmt, R.adCount) + '</div><div class="card"><h3>CTA phổ biến</h3>' + bars(R.cta, R.adCount) + '</div></div>' +
