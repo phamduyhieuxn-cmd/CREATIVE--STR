@@ -56,8 +56,8 @@ async function api(action, body){
   return j;
 }
 const when = t => t ? new Date(t).toLocaleString('vi-VN', {hour12:false, day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
-let D = {items:[], sources:[], runs:[], seen:[]}, TAB = 'new', TOPIC = '', CH = '', OPEN = new Set();
-const TABS = [['new','Chờ duyệt'],['approved','Playbook đã duyệt'],['duplicate','Trùng skill'],['rejected','Đã bỏ'],['channels','Theo kênh'],['videos','Theo video'],['sources','Nguồn kênh'],['runs','Lịch sử chạy']];
+let D = {items:[], sources:[], runs:[], seen:[]}, TAB = 'channels', TOPIC = '', CH = '', CST = 'new', CHV = 'skill', OPEN = new Set();
+const TABS = [['channels','Theo kênh'],['approved','Playbook đã duyệt'],['videos','Theo video'],['sources','Nguồn kênh'],['runs','Lịch sử chạy']];
 function cnt(s){ return D.items.filter(i => i.status === s).length; }
 function renderTabs(){
   $('tabs').innerHTML = TABS.map(t => '<button class="tab' + (TAB === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + (['new','approved','duplicate','rejected'].includes(t[0]) ? ' <span class="n' + (t[0] === 'new' && cnt('new') ? ' hot' : '') + '">' + cnt(t[0]) + '</span>' : '') + '</button>').join('');
@@ -126,21 +126,39 @@ function render(){
       const L = ch[CH], src = srcOf(CH) || {}, A = src.analysis || {}, vs = vidsOf(L);
       const topics = {}; L.forEach(i => { const t = i.topic || 'Khác'; topics[t] = (topics[t] || 0) + 1; });
       const bars = Object.entries(topics).sort((a, b) => b[1] - a[1]).map(([t, n]) => '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:190px">' + esc(t) + '</span><div style="background:var(--acc);height:10px;border-radius:5px;width:' + Math.round(n / L.length * 100) * 2 + 'px"></div><span class="muted">' + n + ' ý</span></div>').join('');
+      const STS = [['new','Chờ duyệt'],['approved','Đã duyệt'],['duplicate','Trùng skill'],['rejected','Đã bỏ'],['all','Tất cả']];
+      const fl = CST === 'all' ? L : L.filter(i => i.status === CST);
+      const chipBtn = (a, b2, on, attr) => '<button class="sec" ' + attr + '="' + a + '" style="' + (on ? 'background:var(--acc);color:#fff' : '') + '">' + b2 + '</button> ';
+      const card = i => itemCard(i, i.status);
+      let body = '';
+      if (CHV === 'skill'){
+        const tp = {}; fl.forEach(i => (tp[i.topic || 'Khác'] = tp[i.topic || 'Khác'] || []).push(i));
+        body = Object.keys(tp).sort().map(t => { const k = 'ch|' + CH + '|' + CST + '|' + t; return '<details data-k="' + esc(k) + '" style="margin:10px 0"' + (OPEN.has(k) || Object.keys(tp).length <= 2 ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:15px">' + esc(t) + ' <span class="muted" style="font-weight:400">(' + tp[t].length + ' ý)</span></summary><div style="margin-top:8px">' + tp[t].map(card).join('') + '</div></details>'; }).join('');
+      } else {
+        body = vidsOf(fl).map(g => { const k = 'chv|' + CH + '|' + CST + '|' + (g.src.url || g.src.title); return '<details data-k="' + esc(k) + '" style="margin:10px 0"' + (OPEN.has(k) || vidsOf(fl).length <= 2 ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:15px">' + esc(g.src.title || 'Video') + ' <span class="muted" style="font-weight:400">· ' + esc(g.src.date || '') + ' · ' + g.list.length + ' ý</span></summary><div style="margin-top:8px">' + g.list.map(card).join('') + '</div></details>'; }).join('');
+      }
       v.innerHTML = '<button class="sec" id="chback" style="margin-bottom:12px">← Tất cả kênh</button>' +
         '<div class="card"><h2>📁 ' + esc(CH) + '</h2>' + (src.url ? '<div class="muted"><a href="' + esc(src.url) + '" target="_blank" rel="noopener">' + esc(src.url) + '</a></div>' : '') +
-        '<div class="muted" style="margin:8px 0">' + vs.length + ' video đã học · ' + L.length + ' ý rút ra · ' + cn(L, 'new') + ' mới · ' + cn(L, 'approved') + ' đã duyệt · ' + cn(L, 'duplicate') + ' trùng skill · ' + cn(L, 'rejected') + ' bỏ</div></div>' +
-        '<div class="card"><h2>Phân tích kênh</h2>' + (A.tom_tat ? '<p>' + esc(A.tom_tat) + '</p>' : '<p class="muted">Chưa có bản phân tích kênh. Nhắn Claude "phân tích kênh ' + esc(CH) + '" để bổ sung.</p>') +
+        '<div class="muted" style="margin:8px 0">' + vs.length + ' video đã học · ' + L.length + ' ý rút ra · ' + cn(L, 'new') + ' chờ duyệt · ' + cn(L, 'approved') + ' đã duyệt · ' + cn(L, 'duplicate') + ' trùng skill · ' + cn(L, 'rejected') + ' bỏ</div></div>' +
+        '<div class="card"><h2>Kiến thức của kênh</h2><div class="note" style="margin-bottom:10px">Duyệt hoặc bỏ từng ý ngay tại đây. Chỉ ý đã duyệt mới được dùng để tạo hoặc cập nhật skill.</div>' +
+        '<div style="margin-bottom:8px">' + STS.map(x => chipBtn(x[0], x[1] + (x[0] === 'all' ? '' : ' (' + cn(L, x[0]) + ')'), CST === x[0], 'data-st')).join('') + '</div>' +
+        '<div style="margin-bottom:6px"><span class="muted">Xếp theo:</span> ' + chipBtn('skill', 'Kỹ năng', CHV === 'skill', 'data-gv') + chipBtn('video', 'Video', CHV === 'video', 'data-gv') + '</div>' +
+        (body || '<p class="muted">Không có ý nào ở mục này.</p>') + '</div>' +
+        '<div class="card"><h2>Phân tích kênh</h2>' + (A.tom_tat ? '<p>' + esc(A.tom_tat) + '</p>' : '<p class="muted">Chưa có bản phân tích kênh. Nhắn Claude "phân tích kênh mới" để bổ sung.</p>') +
         (A.chu_de ? '<h3>Chủ đề kênh hay nói</h3>' + li(A.chu_de) : '') + (A.the_manh ? '<h3>Điểm mạnh để học</h3>' + li(A.the_manh) : '') + (A.han_che ? '<h3>Hạn chế cần lưu ý</h3>' + li(A.han_che) : '') + (A.ap_dung ? '<div class="apply"><b>Áp dụng cho LIGHTSOUL:</b>' + li(A.ap_dung) + '</div>' : '') +
         '<h3>Phân bố chủ đề các ý đã rút</h3>' + (bars || '<p class="muted">Chưa có.</p>') + '</div>' +
         '<h2 style="margin:18px 0 8px">Phân tích từng video</h2>' +
         (vs.map(g => { const VA = ((A.videos || []).find(x => x.tieu_de && g.src.title && g.src.title.startsWith(x.tieu_de.slice(0, 30)))) || {};
-          return '<div class="card"><div><span class="chip">' + esc(g.src.date || '') + '</span><span class="chip ok">' + cn(g.list, 'new') + ' mới</span><span class="chip dup">' + cn(g.list, 'duplicate') + ' trùng skill</span></div>' +
+          return '<div class="card"><div><span class="chip">' + esc(g.src.date || '') + '</span><span class="chip ok">' + cn(g.list, 'new') + ' chờ duyệt</span><span class="chip dup">' + cn(g.list, 'duplicate') + ' trùng skill</span></div>' +
             '<h3>' + (g.src.url ? '<a href="' + esc(g.src.url) + '" target="_blank" rel="noopener">' + esc(g.src.title || g.src.url) + '</a>' : esc(g.src.title || '')) + '</h3>' +
-            (VA.tom_tat ? '<p>' + esc(VA.tom_tat) + '</p>' : '') + (VA.diem_nhan ? '<div><b>Điểm nhấn:</b>' + li(VA.diem_nhan) + '</div>' : '') + (VA.danh_gia ? '<div class="apply"><b>Đánh giá cho LIGHTSOUL:</b> ' + esc(VA.danh_gia) + '</div>' : '') +
-            '<table style="margin-top:8px"><tr><th style="width:130px">Trạng thái</th><th>Ý rút ra</th><th style="width:200px">So với skill</th></tr>' + g.list.map(i => '<tr><td><span class="' + SC[i.status] + '">' + SL[i.status] + '</span></td><td><b>' + esc(i.title) + '</b><div class="muted">' + esc(i.summary) + '</div></td><td class="muted">' + esc(i.matchSkill ? i.matchSkill + ': ' : '') + esc(i.matchNote || '') + '</td></tr>').join('') + '</table></div>'; }).join('') || '<div class="card"><p class="muted">Chưa học video nào của kênh này.</p></div>');
+            (VA.tom_tat ? '<p>' + esc(VA.tom_tat) + '</p>' : '') + (VA.diem_nhan ? '<div><b>Điểm nhấn:</b>' + li(VA.diem_nhan) + '</div>' : '') + (VA.danh_gia ? '<div class="apply"><b>Đánh giá cho LIGHTSOUL:</b> ' + esc(VA.danh_gia) + '</div>' : '') + '</div>'; }).join('') || '<div class="card"><p class="muted">Chưa học video nào của kênh này.</p></div>');
+      document.querySelectorAll('[data-st]').forEach(e => e.onclick = () => { CST = e.dataset.st; render(); });
+      document.querySelectorAll('[data-gv]').forEach(e => e.onclick = () => { CHV = e.dataset.gv; render(); });
+      document.querySelectorAll('details[data-k]').forEach(e => e.addEventListener('toggle', () => { e.open ? OPEN.add(e.dataset.k) : OPEN.delete(e.dataset.k); }));
+      bind();
       $('chback').onclick = () => { CH = ''; render(); };
     } else {
-      v.innerHTML = '<div class="note" style="margin-bottom:12px">Mỗi kênh là một thư mục. Bấm vào thư mục để xem phân tích kênh và phân tích từng video.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">' +
+      v.innerHTML = '<div class="note" style="margin-bottom:12px">Mỗi kênh là một thư mục. Bấm vào thư mục để duyệt kiến thức theo kỹ năng và xem phân tích kênh, từng video.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">' +
         (names.map(n => { const L = ch[n], A = (srcOf(n) || {}).analysis || {};
           return '<div class="card" data-ch="' + esc(n) + '" style="cursor:pointer;margin:0"><div style="font-size:34px">📁</div><h3 style="margin:4px 0">' + esc(n) + '</h3><div class="muted">' + vidsOf(L).length + ' video · ' + L.length + ' ý</div><div style="margin:8px 0"><span class="chip ok">' + cn(L, 'new') + ' mới</span><span class="chip dup">' + cn(L, 'duplicate') + ' trùng</span></div>' + (A.tom_tat ? '<div class="muted">' + esc(A.tom_tat.slice(0, 110)) + '...</div>' : '') + '</div>'; }).join('') || '<div class="card"><p class="muted">Chưa có kênh nào.</p></div>') + '</div>';
       document.querySelectorAll('[data-ch]').forEach(e => e.onclick = () => { CH = e.dataset.ch; render(); window.scrollTo(0, 0); });
