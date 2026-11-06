@@ -180,7 +180,57 @@ export default async (req) => {
         const deep = {};
         for (const v of await readAll("vid/")) if (v && v.id) deep[v.id] = v;
         const system = (await pb.get("system", { type: "json" })) || null;
-        return json({ items, sources, runs, seen, now, deep, system });
+        const suggest = ((await pb.get("suggest", { type: "json" })) || []).slice(-150);
+        return json({ items, sources, runs, seen, now, deep, system, suggest });
+      }
+      const WK = (v) => S(v, 12).replace(/[^0-9A-Za-z-]/g, "");
+      if (b.action === "playbook_check_get") {
+        const wk = WK(b.week);
+        return json({ week: wk, checks: (await pb.get("check/" + wk, { type: "json" })) || {} });
+      }
+      if (b.action === "playbook_check_set") {
+        const wk = WK(b.week), id = S(b.id, 60).replace(/[^0-9A-Za-z_|.-]/g, "");
+        if (!wk || !id) return json({ error: "Thiếu tuần hoặc mục" }, 400);
+        const cur = (await pb.get("check/" + wk, { type: "json" })) || {};
+        if (b.done) cur[id] = { by: S(b.by, 40), at: now }; else delete cur[id];
+        await pb.setJSON("check/" + wk, cur);
+        return json({ ok: true, checks: cur });
+      }
+      if (b.action === "playbook_suggest_put") {
+        const arr = (await pb.get("suggest", { type: "json" })) || [];
+        for (const it of (Array.isArray(b.items) ? b.items.slice(0, 20) : [])) {
+          const loai = ["nguyen_ly", "sai_lam", "luu_y", "mau_thuan"].includes(it.loai) ? it.loai : "nguyen_ly";
+          const id = S(it.id, 60) || uid("sg_");
+          if (arr.some((x) => x.id === id)) continue;
+          arr.push({ id, stage: S(it.stage, 20), loai, ten: S(it.ten, 160), y: S(it.y, 700), ben_a: S(it.ben_a, 400), ben_b: S(it.ben_b, 400), goi_y: S(it.goi_y, 500), video: S(it.video, 160), status: "pending", at: now });
+        }
+        await pb.setJSON("suggest", arr.slice(-200));
+        return json({ ok: true, n: arr.length });
+      }
+      if (b.action === "playbook_suggest_decide") {
+        const arr = (await pb.get("suggest", { type: "json" })) || [];
+        const sg = arr.find((x) => x.id === b.id);
+        if (!sg) return json({ error: "Không thấy đề xuất" }, 404);
+        const dec = b.decision === "approve" ? "approved" : "rejected";
+        if (dec === "approved" && sg.status === "pending") {
+          const sys = (await pb.get("system", { type: "json" })) || null;
+          if (!sys) return json({ error: "Chưa có bản đồ hệ thống" }, 400);
+          if (sg.loai === "mau_thuan") {
+            sys.mau_thuan = sys.mau_thuan || [];
+            sys.mau_thuan.push({ van_de: sg.ten, ben_a: sg.ben_a, ben_b: sg.ben_b, goi_y: sg.goi_y });
+          } else {
+            const node = (sys.giai_doan || []).concat(sys.lop_nen || []).find((g) => g.key === sg.stage);
+            if (!node) return json({ error: "Không thấy giai đoạn" }, 400);
+            const pa = (node.phan_tich = node.phan_tich || {});
+            if (sg.loai === "nguyen_ly") { pa.nguyen_ly = pa.nguyen_ly || []; pa.nguyen_ly.push({ ten: sg.ten, y: sg.y }); }
+            else { pa[sg.loai] = pa[sg.loai] || []; pa[sg.loai].push(sg.y); }
+          }
+          if (JSON.stringify(sys).length > 60000) return json({ error: "Bản đồ quá dài" }, 400);
+          await pb.setJSON("system", Object.assign({}, sys, { updatedAt: now }));
+        }
+        if (sg.status === "pending") { sg.status = dec; sg.decidedAt = now; sg.by = S(b.by, 40); }
+        await pb.setJSON("suggest", arr);
+        return json({ ok: true });
       }
       if (b.action === "playbook_video_put") {
         const v = b.video || {};
