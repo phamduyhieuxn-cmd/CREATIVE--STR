@@ -19,6 +19,7 @@ input[type=text],input[type=number],textarea,select{width:100%;padding:8px 10px;
 textarea{min-height:90px;resize:vertical}
 button.pri{background:var(--acc);color:#fff;border:0;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px}button.pri:disabled{opacity:.5}
 button.sec{background:#fff;color:var(--acc);border:1px solid var(--acc);padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+a.sec{background:#fff;color:var(--acc);border:1px solid var(--acc);padding:7px 12px;border-radius:8px;font-size:13px;font-weight:600}
 button.del{color:var(--warn);border-color:var(--warn)}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px}@media(max-width:900px){.layout{grid-template-columns:1fr}}
@@ -158,13 +159,17 @@ function adCard(a, i, tag){
   const chips = [a.days + ' ngày', a.variants + ' biến thể', a.format || '?'].filter(Boolean).map((c, k) => '<span class="pb-chip' + (k === 0 ? ' hot' : '') + '">' + esc(c) + '</span>').join('') + (tag ? '<span class="pb-chip warn">' + tag + '</span>' : '');
   const hook = String(hk.text || a.title || a.body || '').replace(/\s+/g, ' ').slice(0, 120);
   const st = x ? [['Tầng', t.awareness], ['Angle', t.angle], ['Offer', t.offer]].filter(r => r[1]).map(r => '<span class="mini"><b>' + r[0] + ':</b> ' + esc(r[1]) + '</span>').join('') : '';
-  return '<details class="ad"><summary><span class="pb-ic">' + i + '</span>' + (a.img ? '<img class="th" src="' + a.img + '">' : '<span class="th"></span>') +
+  const src = a.img || a.img_url || '';
+  return '<details class="ad"><summary><span class="pb-ic">' + i + '</span>' + (src ? '<img class="th" referrerpolicy="no-referrer" src="' + esc(src) + '" onerror="this.style.visibility=\'hidden\'">' : '<span class="th"></span>') +
    '<div class="sm"><div><b>' + esc(a.page_name) + '</b> ' + chips + '</div><div class="hk">&ldquo;' + esc(hook) + '&rdquo;</div>' + (x && x.key_factor ? '<div class="kf">&#128161; ' + esc(x.key_factor) + '</div>' : (x ? '' : '<div class="muted">Chưa phân tích</div>')) + (st ? '<div class="minis">' + st + '</div>' : '') + '</div><span class="chev">Chi tiết ▾</span></summary>' + adFull(a, i, tag) + '</details>';
 }
 function adFull(a, i, tag){
   const x = (CUR.analysis || {})[a.id], t = (x && x.tags) || {}, hk = (x && x.hook) || {};
-  return '<div class="adbody"><div style="margin-bottom:6px"><a href="' + esc(a.lib) + '" target="_blank" rel="noopener">Xem ad trong thư viện ↗</a></div>' +
-   (a.img ? '<img class="thumb" src="' + a.img + '">' : '') +
+  const vids = (a.videos || []).map((u, k) => '<a class="sec" style="text-decoration:none;display:inline-block;margin-right:6px" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" download="' + esc((a.page_name || 'ad') + '-' + a.id + (k ? '-' + (k + 1) : '') + '.mp4') + '">&#11015; Tải video' + (a.videos.length > 1 ? ' ' + (k + 1) : '') + '</a>').join('');
+  const imgs = (a.imgs && a.imgs.length ? a.imgs : (a.img_url ? [a.img_url] : [])).slice(0, 4).map(u => '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><img class="thumb" referrerpolicy="no-referrer" src="' + esc(u) + '" onerror="this.parentNode.style.display=\'none\'"></a>').join(' ');
+  return '<div class="adbody"><div style="margin-bottom:8px"><a href="' + esc(a.lib) + '" target="_blank" rel="noopener">Xem ad trong thư viện ↗</a></div>' +
+   (vids ? '<div style="margin-bottom:8px">' + vids + '<span class="muted">Link của Meta hết hạn sau vài giờ đến vài ngày; chỉ dùng nội bộ để tham khảo.</span></div>' : (a.format === 'VIDEO' ? '<div class="muted" style="margin-bottom:8px">Chưa có link video (quét lại bằng máy chạy nền bản mới).</div>' : '')) +
+   (imgs ? '<div style="margin-bottom:8px">' + imgs + '</div>' : (a.img ? '<img class="thumb" src="' + a.img + '">' : '')) +
    (a.title ? '<div style="font-weight:700;margin-top:6px">' + esc(a.title) + '</div>' : '') +
    '<p class="muted" style="margin:6px 0">' + nl(a.body.slice(0, 420)) + (a.body.length > 420 ? '...' : '') + '</p>' + (a.link ? '<div class="muted">Trang đích: ' + esc(a.link.replace(/^https?:\/\//, '').slice(0, 70)) + '</div>' : '') +
    (x ? (x.summary ? '<p>' + esc(x.summary) + '</p>' : '') + (x.key_factor ? '<div class="keybox"><div class="pb-l" style="color:var(--acc)">Yếu tố quyết định nhất</div>' + esc(x.key_factor) + '</div>' : '') +
