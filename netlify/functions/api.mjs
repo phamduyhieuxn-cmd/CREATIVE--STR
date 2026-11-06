@@ -87,7 +87,7 @@ export default async (req) => {
     }
     // ===== Quét đối thủ (Meta Ads Library, Kalodata): hàng đợi việc, kết quả, theo dõi =====
     if (typeof b.action === "string" && /^(scan_|watch_|runner_|kalo_)/.test(b.action)) {
-      const scans = getStore("scans");
+      const scans = getStore({ name: "scans", consistency: "strong" });
       const now = Date.now();
       const uid = (p) => p + now.toString(36) + Math.random().toString(36).slice(2, 6);
       const readAll = async (prefix) => {
