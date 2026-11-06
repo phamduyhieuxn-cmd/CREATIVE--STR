@@ -62,7 +62,7 @@ details.ad>summary::-webkit-details-marker{display:none}
   <div>
    <div class="card"><h2>Tạo lượt quét</h2>
     <label>Kiểu quét</label>
-    <select id="kind"><option value="keywords">Theo từ khóa ngành</option><option value="brand">Theo tên thương hiệu</option><option value="page">Theo page ID</option></select>
+    <select id="kind"><option value="keywords">Theo ngành hàng (xếp hạng top đối thủ)</option><option value="brand">Theo tên thương hiệu</option><option value="page">Theo page ID</option></select>
     <div id="f-kw"><label>Từ khóa (mỗi dòng một từ khóa, tối đa 8)</label><textarea id="kw" placeholder="cloud lamp&#10;galaxy projector"></textarea>
      <label>Lọc nội dung (regex, tuỳ chọn)</label><input type="text" id="match" placeholder="lamp|light">
      <label>Quét sâu top N page trong ngành</label><input type="number" id="brands" min="0" max="5" value="2"></div>
@@ -191,6 +191,28 @@ document.addEventListener('click', async (e) => {
     alert('Trình duyệt chặn tải trực tiếp, đã mở video ở tab mới. Bấm nút ⋮ ở góc video chọn "Tải xuống" (hoặc chuột phải > Lưu video thành).');
   }
 });
+function rankPanel(R){
+  const A = CUR.analysis || {}, pg = R.pages || [];
+  if (!pg.length) return '';
+  const lst = v => Array.isArray(v) ? v.join('; ') : (v || '');
+  const rows = pg.map((p, i) => { const c = A['page:' + p.page_id] || {}, auto = p.offers !== undefined;
+    return '<tr><td style="text-align:center"><b>' + (i + 1) + '</b></td>' +
+     '<td><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=' + esc(R.country) + '&view_all_page_id=' + esc(p.page_id) + '"><b>' + esc(p.page_name) + '</b></a><div class="muted">' + esc(p.fmt || '') + ' · ' + esc(p.cta || '') + '</div></td>' +
+     '<td><b>' + (p.score != null ? p.score : '-') + '</b></td><td>' + p.ads + ' <span class="muted">(' + p.creatives + ' creative)</span></td><td>' + p.new7 + '</td>' +
+     '<td>' + (p.oldest ? '<b>' + p.oldest.days + ' ngày</b><div class="muted"><a target="_blank" rel="noopener" href="' + esc(p.oldest.lib) + '">' + esc(p.oldest.title || 'xem ad') + '</a></div>' : p.max_days + ' ngày') + '</td>' +
+     '<td>' + esc(c.products || (p.products || []).join('; ') || (auto ? '-' : 'quét lại')) + '</td>' +
+     '<td>' + esc(c.angles || lst(p.angles) || (auto ? '-' : 'quét lại')) + '</td>' +
+     '<td>' + esc(c.offers || lst(p.offers) || (auto ? '-' : 'quét lại')) + (c.strategy ? '<div class="keybox" style="margin:4px 0 0;font-size:12px">' + esc(c.strategy) + '</div>' : '') + '</td></tr>'; }).join('');
+  return '<h2>Xếp hạng đối thủ trong ngành <span class="muted" style="font-weight:400">· top ' + pg.length + ' page đang đẩy mạnh</span></h2><div class="card" style="overflow-x:auto"><table><tr><th>#</th><th>Đối thủ</th><th title="Số creative + 3 x ad mới 7 ngày + 2 x ad chạy từ 30 ngày">Điểm đẩy mạnh</th><th>Số ad</th><th>Mới 7 ngày</th><th>Ad lâu nhất</th><th>Sản phẩm (từ tiêu đề ad)</th><th>Angle</th><th>Offer</th></tr>' + rows + '</table>' +
+   '<p class="muted" style="margin:8px 0 0">Điểm đẩy mạnh = số creative + 3 x ad mới 7 ngày + 2 x ad chạy từ 30 ngày. Sản phẩm, angle, offer tự nhận diện từ chữ ad (gợi ý). Muốn chính xác hơn bấm "Copy hỏi Claude về đối thủ" và dán JSON trả về ở cuối trang. Lọc bớt page không phải đối thủ trực tiếp.</p>' +
+   '<div style="margin-top:8px"><button class="sec" id="cpg">Copy hỏi Claude về đối thủ</button> <span id="cpgm" class="muted"></span></div></div>';
+}
+function copyPageAsk(){
+  const R = CUR.result, byP = {}; R.ads.forEach(a => (byP[a.page_id] = byP[a.page_id] || []).push(a));
+  const pages = (R.pages || []).map(p => ({page_id: p.page_id, page: p.page_name, so_ad: p.ads, creative: p.creatives, moi_7_ngay: p.new7, ad_lau_nhat_ngay: p.max_days, format: p.fmt, cta: p.cta, tu_nhan_dien: {san_pham: p.products, angle: p.angles, offer: p.offers}, ad_mau: (p.samples && p.samples.length ? p.samples : (byP[p.page_id] || []).slice(0, 4).map(a => ({ngay_chay: a.days, bien_the: a.variants, format: a.format, tieu_de: a.title, noi_dung: String(a.body || '').slice(0, 350)})))}));
+  const p = 'Phân tích CHIẾN LƯỢC QUẢNG CÁO của từng đối thủ dưới đây (ngành của LIGHTSOUL: đèn decor, quà tặng) chỉ dựa trên dữ liệu ad, chỗ không biết ghi [chèn: ...], đây là suy luận không phải số liệu chi tiêu. Với mỗi page trả: products (sản phẩm họ đẩy), angles (các angle họ khai thác), offers (các offer), strategy (1-2 câu: họ đang đẩy cái gì và LIGHTSOUL nên làm khác ở điểm nào). Chỉ trả về MỘT khối JSON mảng: [{"ad_id":"page:<page_id giữ nguyên>","analysis":{"products":"","angles":"","offers":"","strategy":""}}].\n\nDỮ LIỆU:\n' + JSON.stringify(pages);
+  navigator.clipboard.writeText(p).then(() => $('cpgm').textContent = 'Đã copy ' + pages.length + ' đối thủ, dán cho Claude.', () => $('cpgm').textContent = 'Không copy được.');
+}
 function topN(arr, n){ const m = {}; arr.filter(Boolean).forEach(v => { const k = String(v).trim(); m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n); }
 function keyPanel(R, list){
   const A = CUR.analysis || {}, an = list.filter(a => A[a.id]), X = an.map(a => A[a.id]);
@@ -225,14 +247,13 @@ function renderRep(){
   const brandSec = (R.byBrand || []).filter(b => b.winners.length).map(b => '<h2>Ad win của ' + esc(b.page_name) + '</h2><p class="muted">' + b.count + ' ad đang chạy</p>' + b.winners.map(by).filter(Boolean).map((a, i) => adCard(a, i + 1)).join('')).join('');
   $('rep').innerHTML = '<div class="card"><h2>' + esc(j.title) + '</h2><div class="muted">Quét ' + when(R.scannedAt) + ' · thị trường ' + esc(R.country) + ' · ' + R.adCount + ' quảng cáo · ' + R.creatives + ' creative' + (R.templateAds ? ' (đã loại ' + R.templateAds + ' ad mẫu DCO chưa điền nội dung)' : '') + '</div>' +
    '<div style="margin-top:10px"><button class="sec" id="cq">Copy để hỏi Claude</button> <button class="sec" id="cx">Tải Excel (CSV)</button> <button class="sec del" id="jdel">Xóa</button> <span id="cmsg" class="muted"></span></div></div>' +
-   keyPanel(R, win.concat(test)) +
+   rankPanel(R) + keyPanel(R, win.concat(test)) +
    '<h2>Top ' + win.length + ' ad thắng của đối thủ <span class="muted" style="font-weight:400">· bấm vào ad để mở chi tiết</span></h2>' + (win.map(a => adCard(a, ++n)).join('') || '<div class="note">Chưa có ad nào chạy đủ 7 ngày.</div>') +
    (test.length ? '<h2>Đang test (mới dưới 7 ngày, nhiều biến thể)</h2>' + test.map(a => adCard(a, ++n, 'đang test')).join('') : '') + brandSec +
-   '<h2>Top page trong ngành</h2><div class="card" style="overflow-x:auto"><table><tr><th>Page</th><th>Số ad</th><th>Creative</th><th>Mới 7 ngày</th><th>Lâu nhất</th><th>TB ngày</th><th>Format / CTA chính</th></tr>' + R.pages.map(p => '<tr><td><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=' + esc(R.country) + '&view_all_page_id=' + esc(p.page_id) + '">' + esc(p.page_name) + '</a></td><td>' + p.ads + '</td><td>' + p.creatives + '</td><td>' + p.new7 + '</td><td>' + p.max_days + ' ngày</td><td>' + p.avg_days + ' ngày</td><td>' + esc(p.fmt) + ' · ' + esc(p.cta) + '</td></tr>').join('') + '</table></div>' +
    '<div class="two"><div class="card"><h3>Format phổ biến</h3>' + bars(R.fmt, R.adCount) + '</div><div class="card"><h3>CTA phổ biến</h3>' + bars(R.cta, R.adCount) + '</div></div>' +
    '<div class="card"><h2>Dán phân tích của Claude</h2><textarea id="ajson" placeholder=\'[{"ad_id":"...","analysis":{...}}]\'></textarea><div style="margin-top:8px"><button class="pri" id="asave">Lưu phân tích</button> <span id="amsg" class="muted"></span></div></div>';
   $('jdel').onclick = delJob;
-  $('cq').onclick = copyAsk; $('cx').onclick = csv;
+  $('cq').onclick = copyAsk; $('cx').onclick = csv; if ($('cpg')) $('cpg').onclick = copyPageAsk;
   $('asave').onclick = async () => {
     try{ let t = $('ajson').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); let d = JSON.parse(t); if (!Array.isArray(d)) d = [d];
       const m = {}; d.forEach(x => { if (x.ad_id && x.analysis) m[String(x.ad_id)] = x.analysis; }); if (!Object.keys(m).length) throw new Error('Cần mảng có ad_id và analysis.');
