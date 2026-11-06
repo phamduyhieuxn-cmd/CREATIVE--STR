@@ -60,15 +60,21 @@ details.ad>summary::-webkit-details-marker{display:none}
 <section id="scan">
  <div class="layout">
   <div>
+   <div class="card"><h2>Bắt đầu nhanh</h2>
+    <div style="display:grid;gap:8px">
+     <div class="qs" style="cursor:pointer;border:1px solid #ddd;border-radius:8px;padding:10px" data-q="kw"><b>Cách 1. Khảo sát ngành hàng</b><br><span class="muted">Biết ngành, sản phẩm: top ad thắng, page mạnh nhất, hook và offer. Bấm để điền sẵn.</span></div>
+     <div class="qs" style="cursor:pointer;border:1px solid #ddd;border-radius:8px;padding:10px" data-q="pg"><b>Cách 2. Khảo sát page chính xác</b><br><span class="muted">Có link facebook.com/... của đối thủ: họ chạy ad nào, giữ ad nào lâu nhất, đang test gì. Dán link là quét.</span></div>
+     <div class="qs" style="cursor:pointer;border:1px solid #ddd;border-radius:8px;padding:10px" data-q="ai"><b>Cách 3. Chưa biết từ khóa</b><br><span class="muted">Bấm để copy câu hỏi, dán cho Claude để được đề xuất từ khóa rồi quay lại quét.</span></div>
+    </div></div>
    <div class="card"><h2>Tạo lượt quét</h2>
     <label>Kiểu quét</label>
-    <select id="kind"><option value="keywords">Theo từ khóa ngành (ad win của đối thủ)</option><option value="rank">Xếp hạng top đối thủ trong ngành</option><option value="brand">Theo tên thương hiệu</option><option value="page">Theo page ID</option></select>
+    <select id="kind"><option value="keywords">Theo từ khóa ngành (ad win của đối thủ)</option><option value="rank">Xếp hạng top đối thủ trong ngành</option><option value="brand">Theo tên thương hiệu</option><option value="page">Soi 1 page đối thủ (dán link hoặc page ID)</option></select>
     <div id="f-kw"><label>Từ khóa (mỗi dòng một từ khóa, tối đa 8)</label><textarea id="kw" placeholder="cloud lamp&#10;galaxy projector"></textarea>
      <label>Lọc nội dung (regex, tuỳ chọn)</label><input type="text" id="match" placeholder="lamp|light">
      <div id="f-brands"><label>Quét sâu top N page trong ngành</label><input type="number" id="brands" min="0" max="5" value="2"></div>
      <p id="rk-note" class="muted hidden" style="margin:8px 0 0">Kiểu này chỉ lập bảng xếp hạng top 10 đối thủ đang đẩy mạnh quảng cáo (số ad, ad lâu nhất, sản phẩm, angle, offer), không bóc từng ad win. Dùng "Theo từ khóa ngành" nếu cần xem ad win.</p></div>
     <div id="f-br" class="hidden"><label>Tên thương hiệu</label><input type="text" id="brand" placeholder="Grüns"></div>
-    <div id="f-pg" class="hidden"><label>Page ID</label><input type="text" id="pid" placeholder="107585658730958"></div>
+    <div id="f-pg" class="hidden"><label>Link page Facebook hoặc Page ID</label><input type="text" id="pid" placeholder="facebook.com/tenpage hoặc facebook.com/profile.php?id=1000... hoặc 107585658730958"><p class="muted" style="margin:6px 0 0">Nhận: link page thường, link kiểu profile.php?id=..., link Ad Library có view_all_page_id, hoặc dãy số ID. Không cần tự dò ID.</p></div>
     <div class="row"><div><label>Thị trường</label><select id="country"><option>VN</option><option>US</option><option>GB</option><option>CA</option><option>AU</option><option>TH</option><option>ALL</option></select></div>
      <div><label>Số ad mỗi từ khóa</label><input type="number" id="max" value="60" min="20" max="150"></div>
      <div><label>Top ad win</label><input type="number" id="top" value="10" min="3" max="30"></div></div>
@@ -121,6 +127,11 @@ async function api(action, body){
   return j;
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); ['scan','watch','kalo'].forEach(s => $(s).classList.toggle('hidden', s !== t.dataset.t)); if (t.dataset.t === 'watch') loadWatch(); if (t.dataset.t === 'kalo') loadKalo(); });
+document.querySelectorAll('[data-q]').forEach(e => e.onclick = () => {
+  const q = e.dataset.q;
+  if (q === 'ai'){ const t = 'Em bán [mô tả sản phẩm, giá, khách hàng]. Đề xuất giúp em từ khóa tiếng Việt và tiếng Anh để soi đối thủ trên Meta Ads Library.'; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('Đã copy câu hỏi. Dán cho Claude, sửa phần trong [ngoặc].'), () => prompt('Copy câu này:', t)); return; }
+  $('kind').value = q === 'pg' ? 'page' : 'keywords'; $('kind').onchange(); (q === 'pg' ? $('pid') : $('kw')).focus(); $('kind').scrollIntoView({behavior:'smooth', block:'center'});
+});
 $('kind').onchange = () => { const k = $('kind').value; $('f-kw').classList.toggle('hidden', k !== 'keywords' && k !== 'rank'); $('f-brands').classList.toggle('hidden', k === 'rank'); $('rk-note').classList.toggle('hidden', k !== 'rank'); $('f-br').classList.toggle('hidden', k !== 'brand'); $('f-pg').classList.toggle('hidden', k !== 'page'); };
 
 // ---------- Quét Meta ----------
@@ -143,7 +154,10 @@ $('go').onclick = async () => {
   if (k === 'rank'){ job.keywords = $('kw').value.split('\n').map(s => s.trim()).filter(Boolean); if (!job.keywords.length) return $('gmsg').textContent = 'Nhập ít nhất một từ khóa.'; job.match = $('match').value.trim(); job.brands = 0; job.max = Math.max(job.max, 100); job.title = 'Xếp hạng đối thủ: ' + job.keywords.slice(0, 3).join(', ') + ' (' + job.country + ')'; }
   else if (k === 'keywords'){ job.keywords = $('kw').value.split('\n').map(s => s.trim()).filter(Boolean); if (!job.keywords.length) return $('gmsg').textContent = 'Nhập ít nhất một từ khóa.'; job.match = $('match').value.trim(); job.brands = +$('brands').value; job.title = job.keywords.slice(0, 3).join(', ') + ' (' + job.country + ')'; }
   if (k === 'brand'){ job.brand = $('brand').value.trim(); if (!job.brand) return $('gmsg').textContent = 'Nhập tên thương hiệu.'; job.title = 'Thương hiệu ' + job.brand + ' (' + job.country + ')'; }
-  if (k === 'page'){ job.pageId = $('pid').value.trim(); if (!job.pageId) return $('gmsg').textContent = 'Nhập page ID.'; job.title = 'Page ' + job.pageId + ' (' + job.country + ')'; }
+  if (k === 'page'){ const raw = $('pid').value.trim(); if (!raw) return $('gmsg').textContent = 'Dán link page hoặc nhập page ID.';
+    const m = raw.match(/[?&](?:id|view_all_page_id)=(\d{5,})/) || raw.match(/^(\d{5,})$/) || raw.match(/facebook\.com\/(?:pages\/[^\/]+\/)?(\d{8,})/);
+    if (m) job.pageId = m[1]; else { if (!/facebook\.com|fb\.com|^[A-Za-z0-9.\-]{3,}$/i.test(raw)) return $('gmsg').textContent = 'Link không đúng dạng facebook.com/tenpage.'; job.pageLink = raw.replace(/^@/, ''); }
+    job.title = 'Page ' + (job.pageId || job.pageLink.replace(/^https?:\/\/(www\.)?(m\.)?facebook\.com\//i, '').replace(/[\/?].*$/, '')) + ' (' + job.country + ')'; }
   $('go').disabled = true; $('gmsg').textContent = 'Đang gửi...';
   try{ await api('scan_create', {job}); $('gmsg').textContent = 'Đã thêm vào hàng đợi.'; loadJobs(); }catch(e){ $('gmsg').textContent = e.message; }
   $('go').disabled = false;
