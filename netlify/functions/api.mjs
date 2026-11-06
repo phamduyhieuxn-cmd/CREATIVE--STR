@@ -218,6 +218,7 @@ export default async (req) => {
         return json({ ok: true, item: it });
       }
       if (b.action === "playbook_del") { await pb.delete("item/" + S(b.id, 80)); return json({ ok: true }); }
+      if (b.action === "playbook_run_del") { await pb.delete("run/" + S(b.id, 80)); return json({ ok: true }); }
       if (b.action === "playbook_run_put") {
         const r = b.run || {};
         const run = { id: uid("run_"), at: now, videos: Number(r.videos) || 0, newItems: Number(r.newItems) || 0, duplicates: Number(r.duplicates) || 0, note: S(r.note, 800), by: S(r.by, 40) };
