@@ -57,7 +57,7 @@ async function api(action, body){
 }
 const when = t => t ? new Date(t).toLocaleString('vi-VN', {hour12:false, day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
 let D = {items:[], sources:[], runs:[], seen:[]}, TAB = 'new', TOPIC = '';
-const TABS = [['new','Chờ duyệt'],['approved','Playbook đã duyệt'],['duplicate','Trùng skill'],['rejected','Đã bỏ'],['sources','Nguồn kênh'],['runs','Lịch sử chạy']];
+const TABS = [['new','Chờ duyệt'],['approved','Playbook đã duyệt'],['duplicate','Trùng skill'],['rejected','Đã bỏ'],['videos','Theo video'],['sources','Nguồn kênh'],['runs','Lịch sử chạy']];
 function cnt(s){ return D.items.filter(i => i.status === s).length; }
 function renderTabs(){
   $('tabs').innerHTML = TABS.map(t => '<button class="tab' + (TAB === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + (['new','approved','duplicate','rejected'].includes(t[0]) ? ' <span class="n' + (t[0] === 'new' && cnt('new') ? ' hot' : '') + '">' + cnt(t[0]) + '</span>' : '') + '</button>').join('');
@@ -108,6 +108,15 @@ function render(){
     document.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { TOPIC = b.dataset.tp; render(); });
     if ($('cap')) $('cap').onclick = copyApproved;
     bind();
+  } else if (TAB === 'videos'){
+    const by = {}; D.items.forEach(i => { const s = i.source || {}, k = s.url || s.title || '?'; (by[k] = by[k] || {src: s, list: []}).list.push(i); });
+    const groups = Object.values(by).sort((a, b) => String(b.src.date || '').localeCompare(String(a.src.date || '')));
+    const SL = {new:'Mới (chờ duyệt)', approved:'Đã duyệt', duplicate:'Trùng skill', rejected:'Đã bỏ'}, SC = {new:'chip', approved:'chip ok', duplicate:'chip dup', rejected:'chip'};
+    v.innerHTML = '<div class="note" style="margin-bottom:12px">Mỗi khối là một video đã học: tất cả ý rút ra từ video đó, đánh dấu mới hay trùng skill nào. Bấm tiêu đề để mở video gốc kiểm chứng.</div>' +
+      (groups.map(g => { const n = g.list.filter(i => i.status === 'new').length, d = g.list.filter(i => i.status === 'duplicate').length;
+        return '<div class="card it"><div><span class="chip">' + esc(g.src.channel || '') + '</span><span class="chip">' + esc(g.src.date || '') + '</span><span class="chip ok">' + n + ' mới</span><span class="chip dup">' + d + ' trùng skill</span></div>' +
+          '<h3>' + (g.src.url ? '<a href="' + esc(g.src.url) + '" target="_blank" rel="noopener">' + esc(g.src.title || g.src.url) + '</a>' : esc(g.src.title || 'Không rõ nguồn')) + '</h3>' +
+          '<table><tr><th style="width:130px">Trạng thái</th><th>Ý rút ra</th><th style="width:200px">So với skill</th></tr>' + g.list.map(i => '<tr><td><span class="' + SC[i.status] + '">' + SL[i.status] + '</span></td><td><b>' + esc(i.title) + '</b><div class="muted">' + esc(i.summary) + '</div></td><td class="muted">' + esc(i.matchSkill ? i.matchSkill + ': ' : '') + esc(i.matchNote || '') + '</td></tr>').join('') + '</table></div>'; }).join('') || '<div class="card"><p class="muted">Chưa học video nào.</p></div>');
   } else if (TAB === 'sources'){
     v.innerHTML = '<div class="card"><h2>Thêm kênh hoặc playlist YouTube</h2><div class="grid2"><div><label>Tên gọi</label><input type="text" id="sn" placeholder="Ole Strand"></div><div><label>Loại</label><select id="sk"><option value="channel">Kênh</option><option value="playlist">Playlist</option></select></div></div><label>Link</label><input type="text" id="su" placeholder="https://www.youtube.com/@OleStrandMarketing"><div style="margin-top:12px"><button class="pri" id="sadd">Thêm</button> <span id="smsg" class="muted"></span></div><p class="muted">Mỗi lần chạy, Claude lấy video mới của các nguồn đang bật, đọc bản chép lời, so với skill và đưa kiến thức mới vào tab Chờ duyệt.</p></div>' +
       '<div class="card"><h2>Nguồn đang có</h2>' + (D.sources.length ? '<table><tr><th>Tên</th><th>Loại</th><th>Link</th><th>Trạng thái</th><th></th></tr>' + D.sources.map(s => '<tr><td>' + esc(s.name) + '</td><td>' + (s.kind === 'playlist' ? 'Playlist' : 'Kênh') + '</td><td><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.url) + '</a></td><td>' + (s.active ? 'Đang theo dõi' : 'Tạm dừng') + '</td><td><button class="sec" data-tg="' + s.id + '">' + (s.active ? 'Tạm dừng' : 'Bật lại') + '</button> <button class="no" data-sd="' + s.id + '">Xóa</button></td></tr>').join('') + '</table>' : '<p class="muted">Chưa có nguồn nào. Thêm kênh ở trên.</p>') + '</div>';
@@ -115,7 +124,8 @@ function render(){
     document.querySelectorAll('[data-sd]').forEach(b => b.onclick = async () => { if (!confirm('Xóa nguồn này?')) return; await api('playbook_source_del', {id: b.dataset.sd}); load(); });
     document.querySelectorAll('[data-tg]').forEach(b => b.onclick = async () => { const s = D.sources.find(x => x.id === b.dataset.tg); await api('playbook_source_put', {source: Object.assign({}, s, {active: !s.active})}); load(); });
   } else {
-    v.innerHTML = '<div class="card"><h2>Lịch sử chạy</h2>' + (D.runs.length ? '<table><tr><th>Lúc</th><th>Video đã đọc</th><th>Kiến thức mới</th><th>Trùng skill</th><th>Ghi chú</th></tr>' + D.runs.map(r => '<tr><td>' + when(r.at) + '</td><td>' + r.videos + '</td><td>' + r.newItems + '</td><td>' + r.duplicates + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table>' : '<p class="muted">Chưa có lần chạy nào.</p>') + '</div>';
+    v.innerHTML = '<div class="card"><h2>Lịch sử chạy</h2>' + (D.runs.length ? '<table><tr><th>Lúc</th><th>Video đã đọc</th><th>Kiến thức mới</th><th>Trùng skill</th><th>Ghi chú</th><th></th></tr>' + D.runs.map(r => '<tr><td>' + when(r.at) + '</td><td>' + r.videos + '</td><td>' + r.newItems + '</td><td>' + r.duplicates + '</td><td>' + esc(r.note) + '</td><td><button class="no" data-rd="' + r.id + '">Xóa</button></td></tr>').join('') + '</table>' : '<p class="muted">Chưa có lần chạy nào.</p>') + '</div>';
+    document.querySelectorAll('[data-rd]').forEach(b => b.onclick = async () => { if (!confirm('Xóa dòng lịch sử này?')) return; try{ await api('playbook_run_del', {id: b.dataset.rd}); await load(); }catch(e){ alert(e.message); } });
   }
 }
 async function load(){
