@@ -193,7 +193,7 @@ export default async (req) => {
       }
       if (b.action === "playbook_system_put") {
         const t = JSON.stringify(b.system || {});
-        if (t.length > 40000) return json({ error: "Bản đồ quá dài" }, 400);
+        if (t.length > 60000) return json({ error: "Bản đồ quá dài" }, 400);
         await pb.setJSON("system", Object.assign({}, b.system, { updatedAt: now }));
         return json({ ok: true });
       }
