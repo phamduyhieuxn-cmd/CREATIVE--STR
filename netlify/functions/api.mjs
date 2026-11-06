@@ -177,7 +177,37 @@ export default async (req) => {
         const sources = (await readAll("source/")).sort((a, c) => (a.createdAt || 0) - (c.createdAt || 0));
         const runs = (await readAll("run/")).sort((a, c) => (c.at || 0) - (a.at || 0)).slice(0, 30);
         const seen = (await pb.get("seen", { type: "json" })) || [];
-        return json({ items, sources, runs, seen, now });
+        const deep = {};
+        for (const v of await readAll("vid/")) if (v && v.id) deep[v.id] = v;
+        const system = (await pb.get("system", { type: "json" })) || null;
+        return json({ items, sources, runs, seen, now, deep, system });
+      }
+      if (b.action === "playbook_video_put") {
+        const v = b.video || {};
+        const id = S(v.id, 40).replace(/[^A-Za-z0-9_-]/g, "");
+        if (!id) return json({ error: "Thiếu mã video" }, 400);
+        const t = JSON.stringify(v);
+        if (t.length > 24000) return json({ error: "Phân tích video quá dài" }, 400);
+        await pb.setJSON("vid/" + id, Object.assign({}, v, { id, updatedAt: now }));
+        return json({ ok: true, id });
+      }
+      if (b.action === "playbook_system_put") {
+        const t = JSON.stringify(b.system || {});
+        if (t.length > 40000) return json({ error: "Bản đồ quá dài" }, 400);
+        await pb.setJSON("system", Object.assign({}, b.system, { updatedAt: now }));
+        return json({ ok: true });
+      }
+      if (b.action === "playbook_tag") {
+        const tags = b.tags && typeof b.tags === "object" ? b.tags : {};
+        let n = 0;
+        for (const [id, st] of Object.entries(tags)) {
+          const it = await pb.get("item/" + S(id, 80), { type: "json" });
+          if (!it) continue;
+          it.stage = S(st, 20);
+          await pb.setJSON("item/" + it.id, it);
+          n++;
+        }
+        return json({ ok: true, tagged: n });
       }
       if (b.action === "playbook_source_put") {
         const s = b.source || {};
@@ -196,7 +226,7 @@ export default async (req) => {
             points: (it.points || []).slice(0, 8).map((p) => S(p, 400)), status: STATUS.includes(it.status) ? it.status : "new",
             matchSkill: S(it.matchSkill, 80), matchNote: S(it.matchNote, 500), applyForLightsoul: S(it.applyForLightsoul, 600),
             source: { title: S(it.source && it.source.title, 200), channel: S(it.source && it.source.channel, 80), url: S(it.source && it.source.url, 300), date: S(it.source && it.source.date, 20) },
-            createdAt: it.createdAt || now, decision: "" };
+            stage: S(it.stage, 20), createdAt: it.createdAt || now, decision: "" };
           await pb.setJSON("item/" + item.id, item);
           out.push(item.id);
         }
