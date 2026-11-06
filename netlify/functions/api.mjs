@@ -99,7 +99,7 @@ export default async (req) => {
         const job = { id: uid("job_"), kind: j.kind || "keywords", title: String(j.title || "Quét mới").slice(0, 120),
           keywords: (j.keywords || []).slice(0, 8).map(String), brand: j.brand ? String(j.brand) : "", pageId: j.pageId ? String(j.pageId) : "",
           country: String(j.country || "VN").toUpperCase().slice(0, 3), max: Math.min(Number(j.max) || 60, 150), top: Math.min(Number(j.top) || 10, 30),
-          match: j.match ? String(j.match) : "", brands: Math.min(Number(j.brands) || 0, 5), status: "pending", createdAt: now, createdBy: String(j.by || "").slice(0, 40), watchId: j.watchId || "" };
+          match: j.match ? String(j.match) : "", brands: Math.min(Number(j.brands) || 0, 5), status: "pending", createdAt: now, createdBy: String(j.by || "").slice(0, 40), watchId: j.watchId || "", kalo: j.kalo ? { type: String(j.kalo.type || "product"), market: String(j.kalo.market || "VN"), keyword: String(j.kalo.keyword || "").slice(0, 80), rows: Math.min(Number(j.kalo.rows) || 20, 60) } : null };
         await scans.setJSON("job/" + job.id, job);
         return json({ ok: true, job });
       }
