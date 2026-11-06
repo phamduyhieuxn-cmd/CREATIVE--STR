@@ -226,7 +226,7 @@ async function loadKalo(){
 }
 
 if (!PASS){ $('nologin').classList.remove('hidden'); document.querySelectorAll('section').forEach(s => s.classList.add('hidden')); }
-else { loadJobs(); setInterval(() => { loadJobs(true); if (kaloPoll > 0 && !$('kalo').classList.contains('hidden')) { kaloPoll--; loadKalo(); } }, 15000); }
+else { loadJobs(); let tick = 0; setInterval(() => { if (document.hidden) return; tick++; const busy = JOBS.some(j => j.status === 'pending' || j.status === 'running'); if (busy || tick % 4 === 0) loadJobs(true); if (kaloPoll > 0 && !$('kalo').classList.contains('hidden')) { kaloPoll--; loadKalo(); } }, 15000); }
 </script>
 </body>
 </html>
