@@ -63,7 +63,7 @@ async function api(action, body){
 }
 const when = t => t ? new Date(t).toLocaleString('vi-VN', {hour12:false, day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
 let D = {items:[], sources:[], runs:[], seen:[], deep:{}, system:null}, TAB = 'system', TOPIC = '', CH = '', CST = 'new', CHV = 'skill', OPEN = new Set(), STG = '', VID = '';
-const TABS = [['system','Bản đồ hệ thống'],['channels','Theo kênh'],['approved','Playbook đã duyệt'],['videos','Theo video'],['sources','Nguồn kênh'],['runs','Lịch sử chạy']];
+const TABS = [['system','Bản đồ hệ thống'],['checklist','Checklist tuần'],['channels','Theo kênh'],['approved','Playbook đã duyệt'],['videos','Theo video'],['sources','Nguồn kênh'],['runs','Lịch sử chạy']];
 const SC_COL = {nghien_cuu:'#2F6FB0',chien_luoc:'#7A4FC4',san_xuat:'#C2410C',test:'#1E8E5A',scale:'#A86B00',chan_doan:'#B0306A',nen:'#4B5563',offer:'#0F766E'};
 const vidOf = u => ((String(u || '').match(/[?&]v=([\w-]{6,})/) || [])[1]) || '';
 function stgName(k){ const S = D.system; if (!S) return k; const g = (S.giai_doan || []).find(x => x.key === k) || (S.lop_nen || []).find(x => x.key === k); return g ? (g.so ? g.so + '. ' : '') + g.ten : k; }
@@ -232,7 +232,9 @@ function render(){
       const mx = '<table class="mx"><tr><th>Video</th>' + G.map(g => '<th title="' + esc(g.ten) + '">' + g.so + '</th>').join('') + LN.map(l => '<th title="' + esc(l.ten) + '">' + (l.key === 'nen' ? 'Nền' : 'Offer') + '</th>').join('') + '</tr>' +
         vl.map(x => { const V = (D.deep || {})[x.id]; return '<tr><td><a href="#" data-vid="' + esc(x.id) + '">' + esc(x.src.title || x.id) + '</a> <span class="muted">· ' + esc((x.src.channel || '').split(' ')[0]) + '</span></td>' + G.map(g => '<td>' + pt(V, g.key) + '</td>').join('') + LN.map(l => '<td>' + ((l.video || []).includes(x.id) ? '<span class="s">○</span>' : '') + '</td>').join('') + '</tr>'; }).join('') + '</table>';
       const un = D.items.filter(i => !i.stage).length;
-      v.innerHTML = '<div class="card"><h2>' + esc(S.tieu_de) + '</h2><p style="font-size:14.5px">' + esc(S.mo_ta) + '</p><div class="apply"><b>Công thức của một ad:</b> ' + esc(S.cong_thuc) + '<div class="muted" style="margin-top:4px">' + esc(S.cong_thuc_giai_thich) + '</div></div></div>' +
+      const SGL = {nguyen_ly:'Nguyên lý', sai_lam:'Sai lầm hay gặp', luu_y:'Lưu ý cần kiểm chứng', mau_thuan:'Mâu thuẫn mới'}, pend = (D.suggest || []).filter(x => x.status === 'pending');
+      const sgCard = pend.length ? '<div class="card" style="border:2px solid var(--acc2)"><h2>Đề xuất bổ sung từ video vừa học (' + pend.length + ')</h2><div class="muted" style="margin-bottom:8px">Claude gợi ý thêm vào phân tích giai đoạn hoặc báo mâu thuẫn mới. Duyệt thì ý được ghi thẳng vào bản đồ; bỏ thì không đổi gì.</div>' + pend.map(x => '<div class="ph"><span class="chip">' + esc(SGL[x.loai] || x.loai) + '</span>' + (x.stage ? stgChip(x.stage) : '') + '<b> ' + esc(x.ten || '') + '</b><div>' + esc(x.loai === 'mau_thuan' ? 'A: ' + x.ben_a + ' | B: ' + x.ben_b + ' | Gợi ý: ' + x.goi_y : x.y) + '</div><div class="muted">Từ video: ' + esc(x.video || '') + '</div><div style="margin-top:6px"><button class="pri" data-sg="' + esc(x.id) + '" data-d="approve">Duyệt, ghi vào bản đồ</button> <button data-sg="' + esc(x.id) + '" data-d="reject">Bỏ</button></div></div>').join('') + '</div>' : '';
+      v.innerHTML = sgCard + '<div class="card"><h2>' + esc(S.tieu_de) + '</h2><p style="font-size:14.5px">' + esc(S.mo_ta) + '</p><div class="apply"><b>Công thức của một ad:</b> ' + esc(S.cong_thuc) + '<div class="muted" style="margin-top:4px">' + esc(S.cong_thuc_giai_thich) + '</div></div></div>' +
         '<div class="card"><h2>Vòng lặp 6 giai đoạn</h2><div class="muted">Bấm vào một giai đoạn để xem tóm tắt, video và các ý thuộc về nó. Mũi tên là hướng đi của kiến thức; giai đoạn 6 quay về giai đoạn 1.</div>' + diagram +
         LN.map(l => '<div class="layer" data-stg="' + l.key + '" style="border-left:6px solid ' + SC_COL[l.key] + '"><b>' + esc(l.ten) + '</b> <span class="muted">· ' + stV(l.key).length + ' video · ' + stI(l.key).length + ' ý</span><div class="muted">' + esc(l.tom_tat) + '</div></div>').join('') +
         '<h3>Cách các bước nối nhau</h3><ol>' + (S.noi || []).map(e => '<li><b>' + esc(nm(e.tu)) + ' → ' + esc(nm(e.den)) + ':</b> ' + esc(e.nhan) + '</li>').join('') + '</ol>' + (un ? '<div class="muted">' + un + ' ý chưa được gán giai đoạn (ý mới thêm).</div>' : '') + '</div>' + detail +
@@ -241,6 +243,20 @@ function render(){
         '<div class="card"><h2>Cây chẩn đoán khi một ad chết</h2><ol>' + (S.cay_chan_doan || []).map(s => '<li style="margin-bottom:6px"><b>' + esc(s.hoi) + '</b><div class="muted">Có: ' + esc(s.neu_co) + ' · Không: ' + esc(s.neu_khong) + '</div></li>').join('') + '</ol></div>' +
         '<div class="card"><h2>Từ điển và quan hệ giữa các khái niệm</h2><table><tr><th style="width:170px">Khái niệm</th><th>Nghĩa</th><th style="width:320px">Quan hệ</th></tr>' + (S.tu_dien || []).map(t => '<tr><td><b>' + esc(t.ten) + '</b></td><td>' + esc(t.nghia) + '</td><td class="muted">' + esc(t.quan_he) + '</td></tr>').join('') + '</table></div>' +
         '<div class="card"><h2>Chỗ các nguồn khác nhau hoặc khác LIGHTSOUL</h2>' + (S.mau_thuan || []).map(m => '<div class="ph"><b>' + esc(m.van_de) + '</b><div><span class="chip">Bên A</span>' + esc(m.ben_a) + '</div><div><span class="chip dup">Bên B</span>' + esc(m.ben_b) + '</div><div class="apply">' + esc(m.goi_y) + '</div></div>').join('') + '</div>';
+    }
+  } else if (TAB === 'checklist'){
+    const S = D.system, wk = weekOf(WOFF);
+    if (!S){ v.innerHTML = '<div class="card"><p class="muted">Chưa có bản đồ hệ thống.</p></div>'; }
+    else if (CKW !== wk){ v.innerHTML = '<div class="card"><p class="muted">Đang tải checklist tuần ' + esc(wk) + '...</p></div>'; loadChecks(); }
+    else {
+      const nodes = (S.giai_doan || []).concat(S.lop_nen || []).filter(g => g.phan_tich && (g.phan_tich.cach_lam || []).length);
+      let tot = 0, dn = 0;
+      const blocks = nodes.map(g => { const L = g.phan_tich.cach_lam, ids = L.map((_, i) => g.key + '|' + i), d = ids.filter(id => CK[id]).length; tot += L.length; dn += d;
+        return '<div class="card" style="border-top:5px solid ' + (SC_COL[g.key] || '#666') + '"><h3 style="margin-top:0">' + esc((g.so ? g.so + '. ' : '') + g.ten) + ' <span class="chip' + (d === L.length ? ' ok' : '') + '">' + d + '/' + L.length + '</span></h3>' +
+          L.map((x, i) => { const c = CK[ids[i]]; return '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer"><input type="checkbox" data-ck="' + ids[i] + '"' + (c ? ' checked' : '') + ' style="margin-top:4px"><span' + (c ? ' style="color:var(--mut);text-decoration:line-through"' : '') + '>' + esc(x) + (c ? ' <span class="muted">· ' + esc(c.by || '') + '</span>' : '') + '</span></label>'; }).join('') +
+          ((g.phan_tich.chi_bao || []).length ? '<div class="muted" style="margin-top:8px"><b>Số cần xem tuần này:</b> ' + g.phan_tich.chi_bao.map(esc).join(' · ') + '</div>' : '') + '</div>'; }).join('');
+      v.innerHTML = '<div class="card"><h2>Checklist hành động tuần ' + esc(wk) + '</h2><div class="muted">Lấy từ mục "Cách làm" của từng giai đoạn. Tick là cả team cùng thấy; sang tuần mới checklist tự làm mới.</div>' +
+        '<div style="margin:10px 0"><button data-wk="-1">← Tuần trước</button> <button data-wk="0"' + (WOFF === 0 ? ' disabled' : '') + '>Tuần này</button> <button data-wk="1">Tuần sau →</button> <span class="chip' + (dn === tot && tot ? ' ok' : '') + '" style="margin-left:10px">Đã xong ' + dn + '/' + tot + '</span></div></div>' + blocks;
     }
   } else if (TAB === 'videos'){
     const vl = videoList(), SL = {new:'Mới (chờ duyệt)', approved:'Đã duyệt', duplicate:'Trùng skill', rejected:'Đã bỏ'}, SC = {new:'chip', approved:'chip ok', duplicate:'chip dup', rejected:'chip'};
@@ -267,9 +283,15 @@ function render(){
     v.innerHTML = '<div class="card"><h2>Lịch sử chạy</h2>' + (D.runs.length ? '<table><tr><th>Lúc</th><th>Video đã đọc</th><th>Kiến thức mới</th><th>Trùng skill</th><th>Ghi chú</th><th></th></tr>' + D.runs.map(r => '<tr><td>' + when(r.at) + '</td><td>' + r.videos + '</td><td>' + r.newItems + '</td><td>' + r.duplicates + '</td><td>' + esc(r.note) + '</td><td><button class="no" data-rd="' + r.id + '">Xóa</button></td></tr>').join('') + '</table>' : '<p class="muted">Chưa có lần chạy nào.</p>') + '</div>';
     document.querySelectorAll('[data-rd]').forEach(b => b.onclick = async () => { if (!confirm('Xóa dòng lịch sử này?')) return; try{ await api('playbook_run_del', {id: b.dataset.rd}); await load(); }catch(e){ alert(e.message); } });
   }
+  document.querySelectorAll('[data-sg]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await api('playbook_suggest_decide', {id: b.dataset.sg, decision: b.dataset.d, by: NAME}); await load(); }catch(x){ alert(x.message); b.disabled = false; } });
+  document.querySelectorAll('[data-ck]').forEach(c => c.onchange = async () => { const wk = weekOf(WOFF); if (c.checked) CK[c.dataset.ck] = {by: NAME}; else delete CK[c.dataset.ck]; const y = window.scrollY; render(); window.scrollTo(0, y); try{ const r = await api('playbook_check_set', {week: wk, id: c.dataset.ck, done: c.checked, by: NAME}); CK = r.checks || CK; }catch(x){ alert(x.message); } render(); window.scrollTo(0, y); });
+  document.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { WOFF = b.dataset.wk === '0' ? 0 : WOFF + parseInt(b.dataset.wk, 10); CKW = ''; render(); });
   bindNav();
   if (TAB === 'system') bind();
 }
+let WOFF = 0, CK = {}, CKW = '';
+function weekOf(off){ let d = new Date(); d.setDate(d.getDate() + 7 * off); d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return d.getUTCFullYear() + '-W' + String(Math.ceil(((d - y0) / 864e5 + 1) / 7)).padStart(2, '0'); }
+async function loadChecks(){ const wk = weekOf(WOFF); try{ const r = await api('playbook_check_get', {week: wk}); CK = r.checks || {}; }catch(e){ CK = {}; } CKW = wk; render(); }
 async function load(){
   try{ D = await api('playbook_list'); render(); }catch(e){ $('view').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
 }
