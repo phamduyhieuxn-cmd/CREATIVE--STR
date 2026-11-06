@@ -94,12 +94,12 @@ details.ad>summary::-webkit-details-marker{display:none}
 
 <section id="kalo" class="hidden">
  <div class="card"><h2>Quét Kalodata</h2>
-  <p class="muted">Máy chạy nền mở Chrome, vào Kalodata bằng tài khoản đã đăng nhập sẵn trên máy đó và đọc bảng xếp hạng. Kết quả hiện ngay bên dưới sau khoảng 1 đến 2 phút. Chỉ đọc số liệu, số liệu Kalodata là ước tính.</p>
+  <p class="muted">Kalodata chỉ cho 1 thiết bị đăng nhập, nên việc quét do Claude làm bằng Chrome chính của chủ tài khoản (đã đăng nhập sẵn), không qua máy chạy nền. Bấm gửi yêu cầu, rồi nhắn Claude "quét Kalodata". Kết quả hiện bên dưới. Chỉ đọc số liệu, số liệu Kalodata là ước tính.</p>
   <div class="row"><div><label>Loại</label><select id="kk"><option value="product">Sản phẩm bán chạy</option><option value="video">Video bán chạy</option><option value="creator">Creator (KOL/KOC)</option><option value="shop">Cửa hàng / thương hiệu</option></select></div>
    <div><label>Thị trường</label><select id="km"><option>VN</option><option>US</option><option>TH</option><option>GB</option></select></div>
    <div><label>Từ khóa (để trống = bảng xếp hạng chung)</label><input type="text" id="kq" placeholder="đèn thiên hà"></div>
    <div><label>Số dòng</label><input type="number" id="kn" value="20" min="10" max="60"></div></div>
-  <div style="margin-top:12px"><button class="pri" id="kgo">Quét Kalodata</button> <span id="kmsg" class="muted"></span></div>
+  <div style="margin-top:12px"><button class="pri" id="kgo">Gửi yêu cầu quét Kalodata</button> <span id="kmsg" class="muted"></span></div>
   <details style="margin-top:14px"><summary class="muted" style="cursor:pointer">Dán kết quả thủ công (JSON)</summary>
    <textarea id="kjson" placeholder='{"title":"...","kind":"product","market":"VN","period":"30 ngày","columns":["Tên","Doanh thu"],"rows":[["Đèn A","1,2 tỷ"]],"notes":"..."}'></textarea>
    <div style="margin-top:8px"><button class="sec" id="ksave">Lưu</button></div></details></div>
@@ -272,14 +272,15 @@ $('wadd').onclick = async () => {
 $('kgo').onclick = async () => {
   const k = {type: $('kk').value, market: $('km').value, keyword: $('kq').value.trim(), rows: +$('kn').value};
   const L = {product:'Sản phẩm', video:'Video', creator:'Creator', shop:'Cửa hàng'};
-  try{ await api('scan_create', {job: {kind: 'kalo', title: 'Kalodata: ' + L[k.type] + (k.keyword ? ' "' + k.keyword + '"' : ' bán chạy') + ' (' + k.market + ')', country: k.market, kalo: k, by: NAME}}); $('kmsg').textContent = 'Đã gửi, máy chạy nền sẽ quét (kết quả hiện bên dưới).'; kaloPoll = 12; loadKalo(); }catch(e){ $('kmsg').textContent = e.message; }
+  try{ await api('scan_create', {job: {kind: 'kalo', title: 'Kalodata: ' + L[k.type] + (k.keyword ? ' "' + k.keyword + '"' : ' bán chạy') + ' (' + k.market + ')', country: k.market, kalo: k, by: NAME}}); $('kmsg').textContent = 'Đã gửi yêu cầu. Nhắn Claude: "quét Kalodata" để Claude quét bằng Chrome chính, kết quả hiện bên dưới.'; kaloPoll = 12; await loadJobs(true); loadKalo(); }catch(e){ $('kmsg').textContent = e.message; }
 };
 $('ksave').onclick = async () => {
   try{ let t = $('kjson').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); const item = JSON.parse(t); item.by = NAME; await api('kalo_put', {item}); $('kjson').value = ''; loadKalo(); }catch(e){ alert('JSON không hợp lệ: ' + e.message); }
 };
 async function loadKalo(){
   try{ const d = await api('kalo_list');
-    $('klist').innerHTML = d.items.map(k => '<div class="card"><div class="pb-h"><b>' + esc(k.title) + '</b><span class="pb-chip">' + esc(k.kind) + '</span><span class="pb-chip">' + esc(k.market) + '</span><span class="muted">' + esc(k.period) + ' · ' + when(k.createdAt) + (k.by ? ' · ' + esc(k.by) : '') + '</span><span class="sp"></span><button class="sec del" data-kd="' + k.id + '">Xóa</button></div>' +
+    const pend = (JOBS || []).filter(j => j.kind === 'kalo' && (j.status === 'pending' || j.status === 'running')).map(j => '<div class="note" style="margin-bottom:10px"><b>' + esc(j.title) + '</b> · đang chờ Claude quét. Nhắn Claude: "quét Kalodata".</div>').join('');
+    $('klist').innerHTML = pend + d.items.map(k => '<div class="card"><div class="pb-h"><b>' + esc(k.title) + '</b><span class="pb-chip">' + esc(k.kind) + '</span><span class="pb-chip">' + esc(k.market) + '</span><span class="muted">' + esc(k.period) + ' · ' + when(k.createdAt) + (k.by ? ' · ' + esc(k.by) : '') + '</span><span class="sp"></span><button class="sec del" data-kd="' + k.id + '">Xóa</button></div>' +
       (k.notes ? '<div class="keybox">' + nl(k.notes) + '</div>' : '') + '<div style="overflow-x:auto"><table><tr>' + (k.columns || []).map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>' + (k.rows || []).map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table></div></div>').join('') || '<div class="card"><p class="muted">Chưa có dữ liệu Kalodata.</p></div>';
     document.querySelectorAll('[data-kd]').forEach(b => b.onclick = async () => { if (confirm('Xóa?')) { await api('kalo_del', {id: b.dataset.kd}); loadKalo(); } });
   }catch(e){ $('klist').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
