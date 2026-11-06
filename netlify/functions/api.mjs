@@ -182,6 +182,7 @@ export default async (req) => {
       if (b.action === "playbook_source_put") {
         const s = b.source || {};
         const src = { id: s.id || uid("src_"), name: S(s.name, 80), url: S(s.url, 300), kind: s.kind === "playlist" ? "playlist" : "channel", active: s.active !== false, createdAt: s.createdAt || now };
+        if (s.analysis && typeof s.analysis === "object") { const t = JSON.stringify(s.analysis); if (t.length <= 14000) src.analysis = s.analysis; }
         if (!src.url) return json({ error: "Thiếu link kênh/playlist" }, 400);
         await pb.setJSON("source/" + src.id, src);
         return json({ ok: true, source: src });
