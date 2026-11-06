@@ -116,7 +116,7 @@ export default async (req) => {
       if (b.action === "scan_del") { await scans.delete("job/" + String(b.id)); return json({ ok: true }); }
       if (b.action === "scan_claim") {
         await scans.setJSON("runner/ping", { at: now, name: String(b.name || "").slice(0, 40) });
-        const pend = (await readAll("job/")).filter((x) => x.status === "pending").sort((a, c) => a.createdAt - c.createdAt)[0];
+        const pend = (await readAll("job/")).filter((x) => x.status === "pending" && x.kind !== "kalo").sort((a, c) => a.createdAt - c.createdAt)[0];
         // việc kẹt ở trạng thái running quá 40 phút thì cho chạy lại
         const stuck = (await readAll("job/")).find((x) => x.status === "running" && now - (x.startedAt || 0) > 40 * 60000);
         const job = pend || stuck;
