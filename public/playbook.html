@@ -57,7 +57,7 @@ async function api(action, body){
 }
 const when = t => t ? new Date(t).toLocaleString('vi-VN', {hour12:false, day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
 let D = {items:[], sources:[], runs:[], seen:[]}, TAB = 'new', TOPIC = '';
-const TABS = [['new','Chờ duyệt'],['approved','Playbook đã duyệt'],['duplicate','Trùng skill'],['rejected','Đã bỏ'],['videos','Theo video'],['sources','Nguồn kênh'],['runs','Lịch sử chạy']];
+const TABS = [['new','Chờ duyệt'],['approved','Playbook đã duyệt'],['duplicate','Trùng skill'],['rejected','Đã bỏ'],['channels','Theo kênh'],['videos','Theo video'],['sources','Nguồn kênh'],['runs','Lịch sử chạy']];
 function cnt(s){ return D.items.filter(i => i.status === s).length; }
 function renderTabs(){
   $('tabs').innerHTML = TABS.map(t => '<button class="tab' + (TAB === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + (['new','approved','duplicate','rejected'].includes(t[0]) ? ' <span class="n' + (t[0] === 'new' && cnt('new') ? ' hot' : '') + '">' + cnt(t[0]) + '</span>' : '') + '</button>').join('');
@@ -108,6 +108,17 @@ function render(){
     document.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { TOPIC = b.dataset.tp; render(); });
     if ($('cap')) $('cap').onclick = copyApproved;
     bind();
+  } else if (TAB === 'channels'){
+    const SL = {new:'Mới (chờ duyệt)', approved:'Đã duyệt', duplicate:'Trùng skill', rejected:'Đã bỏ'}, SC = {new:'chip', approved:'chip ok', duplicate:'chip dup', rejected:'chip'};
+    const ch = {}; D.items.forEach(i => { const k = (i.source || {}).channel || 'Không rõ kênh'; (ch[k] = ch[k] || []).push(i); });
+    D.sources.forEach(s => { if (!Object.keys(ch).some(k => k.toLowerCase().includes(String(s.name).toLowerCase()) || String(s.name).toLowerCase().includes(k.toLowerCase()))) ch[s.name] = ch[s.name] || []; });
+    const names = Object.keys(ch).sort();
+    v.innerHTML = '<div class="note" style="margin-bottom:12px">Mỗi kênh là một thư mục riêng: bấm để mở, bên trong là từng video đã học và các ý rút ra (mới, đã duyệt, trùng skill, đã bỏ).</div>' +
+      (names.map(n => { const L = ch[n], vids = {}; L.forEach(i => { const s = i.source || {}, k = s.url || s.title || '?'; (vids[k] = vids[k] || {src: s, list: []}).list.push(i); });
+        const c = st => L.filter(i => i.status === st).length;
+        return '<details class="card" style="margin-bottom:12px"' + (names.length === 1 ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;font-size:16px">📁 ' + esc(n) + ' <span class="muted" style="font-weight:400">· ' + Object.keys(vids).length + ' video · ' + c('new') + ' mới · ' + c('approved') + ' đã duyệt · ' + c('duplicate') + ' trùng · ' + c('rejected') + ' bỏ</span></summary>' +
+          (Object.values(vids).map(g => '<div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><div class="muted">' + esc(g.src.date || '') + '</div><h3 style="margin:2px 0 8px">' + (g.src.url ? '<a href="' + esc(g.src.url) + '" target="_blank" rel="noopener">' + esc(g.src.title || g.src.url) + '</a>' : esc(g.src.title || '')) + '</h3>' +
+            '<table><tr><th style="width:130px">Trạng thái</th><th>Ý rút ra</th><th style="width:200px">So với skill</th></tr>' + g.list.map(i => '<tr><td><span class="' + SC[i.status] + '">' + SL[i.status] + '</span></td><td><b>' + esc(i.title) + '</b><div class="muted">' + esc(i.summary) + '</div></td><td class="muted">' + esc(i.matchSkill ? i.matchSkill + ': ' : '') + esc(i.matchNote || '') + '</td></tr>').join('') + '</table></div>').join('') || '<p class="muted" style="margin-top:10px">Chưa học video nào của kênh này.</p>') + '</details>'; }).join('') || '<div class="card"><p class="muted">Chưa có kênh nào.</p></div>');
   } else if (TAB === 'videos'){
     const by = {}; D.items.forEach(i => { const s = i.source || {}, k = s.url || s.title || '?'; (by[k] = by[k] || {src: s, list: []}).list.push(i); });
     const groups = Object.values(by).sort((a, b) => String(b.src.date || '').localeCompare(String(a.src.date || '')));
