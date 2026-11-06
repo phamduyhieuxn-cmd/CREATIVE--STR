@@ -62,10 +62,11 @@ details.ad>summary::-webkit-details-marker{display:none}
   <div>
    <div class="card"><h2>Tạo lượt quét</h2>
     <label>Kiểu quét</label>
-    <select id="kind"><option value="keywords">Theo ngành hàng (xếp hạng top đối thủ)</option><option value="brand">Theo tên thương hiệu</option><option value="page">Theo page ID</option></select>
+    <select id="kind"><option value="keywords">Theo từ khóa ngành (ad win của đối thủ)</option><option value="rank">Xếp hạng top đối thủ trong ngành</option><option value="brand">Theo tên thương hiệu</option><option value="page">Theo page ID</option></select>
     <div id="f-kw"><label>Từ khóa (mỗi dòng một từ khóa, tối đa 8)</label><textarea id="kw" placeholder="cloud lamp&#10;galaxy projector"></textarea>
      <label>Lọc nội dung (regex, tuỳ chọn)</label><input type="text" id="match" placeholder="lamp|light">
-     <label>Quét sâu top N page trong ngành</label><input type="number" id="brands" min="0" max="5" value="2"></div>
+     <div id="f-brands"><label>Quét sâu top N page trong ngành</label><input type="number" id="brands" min="0" max="5" value="2"></div>
+     <p id="rk-note" class="muted hidden" style="margin:8px 0 0">Kiểu này chỉ lập bảng xếp hạng top 10 đối thủ đang đẩy mạnh quảng cáo (số ad, ad lâu nhất, sản phẩm, angle, offer), không bóc từng ad win. Dùng "Theo từ khóa ngành" nếu cần xem ad win.</p></div>
     <div id="f-br" class="hidden"><label>Tên thương hiệu</label><input type="text" id="brand" placeholder="Grüns"></div>
     <div id="f-pg" class="hidden"><label>Page ID</label><input type="text" id="pid" placeholder="107585658730958"></div>
     <div class="row"><div><label>Thị trường</label><select id="country"><option>VN</option><option>US</option><option>GB</option><option>CA</option><option>AU</option><option>TH</option><option>ALL</option></select></div>
@@ -120,7 +121,7 @@ async function api(action, body){
   return j;
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); ['scan','watch','kalo'].forEach(s => $(s).classList.toggle('hidden', s !== t.dataset.t)); if (t.dataset.t === 'watch') loadWatch(); if (t.dataset.t === 'kalo') loadKalo(); });
-$('kind').onchange = () => { const k = $('kind').value; $('f-kw').classList.toggle('hidden', k !== 'keywords'); $('f-br').classList.toggle('hidden', k !== 'brand'); $('f-pg').classList.toggle('hidden', k !== 'page'); };
+$('kind').onchange = () => { const k = $('kind').value; $('f-kw').classList.toggle('hidden', k !== 'keywords' && k !== 'rank'); $('f-brands').classList.toggle('hidden', k === 'rank'); $('rk-note').classList.toggle('hidden', k !== 'rank'); $('f-br').classList.toggle('hidden', k !== 'brand'); $('f-pg').classList.toggle('hidden', k !== 'page'); };
 
 // ---------- Quét Meta ----------
 let JOBS = [], CUR = null, kaloPoll = 0;
@@ -139,7 +140,8 @@ async function loadJobs(keep){
 }
 $('go').onclick = async () => {
   const k = $('kind').value; const job = {kind:k, country:$('country').value, max:+$('max').value, top:+$('top').value, by:NAME};
-  if (k === 'keywords'){ job.keywords = $('kw').value.split('\n').map(s => s.trim()).filter(Boolean); if (!job.keywords.length) return $('gmsg').textContent = 'Nhập ít nhất một từ khóa.'; job.match = $('match').value.trim(); job.brands = +$('brands').value; job.title = job.keywords.slice(0, 3).join(', ') + ' (' + job.country + ')'; }
+  if (k === 'rank'){ job.keywords = $('kw').value.split('\n').map(s => s.trim()).filter(Boolean); if (!job.keywords.length) return $('gmsg').textContent = 'Nhập ít nhất một từ khóa.'; job.match = $('match').value.trim(); job.brands = 0; job.max = Math.max(job.max, 100); job.title = 'Xếp hạng đối thủ: ' + job.keywords.slice(0, 3).join(', ') + ' (' + job.country + ')'; }
+  else if (k === 'keywords'){ job.keywords = $('kw').value.split('\n').map(s => s.trim()).filter(Boolean); if (!job.keywords.length) return $('gmsg').textContent = 'Nhập ít nhất một từ khóa.'; job.match = $('match').value.trim(); job.brands = +$('brands').value; job.title = job.keywords.slice(0, 3).join(', ') + ' (' + job.country + ')'; }
   if (k === 'brand'){ job.brand = $('brand').value.trim(); if (!job.brand) return $('gmsg').textContent = 'Nhập tên thương hiệu.'; job.title = 'Thương hiệu ' + job.brand + ' (' + job.country + ')'; }
   if (k === 'page'){ job.pageId = $('pid').value.trim(); if (!job.pageId) return $('gmsg').textContent = 'Nhập page ID.'; job.title = 'Page ' + job.pageId + ' (' + job.country + ')'; }
   $('go').disabled = true; $('gmsg').textContent = 'Đang gửi...';
@@ -242,18 +244,27 @@ function renderRep(){
   if (j.status !== 'done' || !j.result){ $('rep').innerHTML = '<div class="card"><h2>' + esc(j.title) + '</h2><p><span class="st ' + j.status + '">' + STL[j.status] + '</span></p>' + (j.error ? '<div class="err">' + esc(j.error) + '</div>' : '<p class="muted">' + (j.status === 'pending' ? 'Đang chờ máy chạy nền nhận việc.' : 'Máy chạy nền đang quét, trang tự cập nhật.') + '</p>') + '<button class="sec del" id="jdel">Xóa lượt quét</button></div>'; $('jdel').onclick = delJob; return; }
   if (j.result.kalo){ $('rep').innerHTML = '<div class="card"><h2>' + esc(j.title) + '</h2><p class="muted">Kết quả nằm ở tab Kalodata.</p><button class="sec del" id="jdel">Xóa lượt quét</button></div>'; $('jdel').onclick = delJob; return; }
   const R = j.result, by = id => R.ads.find(a => a.id === id);
-  const win = R.winners.map(by).filter(Boolean), test = R.testing.map(by).filter(Boolean);
+  if (j.kind === 'rank'){
+    $('rep').innerHTML = '<div class="card"><h2>' + esc(j.title) + '</h2><div class="muted">Quét ' + when(R.scannedAt) + ' · thị trường ' + esc(R.country) + ' · ' + R.adCount + ' quảng cáo · ' + R.creatives + ' creative' + (R.templateAds ? ' (đã loại ' + R.templateAds + ' ad mẫu DCO)' : '') + '</div><div style="margin-top:10px"><button class="sec del" id="jdel">Xóa</button></div></div>' +
+      rankPanel(R) + '<div class="card"><h2>Dán phân tích của Claude</h2><textarea id="ajson" placeholder=\'[{"ad_id":"page:...","analysis":{...}}]\'></textarea><div style="margin-top:8px"><button class="pri" id="asave">Lưu phân tích</button> <span id="amsg" class="muted"></span></div></div>';
+    $('jdel').onclick = delJob; if ($('cpg')) $('cpg').onclick = copyPageAsk; bindSave(j); return;
+  }
+  const win =R.winners.map(by).filter(Boolean), test = R.testing.map(by).filter(Boolean);
   let n = 0;
   const brandSec = (R.byBrand || []).filter(b => b.winners.length).map(b => '<h2>Ad win của ' + esc(b.page_name) + '</h2><p class="muted">' + b.count + ' ad đang chạy</p>' + b.winners.map(by).filter(Boolean).map((a, i) => adCard(a, i + 1)).join('')).join('');
   $('rep').innerHTML = '<div class="card"><h2>' + esc(j.title) + '</h2><div class="muted">Quét ' + when(R.scannedAt) + ' · thị trường ' + esc(R.country) + ' · ' + R.adCount + ' quảng cáo · ' + R.creatives + ' creative' + (R.templateAds ? ' (đã loại ' + R.templateAds + ' ad mẫu DCO chưa điền nội dung)' : '') + '</div>' +
    '<div style="margin-top:10px"><button class="sec" id="cq">Copy để hỏi Claude</button> <button class="sec" id="cx">Tải Excel (CSV)</button> <button class="sec del" id="jdel">Xóa</button> <span id="cmsg" class="muted"></span></div></div>' +
-   rankPanel(R) + keyPanel(R, win.concat(test)) +
+   keyPanel(R, win.concat(test)) +
    '<h2>Top ' + win.length + ' ad thắng của đối thủ <span class="muted" style="font-weight:400">· bấm vào ad để mở chi tiết</span></h2>' + (win.map(a => adCard(a, ++n)).join('') || '<div class="note">Chưa có ad nào chạy đủ 7 ngày.</div>') +
    (test.length ? '<h2>Đang test (mới dưới 7 ngày, nhiều biến thể)</h2>' + test.map(a => adCard(a, ++n, 'đang test')).join('') : '') + brandSec +
+   '<h2>Top page trong ngành</h2><div class="card" style="overflow-x:auto"><table><tr><th>Page</th><th>Số ad</th><th>Creative</th><th>Mới 7 ngày</th><th>Lâu nhất</th><th>TB ngày</th><th>Format / CTA chính</th></tr>' + R.pages.map(p => '<tr><td><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=' + esc(R.country) + '&view_all_page_id=' + esc(p.page_id) + '">' + esc(p.page_name) + '</a></td><td>' + p.ads + '</td><td>' + p.creatives + '</td><td>' + p.new7 + '</td><td>' + p.max_days + ' ngày</td><td>' + p.avg_days + ' ngày</td><td>' + esc(p.fmt) + ' · ' + esc(p.cta) + '</td></tr>').join('') + '</table><p class="muted" style="margin:8px 0 0">Muốn bảng xếp hạng đối thủ kèm sản phẩm, angle, offer: chọn kiểu quét "Xếp hạng top đối thủ trong ngành".</p></div>' +
    '<div class="two"><div class="card"><h3>Format phổ biến</h3>' + bars(R.fmt, R.adCount) + '</div><div class="card"><h3>CTA phổ biến</h3>' + bars(R.cta, R.adCount) + '</div></div>' +
    '<div class="card"><h2>Dán phân tích của Claude</h2><textarea id="ajson" placeholder=\'[{"ad_id":"...","analysis":{...}}]\'></textarea><div style="margin-top:8px"><button class="pri" id="asave">Lưu phân tích</button> <span id="amsg" class="muted"></span></div></div>';
   $('jdel').onclick = delJob;
-  $('cq').onclick = copyAsk; $('cx').onclick = csv; if ($('cpg')) $('cpg').onclick = copyPageAsk;
+  $('cq').onclick = copyAsk; $('cx').onclick = csv;
+  bindSave(j);
+}
+function bindSave(j){
   $('asave').onclick = async () => {
     try{ let t = $('ajson').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); let d = JSON.parse(t); if (!Array.isArray(d)) d = [d];
       const m = {}; d.forEach(x => { if (x.ad_id && x.analysis) m[String(x.ad_id)] = x.analysis; }); if (!Object.keys(m).length) throw new Error('Cần mảng có ad_id và analysis.');
