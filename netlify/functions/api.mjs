@@ -48,7 +48,7 @@ export default async (req) => {
       const ads = (await Promise.all(blobs.map((x) => store.get(x.key, { type: "json" })))).filter(Boolean);
       ads.sort((a, c) => (c.savedAt || 0) - (a.savedAt || 0));
       // rút gọn khung hình để danh sách nhẹ; mở chi tiết sẽ tải đủ
-      const light = ads.map((a) => ({ ...a, thumbs: (a.thumbs || []).slice(0, 4), _partial: (a.thumbs || []).length > 4 }));
+      const light = ads.map((a) => { const { images, ...r } = a; return { ...r, thumbs: (a.thumbs || []).slice(0, 4), _partial: (a.thumbs || []).length > 4 || !!images }; });
       return json({
         key: process.env.GEMINI_API_KEY || "",
         model: process.env.GEMINI_MODEL || "gemini-flash-latest",
