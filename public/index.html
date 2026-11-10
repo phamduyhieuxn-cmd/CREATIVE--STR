@@ -330,13 +330,13 @@ td,th{font-size:14px}
   <div class="row">
     <div>
       <div class="card">
-        <h2>1. Tải video ad</h2>
-        <div class="drop" id="drop">Kéo video vào đây hoặc bấm để chọn file<br><span class="muted">Khung hình được tách trên máy bạn. Khi bấm phân tích, video được gửi tới Gemini (cần API key ở tab Cài đặt Gemini)</span></div>
-        <input type="file" id="file" accept="video/*" class="hidden">
+        <h2 id="uph">1. Tải video hoặc ảnh ad</h2>
+        <div class="drop" id="drop">Kéo video hoặc ảnh vào đây, hoặc bấm để chọn file<br><span class="muted">Ad carousel: chọn nhiều ảnh cùng lúc (tối đa 8, xếp theo tên file). Video được tách khung hình trên máy bạn. Khi bấm phân tích, video hoặc ảnh được gửi tới Gemini (cần API key ở tab Cài đặt Gemini)</span></div>
+        <input type="file" id="file" accept="video/*,image/*" multiple class="hidden">
         <div id="vwrap" class="hidden" style="margin-top:12px">
           <video id="vid" controls playsinline></video>
           <div class="muted" id="vinfo" style="margin-top:6px"></div>
-          <h3>Khung hình tách tự động</h3>
+          <h3 id="fh3">Khung hình tách tự động</h3>
           <div class="frames" id="frames"></div>
         </div>
       </div>
@@ -350,9 +350,9 @@ td,th{font-size:14px}
         <select id="kind"><option value="ref">Ad của người khác (để học hỏi)</option><option value="own">Ad của LIGHTSOUL (để đưa số liệu, làm biến thể)</option></select>
         <label>Nguồn (link, ghi chú)</label>
         <input type="text" id="source" placeholder="Link TikTok / Thư viện quảng cáo Meta">
-        <label>Lời thoại và chữ trên video (tuỳ chọn, bắt buộc nếu video lớn hơn 14 MB)</label>
+        <label id="lbl_tr">Lời thoại và chữ trên video (tuỳ chọn, bắt buộc nếu video lớn hơn 14 MB)</label>
         <textarea id="transcript" placeholder="Dán lời thoại, chữ hiện trên hình theo thứ tự thời gian. Càng đủ, phân tích càng đúng."></textarea>
-        <label>Mô tả cảnh quay (tuỳ chọn)</label>
+        <label id="lbl_sc">Mô tả cảnh quay (tuỳ chọn)</label>
         <textarea id="scenes" placeholder="Ví dụ: 0-4s: đèn sáng trên bàn gỗ, tay chạm công tắc. 5-11s: cận cảnh hai tay nâng đèn..."></textarea>
         <label>Số liệu / lý do bạn thấy hay (tuỳ chọn)</label>
         <textarea id="notes" style="min-height:50px" placeholder="Ví dụ: nhiều like, comment hỏi mua, chạy lâu trong thư viện quảng cáo..."></textarea>
@@ -360,7 +360,7 @@ td,th{font-size:14px}
           <button class="pri" id="go">Phân tích và lưu vào thư viện</button>
         </div>
         <div id="msg"></div>
-        <div class="note"><b>Gemini xem và nghe video</b> nên bạn không cần nhập lời thoại. Nếu muốn, có thể thêm ghi chú hoặc lời thoại để đối chiếu. Video đến khoảng 14 MB gửi nguyên video (nghe được âm thanh); video lớn hơn sẽ gửi các khung hình (cần dán lời thoại).</div>
+        <div class="note"><b>Gemini xem và nghe video</b> nên bạn không cần nhập lời thoại. Nếu muốn, có thể thêm ghi chú hoặc lời thoại để đối chiếu. Video đến khoảng 14 MB gửi nguyên video (nghe được âm thanh); video lớn hơn sẽ gửi các khung hình (cần dán lời thoại). <b>Ad ảnh hoặc carousel:</b> Gemini đọc từng ảnh và chữ trên ảnh; nên dán nội dung bài đăng, headline và nút CTA vào ô bên trên để phân tích đúng hơn.</div>
       </div>
     </div>
   </div>
@@ -486,16 +486,75 @@ const drop = $('drop'), file = $('file');
 drop.onclick = () => file.click();
 drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) handle(e.dataTransfer.files[0]); };
-file.onchange = () => { if (file.files[0]) handle(file.files[0]); };
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files.length) handleFiles([...e.dataTransfer.files]); };
+file.onchange = () => { const fs = [...file.files]; file.value = ''; if (fs.length) handleFiles(fs); };
 
+
+function setUploadMode(m){
+  const img = m === 'image';
+  $('lbl_tr').textContent = img ? 'Nội dung bài đăng, headline, nút CTA (tuỳ chọn)' : 'Lời thoại và chữ trên video (tuỳ chọn, bắt buộc nếu video lớn hơn 14 MB)';
+  $('lbl_sc').textContent = img ? 'Mô tả ảnh (tuỳ chọn)' : 'Mô tả cảnh quay (tuỳ chọn)';
+  $('fh3').textContent = img ? 'Ảnh ad' : 'Khung hình tách tự động';
+}
+// thu nhỏ ảnh về JPEG: bản lớn để gửi Gemini và xem lại, bản nhỏ làm hình đại diện trong thư viện
+function imgToJpeg(f, maxSide, q){
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, maxSide / Math.max(im.naturalWidth, im.naturalHeight));
+      const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.drawImage(im, 0, 0, w, h);
+      URL.revokeObjectURL(u);
+      res({d: cv.toDataURL('image/jpeg', q), w: w, h: h});
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Không đọc được ảnh ' + f.name + ' (dùng JPG, PNG hoặc WEBP).')); };
+    im.src = u;
+  });
+}
+function handleFiles(fs){
+  const imgs = fs.filter(f => f.type.startsWith('image/'));
+  if (imgs.length) return handleImages(imgs);
+  return handle(fs[0]);
+}
+async function handleImages(fs){
+  fs = fs.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
+  let msg = '';
+  if (fs.length > 8){ fs = fs.slice(0, 8); msg = '<div class="note">Mỗi ad nhận tối đa 8 ảnh, đã lấy 8 ảnh đầu theo tên file.</div>'; }
+  $('msg').innerHTML = msg;
+  setUploadMode('image');
+  try{ $('vid').pause(); }catch(e){}
+  $('vid').classList.add('hidden');
+  $('vwrap').classList.remove('hidden');
+  $('vinfo').textContent = 'Đang xử lý ảnh...';
+  $('frames').innerHTML = '';
+  cur = {media: 'image', thumbs: [], frames: [], images: [], duration: 0, name: fs[0].name, file: null};
+  try{
+    for (let i = 0; i < fs.length; i++){
+      const big = await imgToJpeg(fs[i], 1024, 0.8), small = await imgToJpeg(fs[i], 360, 0.6);
+      cur.images.push({d: big.d, w: big.w, h: big.h});
+      cur.thumbs.push({t: i + 1, d: small.d});
+      const fig = document.createElement('figure');
+      fig.innerHTML = '<img src="' + small.d + '"><figcaption>Ảnh ' + (i + 1) + '</figcaption>';
+      $('frames').appendChild(fig);
+    }
+  }catch(e){
+    cur = {thumbs: [], frames: [], duration: 0, name: '', file: null};
+    $('frames').innerHTML = ''; $('vinfo').textContent = '';
+    $('msg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>';
+    return;
+  }
+  if (!$('title').value) $('title').value = fs[0].name.replace(/\.[^.]+$/, '');
+  $('vinfo').textContent = fs.length + ' ảnh' + (fs.length > 1 ? ' (carousel, xếp theo tên file)' : '') + '. Gemini sẽ đọc cả chữ trên ảnh.';
+}
 async function handle(f){
-  if (!f.type.startsWith('video/')) { $('msg').innerHTML = '<div class="err">Vui lòng chọn file video.</div>'; return; }
+  if (!f.type.startsWith('video/')) { $('msg').innerHTML = '<div class="err">Vui lòng chọn file video hoặc ảnh.</div>'; return; }
+  setUploadMode('video'); $('msg').innerHTML = '';
   const url = URL.createObjectURL(f);
   const v = $('vid');
   v.src = url; v.muted = true;
   $('vwrap').classList.remove('hidden');
-  cur = {thumbs: [], frames: [], duration: 0, name: f.name, file: f};
+  cur = {media: 'video', thumbs: [], frames: [], duration: 0, name: f.name, file: f};
   if (!$('title').value) $('title').value = f.name.replace(/\.[^.]+$/, '');
   $('frames').innerHTML = '<span class="muted">Đang tách khung hình...</span>';
   const ok = await new Promise(r => { v.onloadedmetadata = () => r(true); v.onerror = () => r(false); setTimeout(() => r(false), 3000); });
@@ -630,15 +689,46 @@ function parseJSON(txt){
 }
 const LIMIT = 14 * 1024 * 1024;
 
+const AW_RULE = SYS.slice(SYS.indexOf('Nếu hook hoặc 3 giây đầu'), SYS.indexOf(' Nếu lời thoại hoặc chữ trên hình không phải tiếng Việt'));
+const FRAME_RULE = SYS.slice(SYS.indexOf('Khung phân tích:'), SYS.indexOf('- Visual breakdown chia theo'));
+const SYS_IMG = `Bạn là chuyên gia creative cho LIGHTSOUL (đèn decor và quà tặng: Đèn Vũ Trụ, Đèn Mây Xoay, set quà; thị trường Việt Nam, chạy Meta và TikTok).
+Nhiệm vụ: phân tích MỘT ad dạng ẢNH (một ảnh, hoặc carousel nhiều ảnh theo đúng thứ tự gửi) mà người dùng thấy hay để học ý tưởng. Hãy xem kỹ từng ảnh và đọc mọi chữ trên ảnh. Không bịa; nếu không rõ thì ghi "không rõ".
+Ad ảnh không có âm thanh và không có dòng thời gian: người xem quyết định trong khoảnh khắc lướt. Hook là thứ mắt thấy đầu tiên (ảnh đầu, chữ lớn nhất, headline, khuôn mặt hoặc sản phẩm nổi bật). Với carousel, xét cách các ảnh dẫn người xem đi từ ảnh này sang ảnh kế.
+${FRAME_RULE}- Với ad ảnh, mã biến thể: _H1 headline hoặc chữ chính, _V1 ảnh chính hoặc bố cục, _O1 offer, _C1 CTA hoặc nút, _P1 proof, _F1 đổi format (ảnh sang carousel hoặc video). Thứ tự đổi: headline và ảnh đầu trước, rồi offer, CTA, proof, format sau cùng.
+- Visual breakdown chia theo từng ảnh (Ảnh 1, Ảnh 2...), ghi chữ trên ảnh, bố cục, màu sắc, ánh sáng.
+${MECH_RULE}
+Chỉ trả về JSON hợp lệ theo schema:
+{"summary":"1-2 câu vì sao ad có thể hiệu quả","transcript_goc":"toàn bộ chữ trên các ảnh đúng ngôn ngữ gốc, ghi theo từng ảnh, ví dụ [Ảnh 1] ...; kèm nội dung bài đăng nếu người dùng cung cấp",
+"transcript":"bản dịch tiếng Việt tự nhiên của toàn bộ chữ trên ảnh, cùng cách ghi theo ảnh",
+"language":"ngôn ngữ gốc của ad",
+"hook":{"text":"headline hoặc chữ chính thu hút nhất, dịch sang tiếng Việt","text_goc":"bản gốc nếu không phải tiếng Việt","type":"loại hook","concept":"ý tưởng và cơ chế khiến người xem dừng lại khi lướt, 1-2 câu","first3s":"ấn tượng đầu tiên khi lướt: ảnh đầu, chữ lớn nhất, màu, điểm nhìn đầu tiên"},
+${MECH_SCHEMA}
+"tags":{"angle":"","persona":"","awareness":"Unaware|Problem aware|Solution aware|Product aware|Most aware","format":"ảnh đơn hoặc carousel, kèm kiểu (lifestyle, so sánh, bảng giá, UGC...)","offer":""},
+"awareness_reason":"vì sao chọn tầng này, 1 câu, trích đúng chữ hoặc chi tiết trên ảnh làm căn cứ",
+"key_factor":"MỘT yếu tố quyết định nhất khiến ad hiệu quả, 1-2 câu, đây là nhận định chứ không phải số liệu",
+"fit":{"level":"tốt|tạm|lệch","note":"format ảnh này hợp hay không hợp với tầng nhận thức của ad và vì sao, 1-2 câu"},
+"emotion":[],
+"visual":[{"time":"Ảnh 1","scene":"nội dung ảnh và chữ trên ảnh (kèm bản gốc trong ngoặc nếu không phải tiếng Việt)","camera":"bố cục, màu sắc, ánh sáng, điểm nhìn đầu tiên","purpose":"tác dụng với người xem"}],
+"beats":[{"beat":"Hook","present":true,"note":"xét qua ảnh, chữ trên ảnh và nội dung bài đăng nếu có"}],
+"strengths":[""],"weaknesses":[""],
+"variants":[{"code":"_H1","change":"đổi gì","idea":"ý tưởng cụ thể cho LIGHTSOUL","hypothesis":"giả thuyết cần kiểm chứng của biến thể này","priority":"cao|vừa|thấp"}],
+"lessons":["bài học áp dụng cho LIGHTSOUL"],"compliance":["điều cần tránh khi áp dụng"]}
+${AW_RULE} Có đủ 9 beat và 5 đến 7 biến thể. Phần emotion để mảng rỗng vì ad ảnh không có dòng thời gian. Mọi chữ trên ảnh nếu không phải tiếng Việt thì dịch sang tiếng Việt tự nhiên (không dịch từng chữ) và ghi bản gốc trong ngoặc ở phần visual.`;
+
 $('go').onclick = async () => {
-  const btn = $('go'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Gemini đang xem video...';
+  const btn = $('go'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>' + (cur.media === 'image' ? 'Gemini đang xem ảnh...' : 'Gemini đang xem video...');
   $('msg').innerHTML = '';
   try{
-    if (!cur.file) throw new Error('Hãy tải một video lên trước.');
-    const extra = {ten:$('title').value, nguon:$('source').value, loi_thoai:$('transcript').value.trim(), mo_ta:$('scenes').value.trim(), ghi_chu:$('notes').value.trim(), thoi_luong_giay: cur.duration?Math.round(cur.duration):'không rõ'};
+    if (cur.media === 'image'){ if (!cur.images || !cur.images.length) throw new Error('Hãy tải ảnh lên trước.'); } else if (!cur.file) throw new Error('Hãy tải một video hoặc ảnh lên trước.');
+    const extra = {ten:$('title').value, nguon:$('source').value, loi_thoai:$('transcript').value.trim(), mo_ta:$('scenes').value.trim(), ghi_chu:$('notes').value.trim(), thoi_luong_giay: cur.media === 'image' ? 'ad ảnh, không có thời lượng' : (cur.duration?Math.round(cur.duration):'không rõ')};
     const ctx = 'Thông tin người dùng cung cấp (có thể để trống): ' + JSON.stringify(extra);
     let parts, mode;
-    if (cur.file.size <= LIMIT){
+    if (cur.media === 'image'){
+      mode = 'ảnh';
+      parts = [];
+      cur.images.forEach((im, i) => { parts.push({text:'Ảnh ' + (i + 1) + '/' + cur.images.length + ':'}); parts.push({inline_data:{mime_type:'image/jpeg', data: im.d.split(',')[1]}}); });
+      parts.push({text: SYS_IMG + '\n\nAd gồm ' + cur.images.length + ' ảnh' + (cur.images.length > 1 ? ' (carousel, đúng thứ tự trên)' : '') + '.\n' + ctx});
+    } else if (cur.file.size <= LIMIT){
       mode = 'video';
       parts = [{inline_data:{mime_type: cur.file.type || 'video/mp4', data: await b64(cur.file)}}, {text: SYS + '\n\n' + ctx}];
     } else {
@@ -654,14 +744,15 @@ $('go').onclick = async () => {
     awGuardApply(an.analysis || an);
     const entry = {
       id: 'ad_' + Date.now(), title: extra.ten || cur.name || 'Ad không tên', source: extra.nguon,
-      date: new Date().toISOString().slice(0, 10), duration: cur.duration || 0,
-      thumbs: cur.thumbs.filter((_, i, a) => a.length <= 6 || i % Math.ceil(a.length / 6) === 0).slice(0, 6),
+      date: new Date().toISOString().slice(0, 10), duration: cur.duration || 0, media: cur.media === 'image' ? 'image' : undefined, images: cur.media === 'image' ? cur.images.map(im => ({d: im.d})) : undefined,
+      thumbs: cur.media === 'image' ? cur.thumbs : cur.thumbs.filter((_, i, a) => a.length <= 6 || i % Math.ceil(a.length / 6) === 0).slice(0, 6),
       kind: $('kind').value, transcript: an.transcript || extra.loi_thoai || '', transcript_goc: an.transcript_goc || '', author: NAME, notes: extra.ghi_chu, analysis: an
     };
     lib.unshift(entry);
     await api('put', {entry: entry});
-    try{ await vPut(entry.id, cur.file); }catch(e){ console.warn('Không lưu được video gốc', e); }
+    if (cur.media !== 'image'){ try{ await vPut(entry.id, cur.file); }catch(e){ console.warn('Không lưu được video gốc', e); } }
     showDetail(entry.id, true);
+    if (cur.media === 'image') return;
     const note = (m, bad) => { const e = $('msg2'); if (e) e.innerHTML = '<div class="' + (bad ? 'err' : 'card') + '">' + esc(m) + '</div>'; };
     note('Đang chia sẻ video cho cả đội... 0%');
     vUpload(entry.id, cur.file, p => note('Đang chia sẻ video cho cả đội... ' + p + '%')).then(() => note('Đã chia sẻ video, cả đội xem được video gốc.')).catch(err => note('Chưa chia sẻ được video: ' + (err.message || err) + '. Mở ad và bấm "Chia sẻ video này cho cả đội" để thử lại.', true));
@@ -1610,6 +1701,10 @@ function renderEdit(x){
   window.scrollTo(0, 0);
 }
 
+function imgGallery(x){
+  const L = (x.images && x.images.length) ? x.images : (x.thumbs || []);
+  return '<div style="display:flex;gap:8px;overflow-x:auto">' + L.map((f, i) => '<figure style="margin:0;flex:0 0 auto"><img src="' + f.d + '" style="max-height:520px;max-width:100%;border-radius:8px;display:block"><figcaption class="muted" style="text-align:center">Ảnh ' + (i + 1) + '</figcaption></figure>').join('') + '</div>';
+}
 function showDetail(id, switchTab){
   const x = lib.find(i => i.id === id); if (!x) return;
   if (x._partial){ $('libtop').classList.add('hidden'); $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden'); $('detail').innerHTML = '<p class="muted">Đang tải...</p>'; api('get', {id: id}).then(f => { Object.assign(x, f); delete x._partial; showDetail(id, switchTab); }).catch(e => { $('detail').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }); return; }
@@ -1629,8 +1724,8 @@ function showDetail(id, switchTab){
     '<div class="hero"><h1 class="hero-t">' + esc(x.title) + ' <button class="sec" id="renbtn" style="padding:2px 10px;font-size:12px;vertical-align:middle">Đổi tên</button></h1><div class="muted">' + esc(x.date) + (x.author ? ' - thêm bởi ' + esc(x.author) : '') + (x.source ? ' - ' + (/^https?:\/\//i.test(x.source) ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source)) : '') + '</div>' +
     '<div class="kpis">' + kpi('Tầng nhận thức', t.awareness) + kpi('Loại hook', hk.type) + '<div class="kpi"><div class="kl">Beat có mặt</div><div class="kv">' + nb + '/' + nbt + '</div>' + beatMeter(a) + '</div>' + (own ? kpi('Kế hoạch cải tiến', a.plan ? 'Đã có' : 'Chưa có') : kpi('Phần Claude', x.mechBy === 'Claude' ? 'Đã có' : 'Chưa có')) + '</div>' +
     (a.key_factor ? keyBox(a) : '<div class="keybox empty">Chưa có "Yếu tố quyết định nhất". Bấm "Copy để hỏi Claude" để bổ sung.</div>') + awWarnBox(x) + fitBox(x) +
-    '<div class="hero-grid"><div><div id="vbox" style="margin:0 0 10px"><span class="muted">Đang tải video gốc...</span></div>' +
-    '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div></div>' +
+    '<div class="hero-grid"><div><div id="vbox" style="margin:0 0 10px">' + (x.media === 'image' ? imgGallery(x) : '<span class="muted">Đang tải video gốc...</span>') + '</div>' +
+    (x.media === 'image' ? '' : '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div>') + '</div>' +
     '<div><p class="sum">' + esc(a.summary) + '</p>' +
     '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
     '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + '</div>' + (hk.concept ? '<h3>Concept của hook</h3><div>' + esc(hk.concept) + '</div>' : '') + (hk.first3s ? '<h3>3 giây đầu</h3><div>' + esc(hk.first3s) + '</div>' : '') + '</div></div>' +
@@ -1640,7 +1735,7 @@ function showDetail(id, switchTab){
     '<div class="dtabs">' + (own ? '<button class="dtab on" data-p="my">Số liệu và cải tiến</button>' : '') + '<button class="dtab' + (own ? '' : ' on') + '" data-p="ov">Tổng quan</button><button class="dtab" data-p="vs">Visual và Script</button><button class="dtab" data-p="mc">Cơ chế và áp dụng</button><button class="dtab" data-p="vr">Biến thể</button><button class="dtab" data-p="tx">Lời thoại</button></div>' +
     (own ? '<div class="dpanel" data-p="my">' + ownPanel(x) + '</div>' : '') + '<div class="dpanel' + (own ? ' hidden' : '') + '" data-p="ov">' + (emoChart(a) || '') + '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
     '<div class="row"><div class="card"><h2>Bài học áp dụng</h2>' + list(a.lessons) + '</div><div class="card"><h2>Lưu ý compliance</h2>' + list(a.compliance) + '</div></div></div>' +
-    '<div class="dpanel hidden" data-p="vs">' + prodBrief(x) + '<div class="card"><h2>Visual breakdown</h2><div style="overflow-x:auto"><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' +
+    '<div class="dpanel hidden" data-p="vs">' + prodBrief(x) + '<div class="card"><h2>Visual breakdown</h2><div style="overflow-x:auto"><table><tr>' + (x.media === 'image' ? '<th style="width:90px">Ảnh</th><th>Nội dung và chữ trên ảnh</th><th>Bố cục, màu và ánh sáng</th>' : '<th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th>') + '<th>Tác dụng</th></tr>' +
     (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div></div>' +
     '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' +
     (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div></div>' +
@@ -1687,7 +1782,7 @@ function showDetail(id, switchTab){
     }catch(e){}
     return false;
   };
-  vGet(id).then(async b => {
+  if (x.media !== 'image') vGet(id).then(async b => {
     if (b){ showV(b); const has = await srvVideo(true); if (!has) offerShare(b); }
     else { const ok = await srvVideo(false); if (!ok) attachUI('Video gốc chưa được chia sẻ lên máy chủ. Xem bằng link ở ô Nguồn, hoặc nhờ người đã đăng ad này mở ad và bấm "Chia sẻ video này cho cả đội".'); }
   }).catch(() => attachUI('Trình duyệt không cho lưu video ở chế độ này.'));
@@ -1763,10 +1858,10 @@ function viewerMain(DATA){
     const link = /^https?:\/\//i.test(x.source || '') ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Xem video gốc</a>' : esc(x.source || '');
     $('detail').innerHTML = '<div class="bar"><a class="sec" href="#">Quay lại thư viện</a><button class="sec" id="cl">Sao chép link ad này</button></div>' +
       '<div class="card"><h2>' + esc(x.title) + '</h2><div class="muted">' + esc(x.date) + (link ? ' - ' + link : '') + '</div>' +
-      '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + fmtT(f.t) + '</figcaption></figure>').join('') + '</div><p>' + esc(a.summary) + '</p>' + keyBox(a) + beatMeter(a) +
+      '<div class="frames">' + (x.thumbs || []).map(f => '<figure><img src="' + f.d + '"><figcaption>' + (x.media === 'image' ? 'Ảnh ' + f.t : fmtT(f.t)) + '</figcaption></figure>').join('') + '</div><p>' + esc(a.summary) + '</p>' + keyBox(a) + beatMeter(a) +
       '<div><span class="tag">Angle: ' + esc(t.angle) + '</span><span class="tag">Persona: ' + esc(t.persona) + '</span><span class="tag">' + esc(t.awareness) + '</span><span class="tag g">Format: ' + esc(t.format) + '</span>' + (t.offer ? '<span class="tag">Offer: ' + esc(t.offer) + '</span>' : '') + '</div>' +
       '<h3>Hook</h3><div>' + esc(hk.text) + (hk.text_goc ? ' <span class="muted">(' + esc(hk.text_goc) + ')</span>' : '') + (hk.type ? ' <span class="tag">' + esc(hk.type) + '</span>' : '') + '</div>' + (hk.concept ? '<h3>Concept của hook</h3><div>' + esc(hk.concept) + '</div>' : '') + (hk.first3s ? '<h3>3 giây đầu</h3><div>' + esc(hk.first3s) + '</div>' : '') + '</div>' + (x.myIdea ? '<div class="card" style="border-color:#6C5CC4"><h2>Idea của tôi</h2><div style="white-space:pre-wrap">' + esc(x.myIdea) + '</div></div>' : '') +
-      emoChart(a) + mechCard(a) + '<div class="card"><h2>Visual breakdown</h2><table><tr><th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th><th>Tác dụng</th></tr>' + (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
+      emoChart(a) + mechCard(a) + '<div class="card"><h2>Visual breakdown</h2><table><tr>' + (x.media === 'image' ? '<th style="width:90px">Ảnh</th><th>Nội dung và chữ trên ảnh</th><th>Bố cục, màu và ánh sáng</th>' : '<th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th>') + '<th>Tác dụng</th></tr>' + (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div>' +
       '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' + (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div>' +
       '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
       '<div class="card"><h2>Ý tưởng biến thể cho LIGHTSOUL</h2><table><tr><th style="width:80px">Mã</th><th style="width:70px">Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th><th>Giả thuyết</th></tr>' + (a.variants || []).map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.priority) + '</td><td>' + esc(r.change) + '</td><td>' + esc(r.idea) + '</td><td>' + esc(r.hypothesis) + '</td></tr>').join('') + '</table></div>' +
