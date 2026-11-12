@@ -49,6 +49,10 @@ details.ad>summary::-webkit-details-marker{display:none}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0 14px}.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.kpi b{display:block;font-size:20px;color:var(--acc)}.kpi span{font-size:12px;color:var(--mut)}
 .kcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.kcol{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.kcol h4{margin:0 0 6px;font-size:13px;color:var(--acc)}.kcol ul{margin:0;padding-left:18px;font-size:13px}.kcol li{margin-bottom:4px}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:16px}.fcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer}.fcard:hover{border-color:var(--acc2);box-shadow:0 2px 10px rgba(75,63,143,.12)}.fcard b{display:block;font-size:16px;margin:6px 0 2px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px;margin:12px 0}.dcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}.dcard h4{margin:0 0 8px;font-size:13px;color:var(--acc)}
+.dbar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px}.dl{width:28px;color:var(--mut);font-weight:700}.dtrack{flex:1;background:#F0EEF8;border-radius:5px;height:14px;overflow:hidden}.dtrack i{display:block;height:100%;border-radius:5px}.dv{width:130px;text-align:right;white-space:nowrap}
+.dstack{display:flex;height:16px;border-radius:6px;overflow:hidden;margin-bottom:8px}.dstack i{display:block;height:100%}.ddot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.dleg{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--mut)}
+.dtab{width:100%;border-collapse:collapse;font-size:12px}.dtab th,.dtab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}.dhot{text-align:center}.dgap{text-align:center;color:#B04A4A;background:#FDECEC;font-size:11px}
 .kfr{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.kfr figure{margin:0;flex:0 0 auto}.kfr img{height:200px;border-radius:8px;display:block;border:1px solid var(--line)}.kfr figcaption{font-size:12px;color:var(--mut);text-align:center}
 @media(max-width:700px){details.ad>summary{grid-template-columns:28px 56px minmax(0,1fr)}.chev{display:none}.th{width:56px;height:56px}}
 </style>
@@ -334,6 +338,49 @@ let KALO = [], KOPEN = '', KDONE = false;
 if (/#(kd|kalo)=/.test(location.hash)) setTimeout(() => { const t = document.querySelector('.tab[data-t="kalo"]'); if (t) t.click(); }, 0);
 // ô bảng: hỗ trợ link dạng [chữ](https://...)
 const KCELL = c => esc(c).replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, t, u) => '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>');
+// ===== Dashboard thư mục thương hiệu: số liệu từ bảng + nhãn phân loại trong phần phân tích (d.cat.format, d.cat.angle, d.awareness) =====
+const KNUM = s => { s = String(s || '').replace(/[₫$\s]/g, '').toLowerCase(); const m = /^([\d.]*\d(?:,\d+)?)(tỉ|tr|k|m|b)?$/.exec(s); if (!m) return 0; return parseFloat(m[1].replace(/\./g, '').replace(',', '.')) * ({'tỉ': 1e9, tr: 1e6, k: 1e3, m: 1e6, b: 1e9}[m[2]] || 1); };
+const KVND = n => n >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' tỉ' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' tr' : Math.round(n / 1e3) + 'k';
+const KAW = ['Unaware', 'Problem aware', 'Solution aware', 'Product aware', 'Most aware'];
+const KAWC = {'Unaware': '#9A9AB0', 'Problem aware': '#E5484D', 'Solution aware': '#F29F3D', 'Product aware': '#7C6FD0', 'Most aware': '#4B3F8F'};
+const kawN = s => { s = String(s || '').toLowerCase(); return s.includes('unaware') ? 'Unaware' : s.includes('problem') ? 'Problem aware' : s.includes('solution') ? 'Solution aware' : s.includes('product') ? 'Product aware' : s.includes('most') ? 'Most aware' : ''; };
+const KPAL = ['#4B3F8F', '#F29F3D', '#2FA37A', '#E5484D', '#5B8DEF', '#B05FD0', '#9A9AB0'];
+function kDash(k){
+  const cols = k.columns || [], ci = n => cols.indexOf(n), rows = k.rows || [], det = k.details || [];
+  const vs = rows.map((r, i) => { const d = det[i] || {}, c = d.cat || {}; return {n: r[0] || i + 1, rev: KNUM(r[ci('Doanh thu')]), sold: KNUM(r[ci('Lượt bán')]), views: KNUM(r[ci('Lượt xem')]), aw: kawN(d.awareness), fmt: c.format || '', ang: c.angle || ''}; });
+  const tot = vs.reduce((a, x) => a + x.rev, 0); if (!tot) return '';
+  const sold = vs.reduce((a, x) => a + x.sold, 0), pc = x => (x / tot * 100).toFixed(1).replace('.', ',') + '%';
+  const top1 = vs[0].rev, top3 = vs.slice(0, 3).reduce((a, x) => a + x.rev, 0), maxRev = Math.max.apply(null, vs.map(x => x.rev)) || 1;
+  const aovs = vs.map(x => x.sold ? x.rev / x.sold : 0), maxAov = Math.max.apply(null, aovs) || 1;
+  const lab = vs.some(x => x.aw);
+  // nhóm theo 1 trường: {tên, số video, doanh thu, đơn, giá trị đơn}
+  const grp = f => { const m = {}; vs.forEach(x => { const t = x[f] || 'Chưa phân loại'; const g = m[t] || (m[t] = {t, n: 0, rev: 0, sold: 0, ids: []}); g.n++; g.rev += x.rev; g.sold += x.sold; g.ids.push('#' + x.n); }); return Object.values(m).sort((a, b) => b.rev - a.rev); };
+  const stack = (g, col) => '<div class="dstack">' + g.map((x, i) => '<i title="' + esc(x.t) + ' ' + pc(x.rev) + '" style="width:' + (x.rev / tot * 100) + '%;background:' + col(x, i) + '"></i>').join('') + '</div>';
+  const gtab = (g, col) => '<table class="dtab"><tr><th></th><th>Nhóm</th><th>Video</th><th>% doanh thu</th><th>Giá trị đơn TB</th></tr>' + g.map((x, i) => '<tr><td><span class="ddot" style="background:' + col(x, i) + '"></span></td><td><b>' + esc(x.t) + '</b><div class="muted" style="font-size:11px">' + x.ids.join(' ') + '</div></td><td>' + x.n + '</td><td>' + pc(x.rev) + '</td><td>' + (x.sold ? KVND(x.rev / x.sold) : '-') + '</td></tr>').join('') + '</table>';
+  const gAw = KAW.map(a => { const l = vs.filter(x => x.aw === a); return {t: a, n: l.length, rev: l.reduce((s, x) => s + x.rev, 0), sold: l.reduce((s, x) => s + x.sold, 0), ids: l.map(x => '#' + x.n)}; });
+  const gF = grp('fmt'), gA = grp('ang');
+  const awCol = x => KAWC[x.t] || '#9A9AB0', pal = (x, i) => KPAL[i % KPAL.length];
+  // bản đồ nhiệt: tầng nhận thức × format
+  const fmts = gF.map(x => x.t);
+  const heat = lab && fmts.length ? '<div class="dcard" style="grid-column:1/-1"><h4>Bản đồ khoảng trống: tầng nhận thức × format (số video, % doanh thu)</h4><div style="overflow-x:auto"><table class="dtab"><tr><th>Tầng nhận thức</th>' + fmts.map(f => '<th>' + esc(f) + '</th>').join('') + '</tr>' + KAW.slice().reverse().map(a => '<tr><td><span class="ddot" style="background:' + KAWC[a] + '"></span><b>' + a + '</b></td>' + fmts.map(f => { const l = vs.filter(x => x.aw === a && (x.fmt || 'Chưa phân loại') === f); const r = l.reduce((s, x) => s + x.rev, 0); return l.length ? '<td class="dhot" style="background:rgba(75,63,143,' + (0.12 + 0.6 * r / tot) + ');color:' + (r / tot > 0.25 ? '#fff' : '#25223A') + '"><b>' + l.length + '</b> · ' + pc(r) + '<div style="font-size:11px">' + l.map(x => '#' + x.n).join(' ') + '</div></td>' : '<td class="dgap">trống</td>'; }).join('') + '</tr>').join('') + '</table></div><div class="muted" style="margin-top:6px">Ô "trống" là chỗ đối thủ chưa khai thác, có thể là cơ hội test cho LIGHTSOUL.</div></div>' : '';
+  // nhận định tự động
+  const ins = [];
+  ins.push('Video #1 chiếm ' + pc(top1) + ', top 3 chiếm ' + pc(top3) + ' tổng doanh thu: ' + (top3 / tot > 0.5 ? 'doanh thu rất tập trung vào vài video.' : 'doanh thu khá phân tán.'));
+  if (gF.length && gF[0].t !== 'Chưa phân loại') ins.push('Format ra tiền nhất: ' + gF[0].t + ' (' + gF[0].n + ' video, ' + pc(gF[0].rev) + ').');
+  if (gA.length && gA[0].t !== 'Chưa phân loại') ins.push('Angle ra tiền nhất: ' + gA[0].t + ' (' + gA[0].n + ' video, ' + pc(gA[0].rev) + ').');
+  const aovG = gA.filter(x => x.sold && x.t !== 'Chưa phân loại').sort((a, b) => b.rev / b.sold - a.rev / a.sold)[0];
+  if (aovG) ins.push('Giá trị đơn cao nhất: nhóm "' + aovG.t + '" (' + KVND(aovG.rev / aovG.sold) + '/đơn), so với mức trung bình toàn bộ ' + KVND(tot / (sold || 1)) + '/đơn.');
+  if (lab){ const miss = gAw.filter(x => !x.n).map(x => x.t); if (miss.length) ins.push('Chưa có video nào ở tầng: ' + miss.join(', ') + '.'); }
+  return '<h3>Dashboard</h3><div class="kpis"><div class="kpi"><b>' + KVND(tot) + '</b><span>Tổng doanh thu ' + vs.length + ' video</span></div><div class="kpi"><b>' + Math.round(sold).toLocaleString('vi-VN') + '</b><span>Tổng lượt bán</span></div><div class="kpi"><b>' + KVND(tot / (sold || 1)) + '</b><span>Giá trị đơn trung bình</span></div><div class="kpi"><b>' + pc(top1) + '</b><span>Video #1 / tổng</span></div><div class="kpi"><b>' + pc(top3) + '</b><span>Top 3 / tổng</span></div></div>' +
+    '<div class="keybox"><div class="pb-l" style="color:var(--acc)">Nhận định nhanh (tự tính từ số liệu)</div><ul style="margin:4px 0 0 18px;padding:0">' + ins.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>' +
+    '<div class="dgrid">' +
+    '<div class="dcard"><h4>Doanh thu từng video' + (lab ? ' (màu = tầng nhận thức)' : '') + '</h4>' + vs.map(x => '<div class="dbar"><span class="dl">#' + x.n + '</span><div class="dtrack"><i style="width:' + (x.rev / maxRev * 100) + '%;background:' + (KAWC[x.aw] || '#7C6FD0') + '"></i></div><span class="dv">' + KVND(x.rev) + ' · ' + pc(x.rev) + '</span></div>').join('') + (lab ? '<div class="dleg">' + KAW.filter(a => vs.some(x => x.aw === a)).map(a => '<span><span class="ddot" style="background:' + KAWC[a] + '"></span>' + a + '</span>').join('') + '</div>' : '') + '</div>' +
+    '<div class="dcard"><h4>Giá trị đơn từng video (doanh thu ÷ lượt bán)</h4>' + vs.map((x, i) => '<div class="dbar"><span class="dl">#' + x.n + '</span><div class="dtrack"><i style="width:' + (aovs[i] / maxAov * 100) + '%;background:#2FA37A"></i></div><span class="dv">' + (x.sold ? KVND(aovs[i]) : '-') + '/đơn</span></div>').join('') + '<div class="muted" style="margin-top:6px">Hai cụm giá trị đơn khác nhau thường là hai kiểu offer khác nhau (giá thấp và quà tặng kèm).</div></div>' +
+    (lab ? '<div class="dcard"><h4>Tỉ trọng doanh thu theo tầng nhận thức</h4>' + stack(gAw.filter(x => x.n), awCol) + gtab(gAw.filter(x => x.n), awCol) + '</div>' : '') +
+    (gF.length > 1 || (gF[0] && gF[0].t !== 'Chưa phân loại') ? '<div class="dcard"><h4>Tỉ trọng doanh thu theo format</h4>' + stack(gF, pal) + gtab(gF, pal) + '</div>' : '') +
+    (gA.length > 1 || (gA[0] && gA[0].t !== 'Chưa phân loại') ? '<div class="dcard"><h4>Tỉ trọng doanh thu theo angle</h4>' + stack(gA, pal) + gtab(gA, pal) + '</div>' : '') +
+    heat + '</div>';
+}
 async function loadKalo(){
   try{ const d = await api('kalo_list'); KALO = d.items || [];
     const pend = (JOBS || []).filter(j => j.kind === 'kalo' && (j.status === 'pending' || j.status === 'running')).map(j => '<div class="note" style="margin-bottom:10px"><b>' + esc(j.title) + '</b> · ' + (j.status === 'running' ? 'tiện ích Chrome đang quét...' : 'đang chờ tiện ích Chrome nhận việc (vài giây đến 1 phút, Chrome chính phải đang mở).') + '</div>').join('');
@@ -348,6 +395,7 @@ async function loadKalo(){
       const hide = (cur.columns || []).map(c => c === 'Link');
       const n = (cur.rows || []).length, d = done(cur);
       $('klist').innerHTML = pend + '<div class="card"><div class="pb-h"><button class="sec" id="kback">← Tất cả thư mục</button><b style="font-size:16px">&#128193; ' + esc(cur.brand || cur.title) + '</b><span class="pb-chip">' + esc(cur.market) + '</span><span class="muted">' + esc(cur.period) + ' · ' + when(cur.createdAt) + '</span><span class="sp"></span><span class="pb-chip' + (d >= n && n ? '' : ' warn') + '">Phân tích ' + d + '/' + n + '</span><button class="sec del" data-kd="' + esc(cur.id) + '">Xóa thư mục</button></div>' +
+        kDash(cur) +
         (cur.notes ? '<h3>Bản chiến lược thương hiệu</h3><div class="keybox">' + nl(cur.notes) + '</div>' : '<div class="note">Chưa có bản chiến lược. Sau khi phân tích 10 video, Claude sẽ ghi vào đây.</div>') +
         '<h3>10 video ra tiền nhất</h3><div style="overflow-x:auto"><table><tr>' + (cur.columns || []).map((c, i) => hide[i] ? '' : '<th>' + esc(c) + '</th>').join('') + '<th>Phân tích chi tiết</th></tr>' +
         (cur.rows || []).map((r, i) => '<tr>' + r.map((c, j) => hide[j] ? '' : '<td>' + KCELL(c) + '</td>').join('') + '<td style="white-space:nowrap">' + ((cur.details || [])[i] ? '<button class="pri" data-kdet="' + esc(cur.id) + '|' + i + '">Xem phân tích</button>' : (((cur.frames || [])[i]) ? '<button class="sec" data-kdet="' + esc(cur.id) + '|' + i + '">Xem khung hình</button> <span class="muted">chờ phân tích</span>' : '<span class="muted">Chờ phân tích</span>')) + '</td></tr>').join('') + '</table></div></div>';
