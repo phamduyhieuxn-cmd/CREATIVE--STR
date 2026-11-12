@@ -325,7 +325,7 @@ $('kgo').onclick = async () => {
   const L = {brandvideo:'Top video ra tiền', product:'Sản phẩm', video:'Video', creator:'Creator', shop:'Cửa hàng'};
   if (k.type === 'brandvideo' && !k.keyword){ $('kmsg').textContent = 'Nhập tên thương hiệu cần quét.'; return; }
   const title = k.type === 'brandvideo' ? 'Kalodata: Top ' + k.rows + ' video ra tiền của "' + k.keyword + '" (' + k.market + ')' : 'Kalodata: ' + L[k.type] + (k.keyword ? ' "' + k.keyword + '"' : ' bán chạy') + ' (' + k.market + ')';
-  try{ await api('scan_create', {job: {kind: 'kalo', title, country: k.market, kalo: k, by: NAME}}); $('kmsg').textContent = k.type === 'brandvideo' ? 'Đã gửi. Tiện ích Chrome sẽ tự quét (Chrome chính phải đang mở); thư mục thương hiệu hiện bên dưới.' : 'Đã gửi yêu cầu. Loại này chưa tự chạy: nhắn Claude "quét Kalodata".'; kaloPoll = 12; await loadJobs(true); loadKalo(); }catch(e){ $('kmsg').textContent = e.message; }
+  try{ await api('scan_create', {job: {kind: 'kalo', title, country: k.market, kalo: k, by: NAME}}); $('kmsg').textContent = k.type === 'brandvideo' ? 'Đã gửi. Tiện ích Chrome sẽ tự quét (Chrome chính phải đang mở); thư mục thương hiệu hiện bên dưới.' : 'Đã gửi yêu cầu. Loại này chưa tự chạy: nhắn Claude "quét Kalodata".'; kaloPoll = 12; if (k.type === 'brandvideo') window.postMessage({lsQuet: 'kalo_new'}, '*'); await loadJobs(true); loadKalo(); }catch(e){ $('kmsg').textContent = e.message; }
 };
 $('ksave').onclick = async () => {
   try{ let t = $('kjson').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); const item = JSON.parse(t); item.by = NAME; await api('kalo_put', {item}); $('kjson').value = ''; loadKalo(); }catch(e){ alert('JSON không hợp lệ: ' + e.message); }
@@ -402,7 +402,7 @@ $('kmodal').onclick = e => { if (e.target === $('kmodal')) $('kmodal').classList
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('kmodal').classList.add('hidden'); });
 
 if (!PASS){ $('nologin').classList.remove('hidden'); document.querySelectorAll('section').forEach(s => s.classList.add('hidden')); }
-else { loadJobs(); let tick = 0; setInterval(() => { if (document.hidden) return; tick++; const busy = JOBS.some(j => j.status === 'pending' || j.status === 'running'); if (busy || tick % 4 === 0) loadJobs(true); if (kaloPoll > 0 && !$('kalo').classList.contains('hidden')) { kaloPoll--; loadKalo(); } }, 15000); }
+else { loadJobs(); let tick = 0; setInterval(() => { if (document.hidden) return; tick++; const busy = JOBS.some(j => j.status === 'pending' || j.status === 'running'); if (busy || tick % 4 === 0) loadJobs(true); if (kaloPoll > 0 && !$('kalo').classList.contains('hidden')) { kaloPoll--; loadKalo(); } }, 45000); }
 </script>
 </body>
 </html>
