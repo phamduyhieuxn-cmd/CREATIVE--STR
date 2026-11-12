@@ -1782,10 +1782,19 @@ function showDetail(id, switchTab){
     }catch(e){}
     return false;
   };
-  if (x.media !== 'image') vGet(id).then(async b => {
+  // video lưu trên Cloudflare R2 (miễn phí băng thông): tên file = mã ad + .mp4
+  const R2B = 'https://pub-2756dc962ff8409c8d174969d56d0751.r2.dev/';
+  const r2Video = () => new Promise(res => {
+    const box = $('vbox'); if (!box) return res(false);
+    const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.style.cssText = 'max-width:100%;max-height:520px;border-radius:8px;background:#000';
+    let done = false; const fin = ok => { if (done) return; done = true; if (ok){ box.innerHTML = ''; box.appendChild(v); } res(ok); };
+    v.onloadedmetadata = () => fin(true); v.onerror = () => fin(false); setTimeout(() => fin(false), 8000);
+    v.src = R2B + encodeURIComponent(id) + '.mp4';
+  });
+  if (x.media !== 'image') r2Video().then(ok => ok ? null : vGet(id).then(async b => {
     if (b){ showV(b); const has = await srvVideo(true); if (!has) offerShare(b); }
     else { const ok = await srvVideo(false); if (!ok) attachUI('Video gốc chưa được chia sẻ lên máy chủ. Xem bằng link ở ô Nguồn, hoặc nhờ người đã đăng ad này mở ad và bấm "Chia sẻ video này cho cả đội".'); }
-  }).catch(() => attachUI('Trình duyệt không cho lưu video ở chế độ này.'));
+  })).catch(() => attachUI('Trình duyệt không cho lưu video ở chế độ này.'));
 
   $('nsave').onclick = async () => {
     const b = $('nsave'); b.disabled = true; b.textContent = 'Đang lưu...';
