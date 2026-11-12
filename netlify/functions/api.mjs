@@ -154,7 +154,9 @@ export default async (req) => {
       if (b.action === "kalo_put") {
         const k = b.item || {};
         const item = { id: k.id || uid("kalo_"), title: String(k.title || "Kalodata").slice(0, 120), kind: k.kind || "product", market: String(k.market || "VN"), period: String(k.period || ""),
-          columns: (k.columns || []).slice(0, 16).map(String), rows: (k.rows || []).slice(0, 300), notes: String(k.notes || "").slice(0, 3000), createdAt: k.createdAt || now, by: String(k.by || "").slice(0, 40) };
+          columns: (k.columns || []).slice(0, 16).map(String), rows: (k.rows || []).slice(0, 300), notes: String(k.notes || "").slice(0, 9000), createdAt: k.createdAt || now, by: String(k.by || "").slice(0, 40),
+          brand: String(k.brand || "").slice(0, 80), status: String(k.status || "").slice(0, 20), jobId: String(k.jobId || "").slice(0, 60), shopId: String(k.shopId || "").slice(0, 40), vids: Array.isArray(k.vids) ? k.vids.slice(0, 60).map((v) => String(v || "").slice(0, 30)) : undefined, frames: Array.isArray(k.frames) ? k.frames.slice(0, 60).map((n) => Number(n) || 0) : undefined };
+        if (k.id) { const old = await scans.get("kalo/" + String(k.id), { type: "json" }); if (old) { item.createdAt = old.createdAt || item.createdAt; if (item.vids === undefined) item.vids = old.vids; if (item.frames === undefined) item.frames = old.frames; if (!Array.isArray(k.details)) k.details = old.details; if (!k.notes && old.notes) item.notes = old.notes; } }
         // phân tích chi tiết từng dòng (mảng cùng độ dài rows, phần tử null = chưa có)
         if (Array.isArray(k.details) && JSON.stringify(k.details).length < 900000) item.details = k.details.slice(0, 60);
         await scans.setJSON("kalo/" + item.id, item);
@@ -174,7 +176,45 @@ export default async (req) => {
         return json({ ok: true });
       }
       if (b.action === "kalo_list") return json({ items: (await readAll("kalo/")).sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0)) });
-      if (b.action === "kalo_del") { await scans.delete("kalo/" + String(b.id)); return json({ ok: true }); }
+      if (b.action === "kalo_del") {
+        await scans.delete("kalo/" + String(b.id));
+        try { const { blobs } = await scans.list({ prefix: "kframes/" + String(b.id) + "/" }); await Promise.all(blobs.map((x) => scans.delete(x.key))); } catch (_) { /* không có khung hình thì bỏ qua */ }
+        return json({ ok: true });
+      }
+      // sửa nhỏ một số trường của thư mục (khung hình, trạng thái, bản chiến lược) mà không đụng phần còn lại
+      if (b.action === "kalo_patch") {
+        const cur = await scans.get("kalo/" + String(b.id), { type: "json" });
+        if (!cur) return json({ error: "Không tìm thấy" }, 404);
+        if (Array.isArray(b.frames)) cur.frames = b.frames.slice(0, 60).map((n) => Number(n) || 0);
+        if (b.status != null) cur.status = String(b.status).slice(0, 20);
+        if (b.notes != null) cur.notes = String(b.notes).slice(0, 9000);
+        await scans.setJSON("kalo/" + cur.id, cur);
+        return json({ ok: true });
+      }
+      // Tiện ích Chrome nhận việc Kalodata (chỉ loại top video của thương hiệu)
+      if (b.action === "kalo_claim") {
+        await scans.setJSON("runner/ext", { at: now, name: String(b.name || "").slice(0, 40) });
+        const all = await readAll("job/");
+        const pend = all.filter((x) => x.kind === "kalo" && x.status === "pending" && x.kalo && x.kalo.type === "brandvideo").sort((a, c) => a.createdAt - c.createdAt)[0];
+        const stuck = all.find((x) => x.kind === "kalo" && x.status === "running" && x.kalo && x.kalo.type === "brandvideo" && now - (x.startedAt || 0) > 30 * 60000);
+        const job = pend || stuck;
+        if (!job) return json({ job: null });
+        job.status = "running"; job.startedAt = now; job.runner = "ext:" + String(b.name || "");
+        await scans.setJSON("job/" + job.id, job);
+        return json({ job });
+      }
+      if (b.action === "ext_status") { return json({ ext: (await scans.get("runner/ext", { type: "json" })) || {}, now }); }
+      // khung hình của từng video (mảng ảnh data URL), để xem và phân tích
+      if (b.action === "kalo_frames_put") {
+        const fr = Array.isArray(b.frames) ? b.frames.slice(0, 16).map((f) => ({ t: Number(f.t) || 0, d: String(f.d || "").slice(0, 120000) })) : [];
+        if (!b.id || !(Number(b.index) >= 0) || !fr.length) return json({ error: "Thiếu id, index hoặc khung hình" }, 400);
+        await scans.setJSON("kframes/" + String(b.id) + "/" + Number(b.index), { frames: fr, duration: Number(b.duration) || 0, at: now });
+        return json({ ok: true, n: fr.length });
+      }
+      if (b.action === "kalo_frames_get") {
+        const f = await scans.get("kframes/" + String(b.id) + "/" + Number(b.index), { type: "json" });
+        return json(f || { frames: [] });
+      }
     }
     // ===== Playbook Meta Ads: kiến thức học từ YouTube, so với skill, chờ duyệt =====
     if (typeof b.action === "string" && b.action.startsWith("playbook_")) {
