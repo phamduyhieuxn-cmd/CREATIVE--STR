@@ -154,9 +154,24 @@ export default async (req) => {
       if (b.action === "kalo_put") {
         const k = b.item || {};
         const item = { id: k.id || uid("kalo_"), title: String(k.title || "Kalodata").slice(0, 120), kind: k.kind || "product", market: String(k.market || "VN"), period: String(k.period || ""),
-          columns: (k.columns || []).slice(0, 14).map(String), rows: (k.rows || []).slice(0, 300), notes: String(k.notes || "").slice(0, 3000), createdAt: k.createdAt || now, by: String(k.by || "").slice(0, 40) };
+          columns: (k.columns || []).slice(0, 16).map(String), rows: (k.rows || []).slice(0, 300), notes: String(k.notes || "").slice(0, 3000), createdAt: k.createdAt || now, by: String(k.by || "").slice(0, 40) };
+        // phân tích chi tiết từng dòng (mảng cùng độ dài rows, phần tử null = chưa có)
+        if (Array.isArray(k.details) && JSON.stringify(k.details).length < 900000) item.details = k.details.slice(0, 60);
         await scans.setJSON("kalo/" + item.id, item);
         return json({ ok: true, item });
+      }
+      // điền (hoặc cập nhật) phân tích chi tiết cho 1 dòng của bảng đã lưu
+      if (b.action === "kalo_detail_put") {
+        const cur = await scans.get("kalo/" + String(b.id), { type: "json" });
+        if (!cur) return json({ error: "Không tìm thấy" }, 404);
+        const det = Array.isArray(cur.details) ? cur.details : new Array((cur.rows || []).length).fill(null);
+        const idx = Number(b.index);
+        if (!(idx >= 0 && idx < det.length)) return json({ error: "Sai số thứ tự dòng" }, 400);
+        det[idx] = b.detail ? JSON.parse(JSON.stringify(b.detail)) : null;
+        if (JSON.stringify(det).length > 900000) return json({ error: "Dữ liệu quá lớn" }, 400);
+        cur.details = det;
+        await scans.setJSON("kalo/" + cur.id, cur);
+        return json({ ok: true });
       }
       if (b.action === "kalo_list") return json({ items: (await readAll("kalo/")).sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0)) });
       if (b.action === "kalo_del") { await scans.delete("kalo/" + String(b.id)); return json({ ok: true }); }
