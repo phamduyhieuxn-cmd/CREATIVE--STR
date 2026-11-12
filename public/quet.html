@@ -48,6 +48,8 @@ details.ad>summary::-webkit-details-marker{display:none}
 .key{background:linear-gradient(135deg,#F3F0FD,#fff);border:2px solid var(--acc2);border-radius:12px;padding:16px;margin-bottom:16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0 14px}.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.kpi b{display:block;font-size:20px;color:var(--acc)}.kpi span{font-size:12px;color:var(--mut)}
 .kcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.kcol{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.kcol h4{margin:0 0 6px;font-size:13px;color:var(--acc)}.kcol ul{margin:0;padding-left:18px;font-size:13px}.kcol li{margin-bottom:4px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:16px}.fcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer}.fcard:hover{border-color:var(--acc2);box-shadow:0 2px 10px rgba(75,63,143,.12)}.fcard b{display:block;font-size:16px;margin:6px 0 2px}
+.kfr{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.kfr figure{margin:0;flex:0 0 auto}.kfr img{height:200px;border-radius:8px;display:block;border:1px solid var(--line)}.kfr figcaption{font-size:12px;color:var(--mut);text-align:center}
 @media(max-width:700px){details.ad>summary{grid-template-columns:28px 56px minmax(0,1fr)}.chev{display:none}.th{width:56px;height:56px}}
 </style>
 </head>
@@ -323,29 +325,56 @@ $('kgo').onclick = async () => {
   const L = {brandvideo:'Top video ra tiền', product:'Sản phẩm', video:'Video', creator:'Creator', shop:'Cửa hàng'};
   if (k.type === 'brandvideo' && !k.keyword){ $('kmsg').textContent = 'Nhập tên thương hiệu cần quét.'; return; }
   const title = k.type === 'brandvideo' ? 'Kalodata: Top ' + k.rows + ' video ra tiền của "' + k.keyword + '" (' + k.market + ')' : 'Kalodata: ' + L[k.type] + (k.keyword ? ' "' + k.keyword + '"' : ' bán chạy') + ' (' + k.market + ')';
-  try{ await api('scan_create', {job: {kind: 'kalo', title, country: k.market, kalo: k, by: NAME}}); $('kmsg').textContent = 'Đã gửi yêu cầu. Nhắn Claude: "quét Kalodata" để Claude quét bằng Chrome chính, kết quả hiện bên dưới.'; kaloPoll = 12; await loadJobs(true); loadKalo(); }catch(e){ $('kmsg').textContent = e.message; }
+  try{ await api('scan_create', {job: {kind: 'kalo', title, country: k.market, kalo: k, by: NAME}}); $('kmsg').textContent = k.type === 'brandvideo' ? 'Đã gửi. Tiện ích Chrome sẽ tự quét (Chrome chính phải đang mở); thư mục thương hiệu hiện bên dưới.' : 'Đã gửi yêu cầu. Loại này chưa tự chạy: nhắn Claude "quét Kalodata".'; kaloPoll = 12; await loadJobs(true); loadKalo(); }catch(e){ $('kmsg').textContent = e.message; }
 };
 $('ksave').onclick = async () => {
   try{ let t = $('kjson').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); const item = JSON.parse(t); item.by = NAME; await api('kalo_put', {item}); $('kjson').value = ''; loadKalo(); }catch(e){ alert('JSON không hợp lệ: ' + e.message); }
 };
-let KALO = [];
+let KALO = [], KOPEN = '', KDONE = false;
+if (/#(kd|kalo)=/.test(location.hash)) setTimeout(() => { const t = document.querySelector('.tab[data-t="kalo"]'); if (t) t.click(); }, 0);
 // ô bảng: hỗ trợ link dạng [chữ](https://...)
 const KCELL = c => esc(c).replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, t, u) => '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>');
 async function loadKalo(){
   try{ const d = await api('kalo_list'); KALO = d.items || [];
-    const pend = (JOBS || []).filter(j => j.kind === 'kalo' && (j.status === 'pending' || j.status === 'running')).map(j => '<div class="note" style="margin-bottom:10px"><b>' + esc(j.title) + '</b> · đang chờ Claude quét. Nhắn Claude: "quét Kalodata".</div>').join('');
-    $('klist').innerHTML = pend + KALO.map(k => { const hasDet = Array.isArray(k.details);
-      return '<div class="card"><div class="pb-h"><b>' + esc(k.title) + '</b><span class="pb-chip">' + esc(k.kind) + '</span><span class="pb-chip">' + esc(k.market) + '</span><span class="muted">' + esc(k.period) + ' · ' + when(k.createdAt) + (k.by ? ' · ' + esc(k.by) : '') + '</span><span class="sp"></span><button class="sec del" data-kd="' + k.id + '">Xóa</button></div>' +
-      (k.notes ? '<div class="keybox">' + nl(k.notes) + '</div>' : '') + '<div style="overflow-x:auto"><table><tr>' + (k.columns || []).map(c => '<th>' + esc(c) + '</th>').join('') + (hasDet ? '<th>Phân tích chi tiết</th>' : '') + '</tr>' +
-      (k.rows || []).map((r, i) => '<tr>' + r.map(c => '<td>' + KCELL(c) + '</td>').join('') + (hasDet ? '<td>' + (k.details[i] ? '<button class="sec" data-kdet="' + k.id + '|' + i + '">Xem phân tích</button>' : '<span class="muted">Chờ phân tích</span>') + '</td>' : '') + '</tr>').join('') + '</table></div></div>'; }).join('') || '<div class="card"><p class="muted">Chưa có dữ liệu Kalodata.</p></div>';
-    document.querySelectorAll('[data-kd]').forEach(b => b.onclick = async () => { if (confirm('Xóa?')) { await api('kalo_del', {id: b.dataset.kd}); loadKalo(); } });
+    const pend = (JOBS || []).filter(j => j.kind === 'kalo' && (j.status === 'pending' || j.status === 'running')).map(j => '<div class="note" style="margin-bottom:10px"><b>' + esc(j.title) + '</b> · ' + (j.status === 'running' ? 'tiện ích Chrome đang quét...' : 'đang chờ tiện ích Chrome nhận việc (vài giây đến 1 phút, Chrome chính phải đang mở).') + '</div>').join('');
+    const isBV = k => k.kind === 'brandvideo';
+    const bv = KALO.filter(isBV), other = KALO.filter(k => !isBV(k));
+    const done = k => Array.isArray(k.details) ? k.details.filter(Boolean).length : 0;
+    const folders = bv.length ? '<h3 style="margin:14px 0 8px">Thư mục thương hiệu</h3><div class="fgrid">' + bv.map(k => {
+      const n = (k.rows || []).length, d = done(k), st = d >= n && n ? '<span class="pb-chip" style="background:#E2F4EA">Đã phân tích ' + d + '/' + n + '</span>' : '<span class="pb-chip warn">Chờ phân tích ' + d + '/' + n + '</span>';
+      return '<div class="fcard" data-kopen="' + esc(k.id) + '"><div style="font-size:34px;line-height:1">&#128193;</div><b>' + esc(k.brand || k.title) + '</b><div class="muted">' + n + ' video · ' + esc(k.market) + ' · ' + esc(k.period) + '</div><div style="margin:6px 0">' + st + '</div><div class="muted" style="font-size:12px">' + when(k.createdAt) + '</div></div>'; }).join('') + '</div>' : '';
+    const cur = KOPEN ? bv.find(k => k.id === KOPEN) : null;
+    if (cur){
+      const hide = (cur.columns || []).map(c => c === 'Link');
+      const n = (cur.rows || []).length, d = done(cur);
+      $('klist').innerHTML = pend + '<div class="card"><div class="pb-h"><button class="sec" id="kback">← Tất cả thư mục</button><b style="font-size:16px">&#128193; ' + esc(cur.brand || cur.title) + '</b><span class="pb-chip">' + esc(cur.market) + '</span><span class="muted">' + esc(cur.period) + ' · ' + when(cur.createdAt) + '</span><span class="sp"></span><span class="pb-chip' + (d >= n && n ? '' : ' warn') + '">Phân tích ' + d + '/' + n + '</span><button class="sec del" data-kd="' + esc(cur.id) + '">Xóa thư mục</button></div>' +
+        (cur.notes ? '<h3>Bản chiến lược thương hiệu</h3><div class="keybox">' + nl(cur.notes) + '</div>' : '<div class="note">Chưa có bản chiến lược. Sau khi phân tích 10 video, Claude sẽ ghi vào đây.</div>') +
+        '<h3>10 video ra tiền nhất</h3><div style="overflow-x:auto"><table><tr>' + (cur.columns || []).map((c, i) => hide[i] ? '' : '<th>' + esc(c) + '</th>').join('') + '<th>Phân tích chi tiết</th></tr>' +
+        (cur.rows || []).map((r, i) => '<tr>' + r.map((c, j) => hide[j] ? '' : '<td>' + KCELL(c) + '</td>').join('') + '<td style="white-space:nowrap">' + ((cur.details || [])[i] ? '<button class="pri" data-kdet="' + esc(cur.id) + '|' + i + '">Xem phân tích</button>' : (((cur.frames || [])[i]) ? '<button class="sec" data-kdet="' + esc(cur.id) + '|' + i + '">Xem khung hình</button> <span class="muted">chờ phân tích</span>' : '<span class="muted">Chờ phân tích</span>')) + '</td></tr>').join('') + '</table></div></div>';
+      $('kback').onclick = () => { KOPEN = ''; history.replaceState(null, '', location.pathname); loadKalo(); };
+    } else {
+      $('klist').innerHTML = pend + folders + (other.length ? '<h3 style="margin:14px 0 8px">Kết quả khác</h3>' : '') + other.map(k => { const hasDet = Array.isArray(k.details);
+        return '<div class="card"><div class="pb-h"><b>' + esc(k.title) + '</b><span class="pb-chip">' + esc(k.kind) + '</span><span class="pb-chip">' + esc(k.market) + '</span><span class="muted">' + esc(k.period) + ' · ' + when(k.createdAt) + (k.by ? ' · ' + esc(k.by) : '') + '</span><span class="sp"></span><button class="sec del" data-kd="' + esc(k.id) + '">Xóa</button></div>' +
+        (k.notes ? '<div class="keybox">' + nl(k.notes) + '</div>' : '') + '<div style="overflow-x:auto"><table><tr>' + (k.columns || []).map(c => '<th>' + esc(c) + '</th>').join('') + (hasDet ? '<th>Phân tích chi tiết</th>' : '') + '</tr>' +
+        (k.rows || []).map((r, i) => '<tr>' + r.map(c => '<td>' + KCELL(c) + '</td>').join('') + (hasDet ? '<td>' + (k.details[i] ? '<button class="sec" data-kdet="' + esc(k.id) + '|' + i + '">Xem phân tích</button>' : '<span class="muted">Chờ phân tích</span>') + '</td>' : '') + '</tr>').join('') + '</table></div></div>'; }).join('') || (bv.length ? '' : '<div class="card"><p class="muted">Chưa có dữ liệu Kalodata.</p></div>');
+    }
+    document.querySelectorAll('[data-kopen]').forEach(b => b.onclick = () => { KOPEN = b.dataset.kopen; history.replaceState(null, '', '#kalo=' + encodeURIComponent(KOPEN)); loadKalo(); });
+    document.querySelectorAll('[data-kd]').forEach(b => b.onclick = async () => { if (confirm('Xóa?')) { await api('kalo_del', {id: b.dataset.kd}); KOPEN = ''; loadKalo(); } });
     document.querySelectorAll('[data-kdet]').forEach(b => b.onclick = () => { const [id, i] = b.dataset.kdet.split('|'); showDet(id, +i); });
+    const m = /#kd=([^|&]+)\|(\d+)/.exec(location.hash); if (m && !KDONE){ KDONE = true; KOPEN = decodeURIComponent(m[1]); showDet(KOPEN, +m[2]); }
+    else { const f = /#kalo=([^&|]+)/.exec(location.hash); if (f && !KDONE){ KDONE = true; KOPEN = decodeURIComponent(f[1]); loadKalo(); } }
   }catch(e){ $('klist').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
 }
 // cửa sổ phân tích chi tiết 1 ad
 function showDet(id, i){
-  const k = KALO.find(x => x.id === id); if (!k) return; const d = (k.details || [])[i]; if (!d) return;
+  const k = KALO.find(x => x.id === id); if (!k) return; const d0 = (k.details || [])[i]; const d = d0 || {};
   const row = (k.rows || [])[i] || [];
+  if (!d0){
+    const cols = k.columns || [], ci = n => cols.indexOf(n), cap = row[ci('Caption')] || '';
+    d.title = String(cap).slice(0, 90); d.depth = 'quick'; d.notes = 'Chưa có phân tích chi tiết. Phần dưới là số liệu Kalodata' + (((k.frames || [])[i]) ? ' và khung hình video đã tách' : '') + '. Phân tích sẽ được điền sau khi Claude chạy.';
+    d.stats = ['Doanh thu', 'Lượt xem', 'Lượt bán', 'Ngày đăng', 'Giây'].filter(n => ci(n) >= 0).map(n => ({label: n, value: row[ci(n)]}));
+  }
+  if (!(d.links || []).length){ const L = []; row.forEach(c => { String(c).replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, t, u) => { L.push({label: t, url: u}); }); }); d.links = L; }
   const box = (t, v) => v ? '<div class="kcol"><h4>' + esc(t) + '</h4><div>' + nl(v) + '</div></div>' : '';
   const lst = (t, a) => a && a.length ? '<div class="kcol"><h4>' + esc(t) + '</h4><ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '';
   const ly = d.layers || {}, m = d.mechanism || {};
@@ -355,6 +384,7 @@ function showDet(id, i){
   const ad = (d.adaptations || []).map(a => '<div class="kcol" style="margin-top:10px"><h4>Áp dụng cho ' + esc(a.product) + '</h4><div class="hk">' + esc(a.hook) + '</div>' + ((a.script || []).length ? '<table>' + a.script.map(s => '<tr><td style="width:110px"><b>' + esc(s.beat) + '</b></td><td>' + esc(s.line) + '</td></tr>').join('') + '</table>' : '') + (a.note ? '<div class="muted" style="margin-top:6px">' + nl(a.note) + '</div>' : '') + '</div>').join('');
   $('kmbody').innerHTML = '<div class="pb-h"><b style="font-size:16px">#' + esc(row[0] || i + 1) + ' · ' + esc(d.title || '') + '</b><span class="pb-chip' + (d.depth === 'video' ? '' : ' warn') + '">' + (d.depth === 'video' ? 'Đã xem video' : 'Sơ bộ: caption + số liệu') + '</span>' + (d.awareness ? '<span class="pb-chip">' + esc(d.awareness) + '</span>' : '') + '<span class="sp"></span><button class="sec" id="kmx">Đóng</button></div>' +
     (links ? '<div style="margin:6px 0 10px">' + links + '</div>' : '') + (stats ? '<div class="kpis">' + stats + '</div>' : '') +
+    '<div id="kfr"></div>' +
     (d.key_factor ? '<div class="key"><b>Yếu tố tạo ra tiền</b><div>' + nl(d.key_factor) + '</div></div>' : '') +
     '<div class="kcols">' + box('Persona', ly.persona) + box('Angle', ly.angle) + box('Hook (3 giây đầu)', ly.hook) + box('Format', ly.format) + box('Offer', ly.offer) + box('Proof', ly.proof) + '</div>' +
     (m.sentence ? '<h3>Cơ chế (một câu, không gắn sản phẩm)</h3><div class="keybox">' + nl(m.sentence) + '</div>' : '') +
@@ -362,6 +392,11 @@ function showDet(id, i){
     emo + (ad ? '<h3>Áp dụng cho LIGHTSOUL</h3>' + ad : '') + (d.notes ? '<div class="note" style="margin-top:12px">' + nl(d.notes) + '</div>' : '');
   $('kmodal').classList.remove('hidden');
   $('kmx').onclick = () => $('kmodal').classList.add('hidden');
+  if (((k.frames || [])[i]) > 0){
+    $('kfr').innerHTML = '<div class="muted">Đang tải khung hình video...</div>';
+    api('kalo_frames_get', {id, index: i}).then(f => { const fr = (f && f.frames) || []; if (!$('kfr')) return;
+      $('kfr').innerHTML = fr.length ? '<h3>Khung hình video (theo thời gian)</h3><div class="kfr">' + fr.map(x => '<figure><img src="' + esc(x.d) + '"><figcaption>' + esc(x.t) + 's</figcaption></figure>').join('') + '</div>' : ''; }).catch(() => { if ($('kfr')) $('kfr').innerHTML = ''; });
+  }
 }
 $('kmodal').onclick = e => { if (e.target === $('kmodal')) $('kmodal').classList.add('hidden'); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('kmodal').classList.add('hidden'); });
