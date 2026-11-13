@@ -35,6 +35,10 @@ a{color:var(--acc2)}
 .flow{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr;gap:8px;align-items:stretch;margin:12px 0}.ar{display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--acc2);font-weight:700}
 .nd{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}.nd:hover,.nd.on{box-shadow:0 0 0 2px var(--acc2);background:#F7F5FF}.nd .no{display:inline-block;background:var(--acc);color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px;font-weight:700;margin-bottom:4px}
 .layer{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;cursor:pointer}.layer:hover{box-shadow:0 0 0 2px var(--acc2)}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.sub button{border:1px solid var(--line);background:#fff;color:var(--mut);border-radius:99px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer}.sub button.on{background:var(--acc);color:#fff;border-color:var(--acc)}.sub .n{background:#EEEAF7;color:var(--acc);border-radius:99px;padding:0 7px;font-size:11.5px;margin-left:3px}.sub .on .n{background:#ffffff33;color:#fff}
+.badge-new{display:inline-block;background:#FDE7DD;color:var(--warn);border-radius:4px;padding:1px 7px;font-size:11px;font-weight:700;margin-right:6px}
+.task{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#FBFAFF}.task b{font-size:20px;color:var(--acc);min-width:34px;text-align:center}.task .t{flex:1}
+.tl{border-left:3px solid var(--line);margin:6px 0 0 6px;padding-left:14px}.tl .d{position:relative;margin-bottom:14px}.tl .d:before{content:"";position:absolute;left:-21px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--acc2)}.tl .d>b{display:block}
 .mx td,.mx th{text-align:center;padding:5px 6px}.mx td:first-child,.mx th:first-child{text-align:left}.mx .p{color:var(--acc);font-weight:700;font-size:16px}.mx .s{color:#9A93C4;font-size:15px}
 @media(max-width:760px){.flow{grid-template-columns:1fr}.ar{transform:rotate(90deg)}}
 </style>
@@ -62,8 +66,14 @@ async function api(action, body){
   return j;
 }
 const when = t => t ? new Date(t).toLocaleString('vi-VN', {hour12:false, day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
-let D = {items:[], sources:[], runs:[], seen:[], deep:{}, system:null}, TAB = 'system', TOPIC = '', CH = '', CST = 'new', CHV = 'skill', OPEN = new Set(), STG = '', VID = '';
-const TABS = [['system','Bản đồ hệ thống'],['checklist','Checklist tuần'],['search','Tìm kiếm'],['skills','Đồng bộ skill'],['new','Chờ duyệt'],['channels','Theo kênh'],['approved','Playbook đã duyệt'],['sources','Nguồn kênh'],['auto','Tự động'],['runs','Lịch sử chạy']];
+let D = {items:[], sources:[], runs:[], seen:[], deep:{}, system:null}, TAB = 'today', TOPIC = '', CH = '', CST = 'new', CHV = 'skill', OPEN = new Set(), STG = '', VID = '';
+// 5 mục chính; mỗi mục có thanh phụ (SUBS). TAB là tên màn hình bên trong, GROUPS gom chúng lại.
+const GROUPS = [['today','Hôm nay',['today']],['new','Duyệt',['new','duplicate','rejected']],['kho','Kho kiến thức',['kho','channels','videos','search']],['system','Hệ thống',['system','skills']],['set','Cài đặt',['sources','auto','runs','note']]];
+const SUBS = {today:[], new:[['new','Chờ duyệt'],['duplicate','Trùng skill'],['rejected','Đã bỏ']], kho:[['kho','Tất cả ý đã duyệt'],['channels','Theo kênh'],['videos','Theo video'],['search','Tìm toàn bộ']], system:[['system','Bản đồ hệ thống'],['skills','Đồng bộ skill']], set:[['sources','Nguồn kênh'],['auto','Tự động'],['runs','Lịch sử chạy'],['note','Thêm ghi chú']]};
+const groupOf = t => (GROUPS.find(g => g[2].includes(t)) || GROUPS[0])[0];
+const dmy = t => t ? new Date(t).toLocaleDateString('vi-VN', {day:'2-digit', month:'2-digit', year:'numeric'}) : '';
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const isNew = t => t && (Date.now() - t) < 7 * 864e5;
 const SC_COL = {nghien_cuu:'#2F6FB0',chien_luoc:'#7A4FC4',san_xuat:'#C2410C',test:'#1E8E5A',scale:'#A86B00',chan_doan:'#B0306A',nen:'#4B5563',offer:'#0F766E'};
 const vidOf = u => ((String(u || '').match(/[?&]v=([\w-]{6,})/) || [])[1]) || '';
 function stgName(k){ const S = D.system; if (!S) return k; const g = (S.giai_doan || []).find(x => x.key === k) || (S.lop_nen || []).find(x => x.key === k); return g ? (g.so ? g.so + '. ' : '') + g.ten : k; }
@@ -94,12 +104,21 @@ function bindNav(){
 }
 function cnt(s){ return D.items.filter(i => i.status === s).length; }
 function renderTabs(){
-  $('tabs').innerHTML = TABS.map(t => '<button class="tab' + (TAB === t[0] || (TAB === 'videos' && t[0] === 'channels') ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + (['new','approved','duplicate','rejected'].includes(t[0]) ? ' <span class="n' + (t[0] === 'new' && cnt('new') ? ' hot' : '') + '">' + cnt(t[0]) + '</span>' : '') + '</button>').join('');
-  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { TAB = b.dataset.t; TOPIC = ''; CH = ''; VID = ''; STG = ''; render(); });
+  const cur = groupOf(TAB);
+  $('tabs').innerHTML = GROUPS.map(g => '<button class="tab' + (cur === g[0] ? ' on' : '') + '" data-t="' + g[2][0] + '">' + g[1] + (g[0] === 'new' ? ' <span class="n' + (cnt('new') ? ' hot' : '') + '">' + cnt('new') + '</span>' : '') + '</button>').join('');
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { TAB = b.dataset.t; TOPIC = ''; CH = ''; VID = ''; STG = ''; render(); window.scrollTo(0, 0); });
+}
+function renderSub(){
+  const g = groupOf(TAB), subs = SUBS[g] || [];
+  if (!subs.length) return;
+  const num = t => ({new: cnt('new'), duplicate: cnt('duplicate'), rejected: cnt('rejected'), kho: cnt('approved')}[t]);
+  $('view').insertAdjacentHTML('afterbegin', '<div class="sub">' + subs.map(s => '<button class="' + (TAB === s[0] ? 'on' : '') + '" data-sub="' + s[0] + '">' + s[1] + (num(s[0]) != null ? ' <span class="n">' + num(s[0]) + '</span>' : '') + '</button>').join('') + '</div>');
+  document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { TAB = b.dataset.sub; TOPIC = ''; CH = ''; VID = ''; STG = ''; render(); window.scrollTo(0, 0); });
 }
 function renderStats(){
+  if (TAB !== 'today'){ $('stats').innerHTML = ''; return; }
   const last = D.runs[0];
-  $('stats').innerHTML = [[cnt('new'), 'chờ bạn duyệt', 'new'], [cnt('approved'), 'đã duyệt', 'approved'], [cnt('duplicate'), 'trùng skill', 'duplicate'], [D.seen.length, 'video đã học', 'channels'], [D.sources.filter(s => s.active).length, 'nguồn đang theo dõi', 'sources'], [last ? when(last.at) : '-', 'lần chạy gần nhất', 'runs']].map(x => '<div class="stat" data-go="' + x[2] + '" style="cursor:pointer" title="Bấm để mở"><b>' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
+  $('stats').innerHTML = [[cnt('new'), 'chờ bạn duyệt', 'new'], [cnt('approved'), 'đã duyệt', 'kho'], [cnt('duplicate'), 'trùng skill', 'duplicate'], [D.seen.length, 'video đã học', 'channels'], [D.sources.filter(s => s.active).length, 'nguồn đang theo dõi', 'sources'], [last ? when(last.at) : '-', 'lần chạy gần nhất', 'runs']].map(x => '<div class="stat" data-go="' + x[2] + '" style="cursor:pointer" title="Bấm để mở"><b>' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
   document.querySelectorAll('[data-go]').forEach(e => e.onclick = () => { TAB = e.dataset.go; TOPIC = ''; CH = ''; VID = ''; STG = ''; render(); window.scrollTo(0, 0); });
 }
 function itemCard(i, mode){
@@ -108,7 +127,7 @@ function itemCard(i, mode){
     : mode === 'duplicate' ? '<button class="sec" data-a="approved" data-id="' + i.id + '">Vẫn giữ (duyệt)</button> <button class="no" data-a="rejected" data-id="' + i.id + '">Bỏ</button>'
     : mode === 'approved' ? '<button class="sec" data-a="new" data-id="' + i.id + '">Trả về chờ duyệt</button>'
     : '<button class="sec" data-a="new" data-id="' + i.id + '">Khôi phục</button>';
-  return '<div class="card it" id="it-' + i.id + '"><div><span class="chip">' + esc(i.topic || 'Khác') + '</span>' + (i.status === 'duplicate' ? '<span class="chip dup">Trùng: ' + esc(i.matchSkill || 'skill hiện có') + '</span>' : '') + (i.status === 'approved' ? '<span class="chip ok">Đã duyệt</span>' : '') + '</div>' +
+  return '<div class="card it" id="it-' + i.id + '"><div>' + (isNew(i.createdAt) ? '<span class="badge-new">MỚI</span>' : '') + '<span class="chip">' + esc(i.topic || 'Khác') + '</span>' + (i.stage ? stgChip(i.stage, true) : '') + (i.status === 'duplicate' ? '<span class="chip dup">Trùng: ' + esc(i.matchSkill || 'skill hiện có') + '</span>' : '') + (i.status === 'approved' ? '<span class="chip ok">Đã duyệt' + (i.decidedAt ? ' ' + dmy(i.decidedAt) : '') + '</span>' : '') + '<span class="muted">Thêm ' + dmy(i.createdAt) + '</span></div>' +
     '<h3>' + esc(i.title) + '</h3><div>' + esc(i.summary) + '</div>' +
     ((i.points || []).length ? '<ul>' + i.points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' : '') +
     (i.applyForLightsoul ? '<div class="apply"><b>Áp dụng cho LIGHTSOUL:</b> ' + esc(i.applyForLightsoul) + '</div>' : '') +
@@ -133,13 +152,100 @@ function copyApproved(){
   const p = 'Dưới đây là kiến thức Meta Ads tôi đã DUYỆT từ Playbook (creativestr). Hãy đề xuất: (1) skill nào hiện có nên được bổ sung phần nào, (2) có cần tạo skill mới không và tên, mô tả, mục lục. Chưa lưu gì cho tới khi tôi đồng ý. Chỉ dựa trên nội dung dưới đây, không bịa số liệu.\n\n' + JSON.stringify(by);
   navigator.clipboard.writeText(p).then(() => $('cmsg').textContent = 'Đã copy ' + ap.length + ' mục đã duyệt, dán cho Claude.', () => $('cmsg').textContent = 'Không copy được.');
 }
+const DAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+let KQ = '', KCH = '', KST = '', KT = '', KN = 30;
+function stageNodes(){ const S = D.system || {}; return (S.giai_doan || []).concat(S.lop_nen || []); }
+function todayHtml(){
+  const S = D.system || {}, G = S.giai_doan || [], dow = new Date().getDay();
+  const nNew = cnt('new'), pendSync = D.items.filter(i => i.status === 'approved' && !i.skillSync).length, pendSg = (D.suggest || []).filter(x => x.status === 'pending').length;
+  const task = (n, label, btn, tab) => '<div class="task"><b>' + n + '</b><div class="t">' + label + '</div><button class="pri" data-go2="' + tab + '">' + btn + '</button></div>';
+  const tasks = (nNew ? task(nNew, 'ý mới đang chờ bạn duyệt', 'Mở danh sách duyệt', 'new') : '') + (pendSg ? task(pendSg, 'đề xuất bổ sung cho Bản đồ hệ thống', 'Xem đề xuất', 'system') : '') + (pendSync ? task(pendSync, 'ý đã duyệt chưa được đưa vào skill', 'Xem đồng bộ skill', 'skills') : '');
+  const appr = D.items.filter(i => i.status === 'approved').sort((a, b) => (b.decidedAt || b.createdAt || 0) - (a.decidedAt || a.createdAt || 0));
+  let lesson = '';
+  if (dow >= 1 && dow <= 6 && G[dow - 1]){
+    const g = G[dow - 1], its = appr.filter(i => i.stage === g.key).slice(0, 3);
+    lesson = '<div class="card" style="border-top:5px solid ' + (SC_COL[g.key] || '#666') + '"><h2>Bài học hôm nay (' + DAYS[dow] + '): ' + esc((g.so ? g.so + '. ' : '') + g.ten) + '</h2><div class="muted" style="margin-bottom:6px">Câu hỏi của giai đoạn: <b>' + esc(g.cau_hoi || '') + '</b></div><p style="font-size:14.5px">' + esc(g.tom_tat || '') + '</p>' +
+      (its.length ? '<b>Ba ý đã duyệt nên đọc hôm nay</b>' + its.map(i => '<div class="ph"><a href="#item=' + i.id + '"><b>' + esc(i.title) + '</b></a><div class="muted">' + esc(String(i.summary || '').slice(0, 170)) + '</div></div>').join('') : '<p class="muted">Giai đoạn này chưa có ý nào được duyệt.</p>') +
+      '<a href="#" data-stg="' + g.key + '">Mở đầy đủ giai đoạn này trong Hệ thống</a></div>';
+  } else {
+    const wk = appr.filter(i => (Date.now() - (i.decidedAt || i.createdAt || 0)) < 7 * 864e5).slice(0, 3);
+    lesson = '<div class="card"><h2>Chủ nhật: ôn lại tuần này</h2>' + (wk.length ? wk.map(i => '<div class="ph"><a href="#item=' + i.id + '"><b>' + esc(i.title) + '</b></a><div class="muted">' + esc(String(i.summary || '').slice(0, 170)) + '</div></div>').join('') : '<p class="muted">Tuần này chưa duyệt ý nào mới.</p>') + '</div>';
+  }
+  const days = {};
+  D.items.forEach(i => { if (i.createdAt) ((days[dayKey(i.createdAt)] = days[dayKey(i.createdAt)] || {add: [], ap: []}).add).push(i); if (i.status === 'approved' && i.decidedAt) ((days[dayKey(i.decidedAt)] = days[dayKey(i.decidedAt)] || {add: [], ap: []}).ap).push(i); });
+  const keys = Object.keys(days).sort().reverse().slice(0, 10);
+  const li = i => '<li><a href="#item=' + i.id + '">' + esc(i.title) + '</a> <span class="muted">· ' + esc((i.source || {}).channel || '') + '</span></li>';
+  const tl = keys.map(k => { const d = days[k], p = k.split('-');
+    const ch = [...new Set(d.add.map(i => (i.source || {}).channel).filter(Boolean))];
+    return '<div class="d"><b>' + p[2] + '/' + p[1] + '/' + p[0] + '</b>' +
+      (d.add.length ? '<div>Thêm <b>' + d.add.length + '</b> ý mới' + (ch.length ? ' từ ' + esc(ch.join(', ')) : '') + ' <span class="muted">(' + d.add.filter(i => i.status === 'new').length + ' chờ duyệt · ' + d.add.filter(i => i.status === 'approved').length + ' đã duyệt · ' + d.add.filter(i => i.status === 'duplicate').length + ' trùng skill)</span></div>' : '') +
+      (d.ap.length ? '<div>Đã duyệt <b>' + d.ap.length + '</b> ý:</div><ul style="margin:4px 0 0 18px;padding:0">' + d.ap.slice(0, 6).map(li).join('') + (d.ap.length > 6 ? '<li class="muted">và ' + (d.ap.length - 6) + ' ý nữa</li>' : '') + '</ul>' : '') + '</div>'; }).join('');
+  const sysAt = S.autoUpdatedAt || S.updatedAt, last = D.runs[0];
+  return '<div class="card"><h2>Việc cần làm hôm nay</h2>' + (tasks || '<p class="muted">Không có việc tồn. Playbook đang cập nhật.</p>') + '</div>' + lesson +
+    '<div class="card"><h2>Mới cập nhật</h2><div class="muted" style="margin-bottom:8px">' + (sysAt ? 'Bản đồ hệ thống cập nhật lần cuối: <b>' + when(sysAt) + '</b>' + (S.autoNote ? ' · ' + esc(S.autoNote.slice(0, 160)) : '') : '') + (last ? '<br>Lần quét kênh gần nhất: <b>' + when(last.at) + '</b>' : '') + '</div>' +
+    (tl ? '<div class="tl">' + tl + '</div>' : '<p class="muted">Chưa có hoạt động.</p>') + '</div>';
+}
+function khoFiltered(){
+  const q = KQ.trim().toLowerCase(), t0 = KT ? Date.now() - Number(KT) * 864e5 : 0;
+  return D.items.filter(i => i.status === 'approved').filter(i => (!KCH || (i.source || {}).channel === KCH) && (!KST || i.stage === KST) && (!t0 || (i.decidedAt || i.createdAt || 0) >= t0) && (!q || [i.title, i.summary, flat(i.points), i.applyForLightsoul].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => (b.decidedAt || b.createdAt || 0) - (a.decidedAt || a.createdAt || 0));
+}
+function khoResults(){
+  const all = khoFiltered(), shown = all.slice(0, KN);
+  return '<div class="muted" style="margin-bottom:8px">' + all.length + ' ý đã duyệt, mới nhất trước</div>' + (shown.map(i => itemCard(i, 'approved')).join('') || '<div class="card"><p class="muted">Không có ý nào khớp bộ lọc.</p></div>') + (all.length > KN ? '<button class="sec" id="kmore">Xem thêm ' + Math.min(30, all.length - KN) + ' ý</button>' : '');
+}
+function khoHtml(){
+  const chs = [...new Set(D.items.filter(i => i.status === 'approved').map(i => (i.source || {}).channel).filter(Boolean))].sort();
+  return '<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="kq" type="text" placeholder="Tìm trong kiến thức đã duyệt..." value="' + esc(KQ) + '" style="flex:1;min-width:220px">' +
+    '<select id="kch" style="width:auto"><option value="">Mọi kênh</option>' + chs.map(c => '<option' + (KCH === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+    '<select id="kst" style="width:auto"><option value="">Mọi giai đoạn</option>' + stageNodes().map(g => '<option value="' + g.key + '"' + (KST === g.key ? ' selected' : '') + '>' + esc((g.so ? g.so + '. ' : '') + g.ten) + '</option>').join('') + '</select>' +
+    '<select id="kt" style="width:auto"><option value="">Mọi lúc</option><option value="7"' + (KT === '7' ? ' selected' : '') + '>7 ngày qua</option><option value="30"' + (KT === '30' ? ' selected' : '') + '>30 ngày qua</option><option value="90"' + (KT === '90' ? ' selected' : '') + '>90 ngày qua</option></select></div>' +
+    '<div style="margin-top:10px"><button class="sec" id="cap">Copy mục đã duyệt để hỏi Claude tạo/cập nhật skill</button> <span id="cmsg" class="muted"></span></div></div><div id="kres">' + khoResults() + '</div>';
+}
+function bindKho(){
+  const up = () => { KQ = $('kq').value; KCH = $('kch').value; KST = $('kst').value; KT = $('kt').value; KN = 30; $('kres').innerHTML = khoResults(); bindKhoRes(); };
+  $('kq').oninput = up; $('kch').onchange = up; $('kst').onchange = up; $('kt').onchange = up;
+  $('cap').onclick = copyApproved; bindKhoRes();
+}
+function bindKhoRes(){ if ($('kmore')) $('kmore').onclick = () => { KN += 30; $('kres').innerHTML = khoResults(); bindKhoRes(); }; bind(); }
+function noteHtml(){
+  return '<div class="card"><h2>Thêm kiến thức bằng tay</h2><div class="muted">Ghi điều bạn học được từ thực chiến (ad nào thắng, vì sao, bài học từ người khác). Ghi chú đi vào luồng duyệt như kiến thức quét tự động.</div>' +
+    '<label>Tiêu đề (một câu)</label><input type="text" id="nt"><label>Nội dung</label><textarea id="ns" rows="4"></textarea>' +
+    '<label>Áp dụng cho LIGHTSOUL (không bắt buộc)</label><textarea id="na" rows="2"></textarea>' +
+    '<label>Giai đoạn</label><select id="nst"><option value="">Chưa xếp</option>' + stageNodes().map(g => '<option value="' + g.key + '">' + esc((g.so ? g.so + '. ' : '') + g.ten) + '</option>').join('') + '</select>' +
+    '<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="nap"> Duyệt luôn (đây là ý của chính tôi)</label>' +
+    '<div style="margin-top:12px"><button class="pri" id="nsave">Lưu ghi chú</button> <span id="nmsg" class="muted"></span></div></div>';
+}
+function bindNote(){
+  $('nsave').onclick = async () => {
+    const t = $('nt').value.trim(), s = $('ns').value.trim();
+    if (!t || !s){ $('nmsg').textContent = 'Cần có tiêu đề và nội dung.'; return; }
+    $('nsave').disabled = true;
+    const ap = $('nap').checked;
+    try{
+      const r = await api('playbook_items_put', {items: [{topic: 'Ghi chú tay', title: t, summary: s, points: [], applyForLightsoul: $('na').value.trim(), stage: $('nst').value, status: ap ? 'approved' : 'new', source: {title: 'Ghi chú tay của ' + (NAME || 'team'), channel: 'Ghi chú của team', url: '', date: new Date().toISOString().slice(0, 10)}}]});
+      if (ap && r.ids && r.ids.length) await api('playbook_set_many', {ids: r.ids, status: 'approved', note: NAME}); // để Bản đồ hệ thống cập nhật và có ngày duyệt
+      await load(); TAB = ap ? 'kho' : 'new'; render();
+    }catch(e){ $('nmsg').textContent = e.message; $('nsave').disabled = false; }
+  };
+}
 function render(){
-  renderTabs(); renderStats();
+  if (TAB === 'approved') TAB = 'kho';
+  renderTabs(); renderStats(); renderBody(); renderSub();
+}
+function renderBody(){
   const v = $('view');
-  if (['new','approved','duplicate','rejected'].includes(TAB)){
+  if (TAB === 'today'){
+    v.innerHTML = todayHtml();
+    document.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => { TAB = b.dataset.go2; render(); window.scrollTo(0, 0); });
+  } else if (TAB === 'kho'){
+    v.innerHTML = khoHtml(); bindKho();
+  } else if (TAB === 'note'){
+    v.innerHTML = noteHtml(); bindNote();
+  } else if (['new','duplicate','rejected'].includes(TAB)){
     const all = D.items.filter(i => i.status === TAB), list = TOPIC ? all.filter(i => (i.topic || 'Khác') === TOPIC) : all;
-    const head = TAB === 'new' ? '<div class="note" style="margin-bottom:12px">Đây là kiến thức mới mà các skill hiện có chưa có. Mục được xếp theo kênh (thư mục), rồi theo kỹ năng. Bấm vào thư mục kênh để mở, duyệt mục nào đáng học, bỏ mục không cần. Chỉ mục đã duyệt mới được dùng để tạo hoặc cập nhật skill.</div>'
-      : TAB === 'approved' ? '<div style="margin-bottom:12px"><button class="pri" id="cap">Copy mục đã duyệt để hỏi Claude tạo/cập nhật skill</button> <span id="cmsg" class="muted"></span></div>'
+    const okIds = TAB === 'new' ? all.filter(i => i.review && i.review.verdict === 'ok').map(i => i.id) : [];
+    const head = TAB === 'new' ? '<div class="note" style="margin-bottom:12px">Kiến thức mới mà skill hiện có chưa có. Xếp theo kênh, rồi theo kỹ năng. Duyệt mục đáng học, bỏ mục không cần; chỉ mục đã duyệt mới được dùng để cập nhật skill và Bản đồ hệ thống.</div>' + (okIds.length ? '<div style="margin-bottom:12px"><button class="pri" id="bulkok">Duyệt tất cả ' + okIds.length + ' mục Claude đã kiểm khớp</button> <span id="bmsg" class="muted"></span></div>' : '')
       : TAB === 'duplicate' ? '<div class="note" style="margin-bottom:12px">Kiến thức đã có trong skill hiện tại, nên không cần học lại. Nếu thấy mục nào bổ sung được chi tiết, bấm "Vẫn giữ".</div>' : '';
     const grouped = () => { const chs = {}; list.forEach(i => { const c = (i.source || {}).channel || 'Không rõ kênh'; ((chs[c] = chs[c] || {})[i.topic || 'Khác'] = chs[c][i.topic || 'Khác'] || []).push(i); });
       return Object.keys(chs).sort().map(c => { const tp = chs[c], n = Object.values(tp).reduce((a, b) => a + b.length, 0), k1 = TAB + '|' + c;
@@ -148,7 +254,7 @@ function render(){
     v.innerHTML = head + topicBar(all) + (grouped() || '<div class="card"><p class="muted">Chưa có mục nào.' + (TAB === 'new' ? ' Nhắn Claude "cập nhật kiến thức YouTube" hoặc chờ lần chạy hằng tuần.' : '') + '</p></div>');
     document.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { TOPIC = b.dataset.tp; render(); });
     document.querySelectorAll('details[data-k]').forEach(e => e.addEventListener('toggle', () => { e.open ? OPEN.add(e.dataset.k) : OPEN.delete(e.dataset.k); }));
-    if ($('cap')) $('cap').onclick = copyApproved;
+    if ($('bulkok')) $('bulkok').onclick = async () => { if (!confirm('Duyệt ' + okIds.length + ' mục Claude đã kiểm khớp với phụ đề?')) return; $('bulkok').disabled = true; $('bmsg').textContent = 'Đang duyệt...'; try{ await api('playbook_set_many', {ids: okIds, status: 'approved', note: NAME}); await load(); }catch(e){ $('bmsg').textContent = e.message; $('bulkok').disabled = false; } };
     bind();
   } else if (TAB === 'channels'){
     const SL = {new:'Mới (chờ duyệt)', approved:'Đã duyệt', duplicate:'Trùng skill', rejected:'Đã bỏ'}, SC = {new:'chip', approved:'chip ok', duplicate:'chip dup', rejected:'chip'};
@@ -324,7 +430,7 @@ async function autoRender(){
     const chip = (b, t) => '<span class="chip ' + (b ? 'ok' : 'dup') + '">' + (b ? '✓ ' : '✗ ') + t + '</span>';
     const ls = s.lastScan;
     el.innerHTML = '<div>' + chip(s.telegramToken, 'Bot Telegram (token trên Netlify)') + chip(s.gemini, 'Khóa Gemini') + chip(s.claude, 'Khóa Claude (kiểm lại bản Gemini)') + chip(s.chat, 'Đã kết nối điện thoại' + (s.chatName ? ': ' + esc(s.chatName) : '')) + '</div>' +
-      '<div style="margin:12px 0"><b>Lịch tự chạy (máy chủ, không cần mở máy):</b><ul><li>Thứ Hai 8:00: quét ' + D.sources.filter(x => x.active).length + ' nguồn đang bật, học video mới (tối đa 5 video mỗi tuần) bằng Gemini, gửi từng kiến thức mới về Telegram để bạn bấm Duyệt hoặc Bỏ.</li><li>Mỗi ngày 8:30: gửi bản tóm tắt 3 kiến thức đã duyệt, kèm chỉ rõ nằm ở mục nào của Playbook để học.</li></ul></div>' +
+      '<div style="margin:12px 0"><b>Lịch tự chạy (máy chủ, không cần mở máy):</b><ul><li>Thứ Hai 8:00: quét ' + D.sources.filter(x => x.active).length + ' nguồn đang bật, học video mới trong 3 tháng gần nhất (tối đa 5 video mỗi lần, mới nhất trước; video cũ chưa học sẽ được học dần qua các tuần) bằng Gemini, gửi từng kiến thức mới về Telegram để bạn bấm Duyệt hoặc Bỏ.</li><li>Mỗi ngày 8:30: gửi bản tóm tắt 3 kiến thức đã duyệt, kèm chỉ rõ nằm ở mục nào của Playbook để học.</li></ul></div>' +
       (ls ? '<div class="muted">Lần quét gần nhất: ' + when(ls.at) + ' · ' + ls.found + ' video mới, chọn học ' + ls.picked + (ls.errors && ls.errors.length ? '<br>Lỗi: ' + ls.errors.map(esc).join('; ') : '') + '</div>' : '<div class="muted">Chưa có lần quét tự động nào.</div>') + (s.queue ? '<div class="muted">' + s.queue + ' video đang chờ học hoặc thử lại.</div>' : '');
     const guide = !s.telegramToken ? '<div class="note" style="margin:12px 0"><b>Cài đặt lần đầu:</b> 1) Trên Telegram mở @BotFather, gõ /newbot, đặt tên, nhận token. 2) Vào Netlify → Site configuration → Environment variables, thêm TELEGRAM_BOT_TOKEN = token đó (không gửi token cho ai). 3) Đăng lại trang (Deploys → Trigger deploy) rồi quay lại đây bấm "Kết nối Telegram".</div>' : '';
     $('autoact').innerHTML = '<div class="card">' + guide + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="atg">Kết nối Telegram</button><button class="sec" id="atest">Gửi tin thử</button><button class="sec" id="ascan">Quét kênh ngay</button><button class="sec" id="adig">Gửi tóm tắt ngay</button></div><div id="amsg" class="muted" style="margin-top:10px"></div></div>';
@@ -337,10 +443,11 @@ async function autoRender(){
 }
 function hashGo(){
   const h = location.hash || ''; let m;
-  if ((m = /item=([\w]+)/.exec(h))){ const it = (D.items || []).find(x => x.id === m[1]); if (it){ TAB = it.status; TOPIC = ''; render(); const el = $('it-' + it.id); if (el){ let p = el.parentElement; while (p){ if (p.tagName === 'DETAILS') p.open = true; p = p.parentElement; } el.scrollIntoView({block: 'center'}); el.style.outline = '3px solid var(--acc2, #6B5BC9)'; } } }
+  if ((m = /item=([\w]+)/.exec(h))){ const it = (D.items || []).find(x => x.id === m[1]); if (it){ TAB = it.status === 'approved' ? 'kho' : it.status; TOPIC = ''; KQ = ''; KCH = ''; KST = ''; KT = ''; KN = 100000; render(); const el = $('it-' + it.id); if (el){ let p = el.parentElement; while (p){ if (p.tagName === 'DETAILS') p.open = true; p = p.parentElement; } el.scrollIntoView({block: 'center'}); el.style.outline = '3px solid var(--acc2, #6B5BC9)'; } } }
   else if ((m = /video=([\w-]{11})/.exec(h))){ TAB = 'videos'; VID = m[1]; TOPIC = ''; const gg = videoList().find(x => x.id === VID); CH = gg ? (gg.src.channel || '') : ''; render(); window.scrollTo(0, 0); }
-  else if ((m = /tab=(\w+)/.exec(h))){ TAB = m[1]; TOPIC = ''; render(); }
+  else if ((m = /tab=(\w+)/.exec(h))){ TAB = ({approved: 'kho', checklist: 'today'})[m[1]] || m[1]; TOPIC = ''; render(); }
 }
+window.addEventListener('hashchange', () => { if (HASHDONE) hashGo(); });
 let HASHDONE = false;
 async function load(){
   try{ D = await api('playbook_list'); render(); if (!HASHDONE){ HASHDONE = true; hashGo(); } }catch(e){ $('view').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
