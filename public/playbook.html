@@ -5,46 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Playbook Meta Ads - LIGHTSOUL</title>
 <style>
-:root{--acc:#4B3F8F;--acc2:#6C5CC4;--bg:#F6F5FB;--card:#fff;--line:#E4E0F2;--tx:#25223A;--mut:#6B6784;--ok:#1E8E5A;--warn:#C2410C}
-*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5}
-header{background:linear-gradient(120deg,#3A2F7A 0%,#4B3F8F 55%,#6C5CC4 100%);color:#fff;padding:18px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-header h1{margin:0;font-size:21px}header p{margin:2px 0 0;color:#DDD7F7;font-size:12.5px}header a{color:#fff;font-size:13px}.sp{flex:1}
-.tabs{display:flex;gap:4px;padding:10px 24px 0;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap}
-.tab{padding:9px 16px;border:0;background:none;cursor:pointer;font-size:14px;color:var(--mut);border-bottom:3px solid transparent;font-weight:600}.tab.on{color:var(--acc);border-color:var(--acc)}
-.tab .n{background:#EEEAF7;color:var(--acc);border-radius:99px;padding:0 8px;font-size:12px;margin-left:4px}.tab .n.hot{background:#FDE7DD;color:var(--warn)}
-main{padding:18px 24px;max-width:1100px;margin:0 auto}.hidden{display:none!important}
-.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
-h2{font-size:16px;margin:0 0 10px;color:var(--acc)}
+:root{--acc:#5B4BDB;--acc2:#7C6CF0;--acc-soft:#EEEBFD;--acc-ink:#3B2FA8;--bg:#F5F6FA;--card:#fff;--line:#E6E8F0;--line2:#EFF0F6;--tx:#1B1F2E;--tx2:#454B60;--mut:#6B7189;--ok:#12805C;--ok-soft:#E3F5EC;--warn:#C2410C;--warn-soft:#FDEBE1;--amb:#A16207;--amb-soft:#FEF3D6;--r:14px;--sh:0 1px 2px rgba(20,24,40,.05),0 6px 20px rgba(20,24,40,.04)}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:14.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;box-shadow:0 4px 12px rgba(91,75,219,.35)}
+header h1{margin:0;font-size:18px;letter-spacing:-.2px}header p{margin:1px 0 0;color:var(--mut);font-size:12.5px}header a{color:var(--acc)}.sp{flex:1}
+.tabs{display:flex;gap:2px;padding:0 28px;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.tab{padding:13px 16px;border:0;background:none;cursor:pointer;font:inherit;font-size:14px;color:var(--mut);border-bottom:2.5px solid transparent;font-weight:600;transition:.15s}.tab:hover{color:var(--tx)}.tab.on{color:var(--acc);border-color:var(--acc)}
+.tab .n{background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:1px 8px;font-size:11.5px;margin-left:5px;font-weight:700}.tab .n.hot{background:var(--warn-soft);color:var(--warn)}
+main{padding:24px 28px 60px;max-width:1180px;margin:0 auto}.hidden{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px;box-shadow:var(--sh)}
+h2{font-size:15.5px;margin:0 0 12px;color:var(--tx);letter-spacing:-.1px;font-weight:700}
+h3{letter-spacing:-.1px}
 label{display:block;font-weight:600;font-size:12.5px;margin:10px 0 4px}
-input[type=text],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
-button.pri{background:var(--acc);color:#fff;border:0;padding:9px 16px;border-radius:8px;font-weight:700;cursor:pointer}
-button.sec{background:#fff;color:var(--acc);border:1px solid var(--acc);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
-button.ok{background:var(--ok);color:#fff;border:0;padding:7px 14px;border-radius:8px;font-weight:700;cursor:pointer}
-button.no{background:#fff;color:var(--warn);border:1px solid var(--warn);padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600}
-.muted{color:var(--mut);font-size:12.5px}.chip{display:inline-block;background:#EEEAF7;color:var(--acc);padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;margin-right:6px}
-.chip.dup{background:#FFF1D6;color:#A86B00}.chip.ok{background:#E2F4EA;color:var(--ok)}
-.it h3{margin:6px 0 4px;font-size:15px;color:var(--tx)}.it ul{margin:6px 0 6px 18px;padding:0}.it li{margin-bottom:3px}
-.apply{background:#F3F0FD;border-left:4px solid var(--acc2);border-radius:6px;padding:8px 12px;margin:8px 0}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.grid2{grid-template-columns:1fr}}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.stat b{display:block;font-size:20px;color:var(--acc)}.stat span{font-size:12px;color:var(--mut)}
-.note{background:#FFF6E5;border:1px solid #F3DCA7;padding:10px;border-radius:8px;font-size:12.5px}
-.err{background:#FDE7DD;border:1px solid #F4B9A0;padding:10px;border-radius:8px;color:#7A2E0E}
-table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--acc);color:#fff;text-align:left;padding:7px 9px}td{border:1px solid var(--line);padding:7px 9px;vertical-align:top}
-a{color:var(--acc2)}
-.dp{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:#FBFAFF}.dp>summary{cursor:pointer;font-weight:700;color:var(--acc);padding:9px 12px}.dpb{padding:2px 14px 12px}.ph{margin:9px 0}.ph b{display:block;margin-bottom:2px}
-.flow{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr;gap:8px;align-items:stretch;margin:12px 0}.ar{display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--acc2);font-weight:700}
-.nd{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}.nd:hover,.nd.on{box-shadow:0 0 0 2px var(--acc2);background:#F7F5FF}.nd .no{display:inline-block;background:var(--acc);color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px;font-weight:700;margin-bottom:4px}
-.layer{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;cursor:pointer}.layer:hover{box-shadow:0 0 0 2px var(--acc2)}
-.sub{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.sub button{border:1px solid var(--line);background:#fff;color:var(--mut);border-radius:99px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer}.sub button.on{background:var(--acc);color:#fff;border-color:var(--acc)}.sub .n{background:#EEEAF7;color:var(--acc);border-radius:99px;padding:0 7px;font-size:11.5px;margin-left:3px}.sub .on .n{background:#ffffff33;color:#fff}
-.badge-new{display:inline-block;background:#FDE7DD;color:var(--warn);border-radius:4px;padding:1px 7px;font-size:11px;font-weight:700;margin-right:6px}
-.task{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#FBFAFF}.task b{font-size:20px;color:var(--acc);min-width:34px;text-align:center}.task .t{flex:1}
-.tl{border-left:3px solid var(--line);margin:6px 0 0 6px;padding-left:14px}.tl .d{position:relative;margin-bottom:14px}.tl .d:before{content:"";position:absolute;left:-21px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--acc2)}.tl .d>b{display:block}
-.mx td,.mx th{text-align:center;padding:5px 6px}.mx td:first-child,.mx th:first-child{text-align:left}.mx .p{color:var(--acc);font-weight:700;font-size:16px}.mx .s{color:#9A93C4;font-size:15px}
-@media(max-width:760px){.flow{grid-template-columns:1fr}.ar{transform:rotate(90deg)}}
+input[type=text],select,textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--tx);transition:.15s}
+input[type=text]:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc2);box-shadow:0 0 0 3px rgba(124,108,240,.18)}
+input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px;vertical-align:-3px}
+button{font-family:inherit}
+button.pri,button.pri2{background:var(--acc);color:#fff;border:0;padding:9px 16px;border-radius:10px;font-weight:700;cursor:pointer;font-size:13.5px;transition:.15s;box-shadow:0 2px 8px rgba(91,75,219,.25)}button.pri:hover{background:var(--acc-ink)}
+button.sec{background:#fff;color:var(--acc);border:1px solid var(--line);padding:7px 13px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;transition:.15s}button.sec:hover{border-color:var(--acc2);background:var(--acc-soft)}
+button.ok{background:var(--ok);color:#fff;border:0;padding:8px 15px;border-radius:10px;font-weight:700;cursor:pointer;font-size:13.5px}
+button.no{background:#fff;color:var(--warn);border:1px solid #F4C9B4;padding:7px 13px;border-radius:10px;cursor:pointer;font-weight:600;font-size:13px}button.no:hover{background:var(--warn-soft)}
+button:disabled{opacity:.55;cursor:default}
+.muted{color:var(--mut);font-size:12.5px}
+.chip{display:inline-block;background:var(--acc-soft);color:var(--acc-ink);padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;margin-right:6px}
+.chip.dup{background:var(--amb-soft);color:var(--amb)}.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.it h3{margin:8px 0 6px;font-size:16px;color:var(--tx);line-height:1.35}.it ul{margin:8px 0 8px 18px;padding:0}.it li{margin-bottom:4px}
+.apply{background:var(--acc-soft);border-left:3px solid var(--acc2);border-radius:8px;padding:10px 14px;margin:10px 0;color:var(--tx2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.note{background:var(--amb-soft);border:1px solid #F3DCA7;padding:12px 14px;border-radius:10px;font-size:13px}
+.err{background:var(--warn-soft);border:1px solid #F4B9A0;padding:12px 14px;border-radius:10px;color:#7A2E0E}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}th{background:#F7F8FC;color:var(--mut);text-align:left;padding:9px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;font-weight:700;border-bottom:1px solid var(--line)}th:first-child{border-radius:10px 0 0 0}th:last-child{border-radius:0 10px 0 0}td{border-bottom:1px solid var(--line2);padding:10px 12px;vertical-align:top}tr:hover td{background:#FAFAFE}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+.dp{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:#fff}.dp>summary{cursor:pointer;font-weight:700;color:var(--tx);padding:11px 14px}.dpb{padding:2px 16px 14px}.ph{margin:10px 0}.ph b{display:block;margin-bottom:2px}
+.flow{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr;gap:10px;align-items:stretch;margin:14px 0}.ar{display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--acc2);font-weight:700}
+.nd{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;transition:.15s}.nd:hover,.nd.on{box-shadow:0 0 0 2px var(--acc2);background:#FAF9FF}.nd .no{display:inline-block;background:var(--acc);color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px;font-weight:700;margin-bottom:4px;border:0;padding:0}
+.layer{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0;cursor:pointer;transition:.15s}.layer:hover{box-shadow:0 0 0 2px var(--acc2)}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}.sub button{border:1px solid var(--line);background:#fff;color:var(--mut);border-radius:99px;padding:7px 15px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}.sub button:hover{border-color:var(--acc2)}.sub button.on{background:var(--acc);color:#fff;border-color:var(--acc)}.sub .n{background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:0 7px;font-size:11.5px;margin-left:3px}.sub .on .n{background:#ffffff33;color:#fff}
+.badge-new{display:inline-block;background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700;margin-right:6px}
+.task{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#fff;transition:.15s}.task:hover{border-color:var(--acc2);box-shadow:var(--sh)}.task b{font-size:20px;color:#fff;background:var(--acc);min-width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center}.task .t{flex:1;font-weight:600}
+.tl{border-left:2px solid var(--line);margin:6px 0 0 6px;padding-left:18px}.tl .d{position:relative;margin-bottom:16px}.tl .d:before{content:"";position:absolute;left:-25px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--acc2);border:2px solid #fff;box-shadow:0 0 0 2px var(--acc-soft)}.tl .d>b{display:block}
+.mx td,.mx th{text-align:center;padding:6px 7px}.mx td:first-child,.mx th:first-child{text-align:left}.mx .p{color:var(--acc);font-weight:700;font-size:16px}.mx .s{color:#9A93C4;font-size:15px}
+/* ---- bảng điều khiển Hôm nay ---- */
+.hero{display:flex;align-items:center;gap:22px;background:linear-gradient(120deg,#3B2FA8 0%,#5B4BDB 60%,#8A7BF5 100%);color:#fff;border-radius:18px;padding:24px 28px;margin-bottom:18px;box-shadow:0 10px 30px rgba(91,75,219,.28);flex-wrap:wrap}
+.hero .hi{flex:1;min-width:240px}.hero h1{margin:0;font-size:24px;letter-spacing:-.4px}.hero p{margin:6px 0 0;color:#E4E0FF;font-size:14px}
+.ring{position:relative;width:92px;height:92px;flex:none}.ring svg{transform:rotate(-90deg)}.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:21px}
+.hero .hmeta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hero .hmeta span{background:#ffffff24;border-radius:99px;padding:3px 12px;font-size:12.5px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;box-shadow:var(--sh);transition:.15s}.kpi:hover{transform:translateY(-2px);border-color:var(--acc2)}
+.kpi .l{font-size:12px;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}.kpi .v{font-size:28px;font-weight:800;letter-spacing:-.8px;margin:2px 0 0}.kpi .s{font-size:12px;color:var(--mut)}
+.kpi.hot .v{color:var(--warn)}.kpi.good .v{color:var(--ok)}
+.cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;align-items:start}
+.sec-t{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 12px}.sec-t h2{margin:0}.sec-t .muted{font-size:12px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:20px 0 10px}
+.st{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;background:#F1F2F7;color:var(--mut);white-space:nowrap}.st.ok{background:var(--ok-soft);color:var(--ok)}.st.warn{background:var(--amb-soft);color:var(--amb)}
+.daystrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.day{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;min-height:132px;display:flex;flex-direction:column;gap:6px}.day.today{border-color:var(--acc);box-shadow:0 0 0 3px rgba(91,75,219,.14);background:#FCFBFF}.day.fut{opacity:.7}
+.day .dn{font-weight:800;font-size:13px}.day .dd{font-size:11.5px;color:var(--mut);margin-top:-5px}.day .slot{font-size:11.5px;line-height:1.35}.day .slot .st{font-size:11px;padding:1px 8px}
+.day label{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--mut);margin:0;font-weight:500;cursor:pointer}
+.vcard{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.vcard .rk{width:30px;height:30px;border-radius:9px;background:var(--acc-soft);color:var(--acc);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.vcard .vt{font-weight:700;color:var(--tx);line-height:1.35;display:block}.vcard .steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.insights{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bar{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:12.5px}.bar .nm{width:44%;min-width:100px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .tr{flex:1;height:10px;border-radius:99px;background:#EEF0F7;overflow:hidden;display:flex}.bar .tr i{display:block;height:100%}.bar .vl{width:54px;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.stack{display:flex;height:14px;border-radius:99px;overflow:hidden;background:#EEF0F7;margin:8px 0}.stack i{display:block;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:0}
+.spark{display:flex;align-items:flex-end;gap:8px;height:84px;margin:6px 0}.spark div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}.spark i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--acc2),var(--acc))}.spark span{font-size:10.5px;color:var(--mut)}.spark em{font-size:11px;font-style:normal;color:var(--tx2);font-weight:700}
+.read{list-style:none;margin:0;padding:0}.read li{padding:10px 12px;border-radius:10px;background:#F8F9FD;margin-bottom:8px;display:flex;gap:10px;color:var(--tx2)}.read li:before{content:"💡";flex:none}
+.rowlink{display:block;padding:9px 0;border-bottom:1px solid var(--line2);color:var(--tx)}.rowlink:last-child{border:0}.rowlink:hover{text-decoration:none}.rowlink b{display:block;font-weight:600;line-height:1.35}.rowlink:hover b{color:var(--acc)}
+@media(max-width:980px){.cols{grid-template-columns:1fr}.insights{grid-template-columns:1fr}.daystrip{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+@media(max-width:760px){header,.tabs{padding-left:14px;padding-right:14px}main{padding:16px 14px 60px}.grid2{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.ar{transform:rotate(90deg)}.hero{padding:18px}.hero h1{font-size:20px}.tabs{overflow-x:auto;flex-wrap:nowrap}.tab{white-space:nowrap}}
 </style>
 </head>
 <body>
-<header><div><h1>Playbook Meta Ads</h1><p>Kiến thức mới từ YouTube, đã so với các skill hiện có. Bạn duyệt, rồi Claude mới tạo hoặc cập nhật skill.</p></div><div class="sp"></div></header>
+<header><div class="logo">P</div><div><h1>Playbook Meta Ads</h1><p>LIGHTSOUL · kiến thức từ YouTube, bạn duyệt rồi mới vào skill</p></div><div class="sp"></div></header>
 <div class="tabs" id="tabs"></div>
 <main>
 <div id="nologin" class="hidden card"><h2>Chưa đăng nhập</h2><p>Mở <a href="./">trang Kho ad</a>, đăng nhập bằng tên và mật khẩu team, rồi quay lại trang này.</p></div>
@@ -116,7 +151,7 @@ function renderSub(){
   document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { TAB = b.dataset.sub; TOPIC = ''; CH = ''; VID = ''; STG = ''; render(); window.scrollTo(0, 0); });
 }
 function renderStats(){
-  if (TAB !== 'today'){ $('stats').innerHTML = ''; return; }
+  if (true){ $('stats').innerHTML = ''; return; }
   const last = D.runs[0];
   $('stats').innerHTML = [[cnt('new'), 'chờ bạn duyệt', 'new'], [cnt('approved'), 'đã duyệt', 'kho'], [cnt('duplicate'), 'trùng skill', 'duplicate'], [D.seen.length, 'video đã học', 'channels'], [D.sources.filter(s => s.active).length, 'nguồn đang theo dõi', 'sources'], [last ? when(last.at) : '-', 'lần chạy gần nhất', 'runs']].map(x => '<div class="stat" data-go="' + x[2] + '" style="cursor:pointer" title="Bấm để mở"><b>' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
   document.querySelectorAll('[data-go]').forEach(e => e.onclick = () => { TAB = e.dataset.go; TOPIC = ''; CH = ''; VID = ''; STG = ''; render(); window.scrollTo(0, 0); });
@@ -173,79 +208,135 @@ const DAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm'
 let KQ = '', KCH = '', KST = '', KT = '', KN = 30;
 function stageNodes(){ const S = D.system || {}; return (S.giai_doan || []).concat(S.lop_nen || []); }
 // ---------- Bảng tiến độ tuần: ✓ tự động (hệ thống làm xong) và ô tick tay (bạn đã đọc/duyệt) ----------
-function weekHtml(){
+function weekModel(){
   const W = D.weekLog || {ticks:{}, morning:[], evening:[]}, T = W.ticks || {};
   const pad = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const now = new Date(), todayK = ymd(now), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
   const hm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   let done = 0, total = 0;
-  const auto = (ok, yes, no) => { total++; if (ok) done++; return ok ? '<span style="color:#1a7f37;font-weight:700">✓ ' + yes + '</span>' : '<span class="muted">○ ' + no + '</span>'; };
-  const man = (key, label) => { total++; const on = !!T[key]; if (on) done++; return '<label style="cursor:pointer;white-space:nowrap"><input type="checkbox" data-tick="' + esc(key) + '" ' + (on ? 'checked' : '') + '> ' + label + '</label>'; };
+  const auto = (ok, yes, no) => { total++; if (ok) done++; return ok ? '<span class="st ok">✓ ' + yes + '</span>' : '<span class="st">○ ' + no + '</span>'; };
+  const man = (key, label) => { total++; const on = !!T[key]; if (on) done++; return '<label><input type="checkbox" data-tick="' + esc(key) + '" ' + (on ? 'checked' : '') + '> ' + label + '</label>'; };
   const ls = W.lastscan, scanOk = ls && ls.at >= mon.getTime();
   const ready = (D.ready || []).filter(r => r.at >= mon.getTime());
-  const vrows = ready.map((r, n) => {
+  const vids = ready.map((r, n) => {
     const deep = D.deep && D.deep[r.vid], its = D.items.filter(i => i.source && String(i.source.url || '').indexOf(r.vid) >= 0 && i.status !== 'duplicate');
     const ap = its.filter(i => i.status === 'approved').length, nw = its.filter(i => i.status === 'new').length;
-    return '<tr><td>' + (n + 1) + '</td><td><a href="#video=' + esc(r.vid) + '"><b>' + esc(String(r.title).slice(0, 70)) + '</b></a><div class="muted">' + esc(r.channel) + '</div></td>' +
-      '<td>' + auto(!!(deep && deep.tom_tat), 'Claude đã phân tích', 'chưa có bản Claude') + '</td>' +
-      '<td>' + (r.skipped ? '<span class="muted">bỏ qua: thiếu phụ đề</span>' : auto(!!r.sent, 'đã gửi ' + (r.sentAt ? hm(r.sentAt) + ' ' + ymd(new Date(r.sentAt)).slice(5) : ''), 'chưa gửi (chờ sáng)')) + '</td>' +
-      '<td>' + man('v:' + r.stamp, 'tôi đã xem') + '</td>' +
-      '<td>' + (its.length ? (nw ? '<span class="muted">' + nw + ' chờ duyệt</span>' : '') + (ap ? ' <span style="color:#1a7f37">' + ap + ' đã duyệt</span>' : '') : '<span class="muted">-</span>') + '</td></tr>';
+    const sd = r.sentAt ? new Date(r.sentAt) : null;
+    return '<div class="vcard"><div class="rk">' + (n + 1) + '</div><div style="flex:1;min-width:0"><a class="vt" href="#video=' + esc(r.vid) + '">' + esc(String(r.title).slice(0, 90)) + '</a><div class="muted">' + esc(r.channel) + '</div>' +
+      '<div class="steps">' + auto(!!(deep && deep.tom_tat), 'Claude đã phân tích', 'Chưa phân tích') +
+      (r.skipped ? '<span class="st warn">Bỏ qua: thiếu phụ đề</span>' : auto(!!r.sent, 'Telegram ' + (sd ? hm(r.sentAt) + ' ' + pad(sd.getDate()) + '/' + pad(sd.getMonth() + 1) : ''), 'Chờ gửi sáng')) +
+      man('v:' + r.stamp, 'Tôi đã xem') +
+      (its.length ? (nw ? '<span class="st warn">' + nw + ' ý chờ duyệt</span>' : '') + (ap ? '<span class="st ok">' + ap + ' ý đã duyệt</span>' : '') : '<span class="st">Chưa có ý</span>') + '</div></div></div>';
   }).join('');
   const G = (D.system || {}).giai_doan || [];
   const DN = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-  const drows = [1, 2, 3, 4, 5, 6, 0].map((dw, k) => {
+  const strip = [1, 2, 3, 4, 5, 6, 0].map((dw, k) => {
     const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k), key = ymd(d), isToday = key === todayK, future = key > todayK;
     const m = (W.morning || []).find(x => x.date === key), e = (W.evening || []).find(x => x.date === key);
-    let am, pm;
+    let am, pm, sub = '';
     if (dw === 0) {
       const pend = D.items.filter(i => i.status === 'new').length;
-      am = auto(!!m, 'đã nhắc duyệt ' + (m ? hm(m.at) : ''), future ? 'nhắc lúc 8:30' : 'chưa nhắc') + ' · ' + man('d:' + key, 'tôi đã duyệt xong') + ' <span class="muted">(còn ' + pend + ' ý chờ)</span>';
-      pm = auto(!!e, 'đã gửi ôn tuần ' + (e ? hm(e.at) : ''), future ? 'gửi lúc 20:00' : 'chưa gửi') + ' · ' + man('e:' + key, 'tôi đã ôn');
+      am = auto(!!m, 'Đã nhắc duyệt ' + (m ? hm(m.at) : ''), future ? 'Nhắc 8:30' : 'Chưa nhắc') + man('d:' + key, 'Duyệt xong (còn ' + pend + ')');
+      pm = auto(!!e, 'Đã gửi ôn tuần ' + (e ? hm(e.at) : ''), future ? 'Gửi 20:00' : 'Chưa gửi') + man('e:' + key, 'Đã ôn');
+      sub = 'Ngày duyệt';
     } else {
       const g = G[dw - 1];
-      am = (m && m.empty) ? '<span class="muted">○ không có video hôm đó</span>' : auto(!!(m && m.stamp), 'đã gửi ' + (m ? hm(m.at) : '') + (m && m.title ? ': ' + esc(String(m.title).slice(0, 38)) : ''), future ? 'gửi lúc 8:30' : 'chưa gửi') + (m && m.stamp ? ' · ' + man('m:' + key, 'tôi đã đọc') : '');
-      pm = auto(!!e, 'đã gửi ' + (e ? hm(e.at) : '') + (g ? ' · GĐ ' + (g.so || dw) + ' ' + esc(String(g.ten).slice(0, 26)) : ''), future ? 'gửi lúc 20:00' : 'chưa gửi') + (e ? ' · ' + man('e:' + key, 'tôi đã đọc') : '');
+      am = ((m && m.empty) ? '<span class="st">Không có video</span>' : auto(!!(m && m.stamp), 'Đã gửi ' + (m ? hm(m.at) : ''), future ? 'Gửi 8:30' : 'Chưa gửi')) + (m && m.stamp ? man('m:' + key, 'Đã đọc video') : '') + (m && m.title ? '<div class="muted" style="font-size:11px">' + esc(String(m.title).slice(0, 34)) + '</div>' : '');
+      pm = auto(!!e, 'Đã gửi ' + (e ? hm(e.at) : ''), future ? 'Gửi 20:00' : 'Chưa gửi') + (e ? man('e:' + key, 'Đã đọc tối') : '');
+      sub = g ? 'GĐ ' + (g.so || dw) + ' · ' + String(g.ten).slice(0, 22) : '';
     }
-    return '<tr' + (isToday ? ' style="background:#f3efff"' : '') + '><td><b>' + DN[dw] + '</b><div class="muted">' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + (isToday ? ' · hôm nay' : '') + '</div></td><td>' + am + '</td><td>' + pm + '</td></tr>';
+    return '<div class="day' + (isToday ? ' today' : '') + (future ? ' fut' : '') + '"><div class="dn">' + DN[dw] + (isToday ? ' · nay' : '') + '</div><div class="dd">' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + (sub ? ' · ' + esc(sub) : '') + '</div>' +
+      '<div class="slot">🌅<br>' + am + '</div><div class="slot">🌙<br>' + pm + '</div></div>';
   }).join('');
-  const candN = (D.cands || []).length;
-  const head = '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px"><div>' + auto(!!scanOk, 'Thứ Hai đã quét kênh ' + (scanOk ? hm(ls.at) + ' · chọn ' + ls.picked + ' video' : ''), 'chưa quét tuần này') + '</div><div>' + (candN ? '<a href="#" data-go2="sources">Có ' + candN + ' kênh gợi ý chờ bạn Thêm/Bỏ</a>' : '<span class="muted">Không có kênh gợi ý chờ quyết định</span>') + '</div></div>';
-  const pct = total ? Math.round(done * 100 / total) : 0;
-  return '<div class="card"><h2>Tiến độ tuần này (' + pad(mon.getDate()) + '/' + pad(mon.getMonth() + 1) + ' đến Chủ nhật) <span class="muted" style="font-size:13px;font-weight:400">· ' + done + '/' + total + ' bước · ' + pct + '%</span></h2>' +
-    '<div style="height:8px;background:#e8e4f3;border-radius:4px;margin:6px 0 12px"><div style="height:8px;width:' + pct + '%;background:#4b3f9a;border-radius:4px"></div></div>' + head +
-    '<div class="muted" style="margin-bottom:4px">✓ xanh: hệ thống tự đánh dấu khi đã làm xong · ô vuông: bạn tự tick khi đã đọc/duyệt</div>' +
-    (vrows ? '<h3 style="margin:12px 0 4px;font-size:14px">Video của tuần (' + ready.length + ')</h3><div style="overflow-x:auto"><table><tr><th>#</th><th>Video</th><th>① Phân tích</th><th>② Telegram</th><th>③ Bạn</th><th>④ Ý rút ra</th></tr>' + vrows + '</table></div>' : '<p class="muted">Chưa có video nào được chọn cho tuần này. Thứ Hai 8:00 hệ thống sẽ quét và chọn.</p>') +
-    '<h3 style="margin:14px 0 4px;font-size:14px">Từng ngày trong tuần</h3><div style="overflow-x:auto"><table><tr><th>Ngày</th><th>🌅 Sáng 8:30 (phân tích 1 video)</th><th>🌙 Tối 20:00 (kiến thức 1 giai đoạn)</th></tr>' + drows + '</table></div></div>';
+  return {done, total, pct: total ? Math.round(done * 100 / total) : 0, scanOk: !!scanOk, scanTxt: scanOk ? 'Đã quét kênh ' + hm(ls.at) + ' · chọn ' + ls.picked + ' video' : 'Chưa quét tuần này', mon: pad(mon.getDate()) + '/' + pad(mon.getMonth() + 1), vids, strip, ready: ready.length};
+}
+function insightHtml(){
+  const live = D.items.filter(i => i.status === 'approved' || i.status === 'new');
+  if (!live.length) return '';
+  const tot = live.length, lv = {kiem_chung: 0, cung_co: 0, mot_nguon: 0};
+  live.forEach(i => lv[evInfo(i).level]++);
+  const pc = n => tot ? Math.round(n * 100 / tot) : 0;
+  const nodes = stageNodes(), G = (D.system || {}).giai_doan || [];
+  const rows = nodes.map(g => ({g, ap: live.filter(i => i.stage === g.key && i.status === 'approved').length, nw: live.filter(i => i.stage === g.key && i.status === 'new').length}));
+  const mx = Math.max(1, ...rows.map(r => r.ap + r.nw));
+  const stageBars = rows.map(r => '<div class="bar"><span class="nm" title="' + esc(r.g.ten) + '">' + esc((r.g.so ? r.g.so + '. ' : '') + r.g.ten) + '</span><span class="tr"><i style="width:' + (r.ap * 100 / mx) + '%;background:' + (SC_COL[r.g.key] || 'var(--acc)') + '"></i><i style="width:' + (r.nw * 100 / mx) + '%;background:' + (SC_COL[r.g.key] || 'var(--acc)') + '55"></i></span><span class="vl">' + (r.ap + r.nw) + ' ý</span></div>').join('');
+  const ch = {};
+  live.forEach(i => { const c = (i.source || {}).channel || 'Khác'; const o = ch[c] = ch[c] || {n: 0, v: 0, ap: 0}; o.n++; if (evInfo(i).level === 'kiem_chung') o.v++; if (i.status === 'approved') o.ap++; });
+  const chRows = Object.entries(ch).sort((a, b) => b[1].n - a[1].n).slice(0, 6), cmx = Math.max(1, ...chRows.map(x => x[1].n));
+  const chBars = chRows.map(([c, o]) => '<div class="bar"><span class="nm" title="' + esc(c) + '">' + esc(c) + '</span><span class="tr"><i style="width:' + (o.v * 100 / cmx) + '%;background:var(--ok)"></i><i style="width:' + ((o.n - o.v) * 100 / cmx) + '%;background:var(--acc2)"></i></span><span class="vl">' + o.n + ' ý</span></div>').join('');
+  const wk0 = new Date(); wk0.setHours(0, 0, 0, 0); wk0.setDate(wk0.getDate() - ((wk0.getDay() + 6) % 7));
+  const weeks = [];
+  for (let k = 5; k >= 0; k--) { const s = wk0.getTime() - k * 7 * 864e5, e = s + 7 * 864e5, d = new Date(s); weeks.push({lab: String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'), n: live.filter(i => i.createdAt >= s && i.createdAt < e).length}); }
+  const wmx = Math.max(1, ...weeks.map(w => w.n));
+  const spark = weeks.map(w => '<div><em>' + w.n + '</em><i style="height:' + Math.max(4, w.n * 62 / wmx) + 'px"></i><span>' + w.lab + '</span></div>').join('');
+  const top = live.slice().sort((a, b) => { const x = evInfo(a), y = evInfo(b); return (y.chans - x.chans) || (y.vids - x.vids); }).filter(i => evInfo(i).chans >= 2).slice(0, 5);
+  const topH = top.map(i => { const x = evInfo(i); return '<a class="rowlink" href="#item=' + i.id + '"><b>' + esc(i.title) + '</b><span class="muted">' + (x.level === 'kiem_chung' ? '🔬 Đã kiểm chứng' : '🟡 Đang củng cố') + ' · ' + x.vids + ' video · ' + x.chans + ' kênh' + (i.stage ? ' · ' + esc(stgName(i.stage)) : '') + '</span></a>'; }).join('');
+  const bul = [];
+  const big = rows.slice().sort((a, b) => (b.ap + b.nw) - (a.ap + a.nw))[0];
+  if (big && big.ap + big.nw) bul.push('Giai đoạn có nhiều kiến thức nhất: <b>' + esc(big.g.ten) + '</b> (' + (big.ap + big.nw) + ' ý).');
+  const gaps = rows.filter(r => G.some(x => x.key === r.g.key)).sort((a, b) => (a.ap + a.nw) - (b.ap + b.nw));
+  if (gaps[0]) bul.push('Giai đoạn còn mỏng: <b>' + esc(gaps[0].g.ten) + '</b> (' + (gaps[0].ap + gaps[0].nw) + ' ý)' + (gaps[1] ? ' và <b>' + esc(gaps[1].g.ten) + '</b> (' + (gaps[1].ap + gaps[1].nw) + ' ý)' : '') + ': nên tìm thêm video về các chủ đề này.');
+  bul.push('<b>' + lv.kiem_chung + '/' + tot + '</b> ý (' + pc(lv.kiem_chung) + '%) đã được kiểm chứng ở ít nhất 3 kênh; <b>' + lv.mot_nguon + '</b> ý mới có 1 nguồn, chưa nên tin vội.');
+  const old = D.items.filter(i => i.status === 'new' && i.createdAt && Date.now() - i.createdAt > 7 * 864e5).length;
+  if (old) bul.push('<b>' + old + '</b> ý đã chờ duyệt quá 7 ngày. Chủ nhật nên xử lý từ ý có mức kiểm chứng cao nhất.');
+  const bestCh = Object.entries(ch).sort((a, b) => b[1].v - a[1].v)[0];
+  if (bestCh && bestCh[1].v) bul.push('Kênh có nhiều ý được kiểm chứng nhất: <b>' + esc(bestCh[0]) + '</b> (' + bestCh[1].v + ' ý).');
+  return '<div class="eyebrow">Insight từ kho kiến thức</div>' +
+    '<div class="card"><div class="sec-t"><h2>Đọc nhanh</h2><span class="muted">tính tự động từ ' + tot + ' ý</span></div><ul class="read">' + bul.map(b => '<li><span>' + b + '</span></li>').join('') + '</ul></div>' +
+    '<div class="insights">' +
+    '<div class="card"><div class="sec-t"><h2>Kiến thức theo giai đoạn</h2></div>' + stageBars + '<div class="legend" style="margin-top:8px"><span><i style="background:var(--acc)"></i>đã duyệt</span><span><i style="background:#5B4BDB55"></i>chờ duyệt</span></div></div>' +
+    '<div class="card"><div class="sec-t"><h2>Độ tin cậy</h2></div><div class="stack"><i style="width:' + pc(lv.kiem_chung) + '%;background:var(--ok)"></i><i style="width:' + pc(lv.cung_co) + '%;background:#E2A100"></i><i style="width:' + pc(lv.mot_nguon) + '%;background:#C9CCDA"></i></div>' +
+    '<div class="legend"><span><i style="background:var(--ok)"></i>Kiểm chứng ' + lv.kiem_chung + '</span><span><i style="background:#E2A100"></i>Củng cố ' + lv.cung_co + '</span><span><i style="background:#C9CCDA"></i>1 nguồn ' + lv.mot_nguon + '</span></div>' +
+    '<div class="eyebrow" style="margin-top:18px">Ý đáng tin nhất</div>' + (topH || '<p class="muted">Chưa có ý nào xuất hiện ở từ 2 kênh trở lên.</p>') + '</div>' +
+    '<div class="card"><div class="sec-t"><h2>Kênh đóng góp</h2></div>' + chBars + '<div class="legend" style="margin-top:8px"><span><i style="background:var(--ok)"></i>ý đã kiểm chứng</span><span><i style="background:var(--acc2)"></i>ý còn lại</span></div></div>' +
+    '<div class="card"><div class="sec-t"><h2>Ý mới mỗi tuần</h2><span class="muted">6 tuần gần nhất</span></div><div class="spark">' + spark + '</div></div>' +
+    '</div>';
 }
 function todayHtml(){
   const S = D.system || {}, G = S.giai_doan || [], dow = new Date().getDay();
   const nNew = cnt('new'), pendSync = D.items.filter(i => i.status === 'approved' && !i.skillSync).length, pendSg = (D.suggest || []).filter(x => x.status === 'pending').length;
+  const candN = (D.cands || []).length;
   const task = (n, label, btn, tab) => '<div class="task"><b>' + n + '</b><div class="t">' + label + '</div><button class="pri" data-go2="' + tab + '">' + btn + '</button></div>';
-  const tasks = (nNew ? task(nNew, 'ý mới đang chờ bạn duyệt', 'Mở danh sách duyệt', 'new') : '') + (pendSg ? task(pendSg, 'đề xuất bổ sung cho Bản đồ hệ thống', 'Xem đề xuất', 'system') : '') + (pendSync ? task(pendSync, 'ý đã duyệt chưa được đưa vào skill', 'Xem đồng bộ skill', 'skills') : '');
+  const tasks = (nNew ? task(nNew, 'ý mới đang chờ bạn duyệt', 'Duyệt', 'new') : '') + (candN ? task(candN, 'kênh gợi ý chờ bạn Thêm hoặc Bỏ', 'Xem', 'sources') : '') + (pendSg ? task(pendSg, 'đề xuất bổ sung cho Bản đồ hệ thống', 'Xem', 'system') : '') + (pendSync ? task(pendSync, 'ý đã duyệt chưa đưa vào skill', 'Xem', 'skills') : '');
   const appr = D.items.filter(i => i.status === 'approved').sort((a, b) => (b.decidedAt || b.createdAt || 0) - (a.decidedAt || a.createdAt || 0));
   let lesson = '';
   if (dow >= 1 && dow <= 6 && G[dow - 1]){
     const g = G[dow - 1], its = appr.filter(i => i.stage === g.key).slice(0, 3);
-    lesson = '<div class="card" style="border-top:5px solid ' + (SC_COL[g.key] || '#666') + '"><h2>Bài học hôm nay (' + DAYS[dow] + '): ' + esc((g.so ? g.so + '. ' : '') + g.ten) + '</h2><div class="muted" style="margin-bottom:6px">Câu hỏi của giai đoạn: <b>' + esc(g.cau_hoi || '') + '</b></div><p style="font-size:14.5px">' + esc(g.tom_tat || '') + '</p>' +
-      (its.length ? '<b>Ba ý đã duyệt nên đọc hôm nay</b>' + its.map(i => '<div class="ph"><a href="#item=' + i.id + '"><b>' + esc(i.title) + '</b></a><div class="muted">' + esc(String(i.summary || '').slice(0, 170)) + '</div></div>').join('') : '<p class="muted">Giai đoạn này chưa có ý nào được duyệt.</p>') +
-      '<a href="#" data-stg="' + g.key + '">Mở đầy đủ giai đoạn này trong Hệ thống</a></div>';
+    lesson = '<div class="card" style="border-top:4px solid ' + (SC_COL[g.key] || '#666') + '"><div class="sec-t"><h2>Bài học tối nay</h2><span class="muted">' + DAYS[dow] + '</span></div><div style="font-weight:700;font-size:16px;margin-bottom:4px">' + esc((g.so ? g.so + '. ' : '') + g.ten) + '</div><div class="muted" style="margin-bottom:8px">' + esc(g.cau_hoi || '') + '</div><p style="margin:0 0 10px;color:var(--tx2)">' + esc(g.tom_tat || '') + '</p>' +
+      (its.length ? its.map(i => '<a class="rowlink" href="#item=' + i.id + '"><b>' + esc(i.title) + '</b><span class="muted">' + esc(String(i.summary || '').slice(0, 130)) + '</span></a>').join('') : '<p class="muted">Giai đoạn này chưa có ý nào được duyệt.</p>') +
+      '<div style="margin-top:10px"><a href="#" data-stg="' + g.key + '">Mở đầy đủ giai đoạn trong Hệ thống →</a></div></div>';
   } else {
     const wk = appr.filter(i => (Date.now() - (i.decidedAt || i.createdAt || 0)) < 7 * 864e5).slice(0, 3);
-    lesson = '<div class="card"><h2>Chủ nhật: ôn lại tuần này</h2>' + (wk.length ? wk.map(i => '<div class="ph"><a href="#item=' + i.id + '"><b>' + esc(i.title) + '</b></a><div class="muted">' + esc(String(i.summary || '').slice(0, 170)) + '</div></div>').join('') : '<p class="muted">Tuần này chưa duyệt ý nào mới.</p>') + '</div>';
+    lesson = '<div class="card"><div class="sec-t"><h2>Chủ nhật: ôn lại tuần</h2></div>' + (wk.length ? wk.map(i => '<a class="rowlink" href="#item=' + i.id + '"><b>' + esc(i.title) + '</b><span class="muted">' + esc(String(i.summary || '').slice(0, 130)) + '</span></a>').join('') : '<p class="muted">Tuần này chưa duyệt ý nào mới.</p>') + '</div>';
   }
   const days = {};
   D.items.forEach(i => { if (i.createdAt) ((days[dayKey(i.createdAt)] = days[dayKey(i.createdAt)] || {add: [], ap: []}).add).push(i); if (i.status === 'approved' && i.decidedAt) ((days[dayKey(i.decidedAt)] = days[dayKey(i.decidedAt)] || {add: [], ap: []}).ap).push(i); });
-  const keys = Object.keys(days).sort().reverse().slice(0, 10);
+  const keys = Object.keys(days).sort().reverse().slice(0, 8);
   const li = i => '<li><a href="#item=' + i.id + '">' + esc(i.title) + '</a> <span class="muted">· ' + esc((i.source || {}).channel || '') + '</span></li>';
   const tl = keys.map(k => { const d = days[k], p = k.split('-');
     const ch = [...new Set(d.add.map(i => (i.source || {}).channel).filter(Boolean))];
     return '<div class="d"><b>' + p[2] + '/' + p[1] + '/' + p[0] + '</b>' +
       (d.add.length ? '<div>Thêm <b>' + d.add.length + '</b> ý mới' + (ch.length ? ' từ ' + esc(ch.join(', ')) : '') + ' <span class="muted">(' + d.add.filter(i => i.status === 'new').length + ' chờ duyệt · ' + d.add.filter(i => i.status === 'approved').length + ' đã duyệt · ' + d.add.filter(i => i.status === 'duplicate').length + ' trùng skill)</span></div>' : '') +
-      (d.ap.length ? '<div>Đã duyệt <b>' + d.ap.length + '</b> ý:</div><ul style="margin:4px 0 0 18px;padding:0">' + d.ap.slice(0, 6).map(li).join('') + (d.ap.length > 6 ? '<li class="muted">và ' + (d.ap.length - 6) + ' ý nữa</li>' : '') + '</ul>' : '') + '</div>'; }).join('');
+      (d.ap.length ? '<div>Đã duyệt <b>' + d.ap.length + '</b> ý:</div><ul style="margin:4px 0 0 18px;padding:0">' + d.ap.slice(0, 5).map(li).join('') + (d.ap.length > 5 ? '<li class="muted">và ' + (d.ap.length - 5) + ' ý nữa</li>' : '') + '</ul>' : '') + '</div>'; }).join('');
   const sysAt = S.autoUpdatedAt || S.updatedAt, last = D.runs[0];
-  return weekHtml() + '<div class="card"><h2>Việc cần làm hôm nay</h2>' + (tasks || '<p class="muted">Không có việc tồn. Playbook đang cập nhật.</p>') + '</div>' + lesson +
-    '<div class="card"><h2>Mới cập nhật</h2><div class="muted" style="margin-bottom:8px">' + (sysAt ? 'Bản đồ hệ thống cập nhật lần cuối: <b>' + when(sysAt) + '</b>' + (S.autoNote ? ' · ' + esc(S.autoNote.slice(0, 160)) : '') : '') + (last ? '<br>Lần quét kênh gần nhất: <b>' + when(last.at) + '</b>' : '') + (D.proposeLast ? '<br>Hệ thống kiểm tra bổ sung cho Bản đồ lần cuối: <b>' + when(D.proposeLast.at) + '</b> · ' + (D.proposeLast.ok ? (D.proposeLast.added ? 'đề xuất ' + D.proposeLast.added + ' bổ sung' : 'không có gì mới cần thêm') : 'lỗi: ' + esc(D.proposeLast.why || '')) : '') + '</div>' +
+  const w = weekModel();
+  const live = D.items.filter(i => i.status === 'approved' || i.status === 'new'), verified = live.filter(i => evInfo(i).level === 'kiem_chung').length;
+  const nowD = new Date(), p2 = n => String(n).padStart(2, '0');
+  const C = 2 * Math.PI * 40;
+  const hero = '<div class="hero"><div class="ring"><svg width="92" height="92" viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="#ffffff30" stroke-width="9"/><circle cx="46" cy="46" r="40" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + (C * w.pct / 100).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b>' + w.pct + '%</b></div>' +
+    '<div class="hi"><h1>Chào sếp Bun</h1><p>' + DAYS[dow] + ', ' + p2(nowD.getDate()) + '/' + p2(nowD.getMonth() + 1) + ' · tuần từ ' + w.mon + ' đã xong ' + w.done + '/' + w.total + ' bước</p>' +
+    '<div class="hmeta"><span>' + (w.scanOk ? '✓ ' : '○ ') + esc(w.scanTxt) + '</span><span>' + w.ready + ' video tuần này</span>' + (candN ? '<span>' + candN + ' kênh gợi ý chờ bạn</span>' : '') + '</div></div></div>';
+  const kpi = (cls, l, v, s, go) => '<div class="kpi ' + cls + '" data-go2="' + go + '"><div class="l">' + l + '</div><div class="v">' + esc(v) + '</div><div class="s">' + s + '</div></div>';
+  const kpis = '<div class="kpis">' + kpi(nNew ? 'hot' : '', 'Chờ bạn duyệt', nNew, nNew ? 'bấm để duyệt' : 'không tồn', 'new') + kpi('good', 'Đã kiểm chứng', verified, 'trên ' + live.length + ' ý (≥3 kênh)', 'kho') + kpi('', 'Đã duyệt', cnt('approved'), pendSync + ' ý chưa vào skill', 'kho') + kpi('', 'Video đã học', D.seen.length, 'từ ' + D.sources.filter(s => s.active).length + ' nguồn', 'channels') + kpi('', 'Lần chạy gần nhất', last ? when(last.at).slice(-5) : '-', last ? when(last.at).slice(0, 8) : '', 'runs') + '</div>';
+  return hero + kpis +
+    '<div class="cols"><div>' +
+    '<div class="card"><div class="sec-t"><h2>Tuần này</h2><span class="muted">✓ hệ thống tự đánh dấu · ô vuông bạn tự tick</span></div><div class="daystrip">' + w.strip + '</div>' +
+    '<div class="eyebrow">Video của tuần (' + w.ready + ')</div>' + (w.vids || '<p class="muted">Chưa có video nào được chọn cho tuần này. Thứ Hai 8:00 hệ thống sẽ quét và chọn.</p>') + '</div>' +
+    '</div><div>' +
+    '<div class="card"><div class="sec-t"><h2>Việc cần làm</h2></div>' + (tasks || '<p class="muted" style="margin:0">Không có việc tồn. Playbook đang cập nhật.</p>') + '</div>' + lesson +
+    '</div></div>' +
+    insightHtml() +
+    '<div class="eyebrow">Hoạt động gần đây</div><div class="card"><div class="muted" style="margin-bottom:10px">' + (sysAt ? 'Bản đồ hệ thống cập nhật: <b>' + when(sysAt) + '</b>' + (S.autoNote ? ' · ' + esc(S.autoNote.slice(0, 140)) : '') : '') + (D.proposeLast ? '<br>Kiểm tra bổ sung Bản đồ lần cuối: <b>' + when(D.proposeLast.at) + '</b> · ' + (D.proposeLast.ok ? (D.proposeLast.added ? 'đề xuất ' + D.proposeLast.added + ' bổ sung' : 'không có gì mới cần thêm') : 'lỗi: ' + esc(D.proposeLast.why || '')) : '') + '</div>' +
     (tl ? '<div class="tl">' + tl + '</div>' : '<p class="muted">Chưa có hoạt động.</p>') + '</div>';
 }
 function khoFiltered(){
