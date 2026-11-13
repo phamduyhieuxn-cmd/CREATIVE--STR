@@ -310,6 +310,7 @@ export default async (req) => {
         return json({ ok: true, started: true });
       }
       if (b.action === "playbook_tg_setup") { const r = await tgSetup(); return json(r, r.error ? 400 : 200); }
+      if (b.action === "playbook_ads_test") { const { sendAdsReport } = await import("./lib/ads.mjs"); const r = await sendAdsReport({ test: true }); return json(r.ok ? { ok: true } : { error: r.error || "Không gửi được" }, r.ok ? 200 : 400); }
       if (b.action === "playbook_tg_test") { const r = await sendTg("✅ Kết nối Telegram hoạt động. Bạn sẽ nhận kiến thức mới và bản tóm tắt tại đây."); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
       if (b.action === "playbook_list") {
         const items = (await readAll("item/")).sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0)).slice(0, 600);

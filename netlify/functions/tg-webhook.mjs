@@ -20,6 +20,14 @@ export default async (req) => {
         } else await tg("sendMessage", { chat_id: cid, text: "Gõ /daily trong một nhóm có bot, bằng tài khoản đã kết nối Playbook." });
         return new Response("ok");
       }
+      if (/^\/ads(@\w+)?$/i.test(txt)) {
+        // nhóm nhận báo cáo quảng cáo (chi tiêu, trò chuyện): chỉ chủ bot đăng ký được
+        if (m.chat.type !== "private" && mainId && String(m.from && m.from.id) === mainId) {
+          await pb.setJSON("tg/adschat", { id: cid, title: m.chat.title || "", at: Date.now() });
+          await tg("sendMessage", { chat_id: cid, text: "✅ Nhóm này sẽ nhận báo cáo Ads lúc 8:00, 12:00, 19:00 và 23:50 (chi tiêu, lượt bắt đầu trò chuyện, chi phí mỗi cuộc)." });
+        } else await tg("sendMessage", { chat_id: cid, text: "Gõ /ads trong một nhóm có bot, bằng tài khoản đã kết nối Playbook." });
+        return new Response("ok");
+      }
       if (/^\/dailyoff(@\w+)?$/i.test(txt) && mine(cid) && mainId && String(m.from && m.from.id) === mainId) {
         await pb.delete("tg/dailychat");
         await tg("sendMessage", { chat_id: cid, text: "Đã tắt nhóm tin hằng ngày. Tin sáng/tối quay về chat riêng." });
