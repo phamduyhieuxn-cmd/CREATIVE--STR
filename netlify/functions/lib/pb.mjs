@@ -197,12 +197,63 @@ export async function scanSources(opt) {
 }
 
 // ---------- học video bằng Gemini (chạy trong hàm nền) ----------
+// ---------- kiểm chứng bằng số lần xuất hiện ----------
+// Một ý được coi là ĐÚNG khi xuất hiện ở ≥3 video của ≥3 kênh/người khác nhau; 2 kênh = đang củng cố; 1 = một nguồn
+const normCh = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+export function evidenceLevel(it) {
+  const ev = Array.isArray(it && it.evidence) ? it.evidence : [];
+  const vids = new Set(ev.map((e) => e.url).filter(Boolean)).size;
+  const chans = new Set(ev.map((e) => normCh(e.channel)).filter(Boolean)).size;
+  const level = chans >= 3 && vids >= 3 ? "kiem_chung" : chans >= 2 ? "cung_co" : "mot_nguon";
+  return { level, vids, chans };
+}
+function normTitle(s) { return String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(); }
+function findOrig(items, title) {
+  const t = normTitle(title);
+  if (!t) return null;
+  let o = items.find((i) => normTitle(i.title) === t) || items.find((i) => normTitle(i.title).includes(t) || t.includes(normTitle(i.title)) && normTitle(i.title).length > 12);
+  const hop = new Set();
+  while (o && o.status === "duplicate" && o.dupOf && !hop.has(o.id)) { hop.add(o.id); const n = items.find((i) => i.id === o.dupOf); if (!n) break; o = n; }
+  return o && o.status !== "duplicate" ? o : null;
+}
+async function addEvidence(pb, orig, ev) {
+  const fresh = (await pb.get("item/" + orig.id, { type: "json" })) || orig;
+  fresh.evidence = Array.isArray(fresh.evidence) && fresh.evidence.length ? fresh.evidence : (fresh.source && fresh.source.url ? [{ url: fresh.source.url, title: fresh.source.title, channel: fresh.source.channel, date: fresh.source.date, trich: fresh.trich || "", at: fresh.createdAt || 0 }] : []);
+  if (!ev.url || fresh.evidence.some((e) => e.url === ev.url)) return { item: fresh, justConfirmed: false };
+  const before = evidenceLevel(fresh).level;
+  fresh.evidence.push(ev);
+  const after = evidenceLevel(fresh);
+  fresh.verified = { level: after.level, vids: after.vids, chans: after.chans, at: Date.now() };
+  await pb.setJSON("item/" + fresh.id, fresh);
+  orig.evidence = fresh.evidence; orig.verified = fresh.verified;
+  return { item: fresh, justConfirmed: before !== "kiem_chung" && after.level === "kiem_chung" };
+}
+// Gắn lại bằng chứng cho các mục trùng đã có sẵn (chạy một lần / khi cần)
+export async function backfillEvidence() {
+  const pb = pbStore();
+  const items = (await readAll(pb, "item/")).filter((i) => ["new", "approved", "duplicate"].includes(i.status));
+  let linked = 0; const confirmed = [];
+  for (const d of items.filter((i) => i.status === "duplicate")) {
+    const m = String(d.matchNote || "").replace(/^Trùng ý với:\s*/, "");
+    const orig = findOrig(items, m);
+    if (!orig || !d.source || !d.source.url) continue;
+    const r = await addEvidence(pb, orig, { url: d.source.url, title: d.source.title, channel: d.source.channel, date: d.source.date, trich: d.trich || "", at: d.createdAt || Date.now() });
+    if (!d.dupOf) { d.dupOf = orig.id; await pb.setJSON("item/" + d.id, d); }
+    if (r && r.item && r.item.evidence && r.item.evidence.length > 1) linked++;
+    if (r && r.justConfirmed) confirmed.push(r.item.title);
+  }
+  const lv = { kiem_chung: 0, cung_co: 0, mot_nguon: 0 };
+  for (const i of items.filter((x) => x.status !== "duplicate")) { const e = await pb.get("item/" + i.id, { type: "json" }); lv[evidenceLevel(e || i).level]++; }
+  return { linked, confirmed, levels: lv };
+}
+
 export async function learnVideos(videos) {
   const pb = pbStore();
-  let newItems = 0, dups = 0, read = 0; const notes = [];
+  let newItems = 0, dups = 0, read = 0; const notes = []; const confirmedNow = [];
   for (const v of videos.slice(0, 6)) {
     try {
-      const existing = (await readAll(pb, "item/")).filter((i) => ["new", "approved", "duplicate"].includes(i.status)).slice(-150).map((i) => "- " + i.title).join("\n");
+      const allItems = (await readAll(pb, "item/")).filter((i) => ["new", "approved", "duplicate"].includes(i.status));
+      const existing = allItems.slice(-150).map((i) => "- " + i.title).join("\n");
       const tr = await fcTranscript(v.id);
       const stamp = v.id + "_" + Date.now().toString(36);
       const prompt = "Bạn là chuyên gia quảng cáo Meta/Facebook và creative cho thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Xem video YouTube này và rút ra KIẾN THỨC ÁP DỤNG ĐƯỢC về quảng cáo, creative, angle, offer, test, scale, đo lường. Bỏ quảng cáo khóa học, chuyện phiếm.\n" +
@@ -232,7 +283,14 @@ export async function learnVideos(videos) {
         const dup = S(it.duplicateOf, 160);
         const item = { id: uid("it_"), topic: S(it.topic, 60) || "Khác", title: S(it.title, 160), summary: S(it.summary, 1200), points: (it.points || []).slice(0, 8).map((p) => S(p, 400)), status: dup ? "duplicate" : "new", trich: S(it.trich, 500),
           matchSkill: dup ? "Mục đã có trong Playbook" : "", matchNote: dup ? "Trùng ý với: " + dup : "", applyForLightsoul: S(it.applyForLightsoul, 600), source: src, stage: STAGES[it.stage] ? it.stage : "", createdAt: Date.now(), decision: "", auto: true, review, basis: tr.ok ? "phụ đề gốc" : "Gemini xem video", card: stamp, cardN: saved.length };
+        item.evidence = [{ url: src.url, title: src.title, channel: src.channel, date: src.date, trich: S(it.trich, 300), at: Date.now() }];
+        if (dup) {
+          // ý trùng = bằng chứng cho mục gốc: gắn nguồn mới vào mục gốc, đếm lại số kênh khác nhau
+          const orig = findOrig(allItems, dup);
+          if (orig) { item.dupOf = orig.id; const r = await addEvidence(pb, orig, item.evidence[0]); if (r && r.justConfirmed) confirmedNow.push(r.item); }
+        }
         await pb.setJSON("item/" + item.id, item);
+        allItems.push(item);
         saved.push(item); dup ? dups++ : newItems++;
       }
       const seen = (await pb.get("seen", { type: "json" })) || [];
@@ -258,6 +316,10 @@ export async function learnVideos(videos) {
       notes.push(S(v.title, 60) + ": " + e.message);
       await sendTg("⚠️ Không học được video <b>" + esc(v.title) + "</b>: " + esc(S(e.message, 300)) + "\nSẽ thử lại ở lần quét sau (tối đa 2 lần).");
     }
+  }
+  if (confirmedNow.length) {
+    const seenT = new Set();
+    await sendTg("🔬 <b>Kiến thức vừa được KIỂM CHỨNG</b> (xuất hiện ở ≥3 kênh khác nhau):\n" + confirmedNow.filter((x) => !seenT.has(x.id) && seenT.add(x.id)).map((x) => { const l = evidenceLevel(x); return "• " + esc(S(x.title, 120)) + " (" + l.chans + " kênh, " + l.vids + " video)"; }).join("\n")).catch(() => {});
   }
   const run = { id: uid("run_"), at: Date.now(), videos: read, newItems, duplicates: dups, note: "Tự động (hằng tuần). " + notes.join("; ").slice(0, 600), by: "Tự động" };
   await pb.setJSON("run/" + run.id, run);
