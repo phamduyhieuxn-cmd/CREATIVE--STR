@@ -60,6 +60,24 @@ export async function gemini(parts, opt) {
   }
   throw new Error("Gemini lỗi (" + last.slice(0, 200) + ")");
 }
+// ---------- Claude kiểm lại bản Gemini viết ----------
+export async function claudeReview(src, tomTat, items) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return { ok: false, why: "Chưa có ANTHROPIC_API_KEY" };
+  const prompt = "Bạn là biên tập viên kiểm bài cho Playbook quảng cáo Meta của thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Một AI khác (Gemini) đã xem video và viết các mục kiến thức dưới đây. Bạn KHÔNG xem được video, chỉ kiểm tính nhất quán và chất lượng. Với mỗi mục: (1) so 'trich' (trích dẫn/diễn đạt lại từ video) với phần tóm tắt, có mục nào khẳng định vượt quá điều trích dẫn cho thấy không; (2) loại số liệu, tên riêng, mốc cụ thể không có trong trích dẫn; (3) sửa chỗ mơ hồ, chung chung; (4) 'applyForLightsoul' phải cụ thể cho LIGHTSOUL, nếu bịa thì viết lại thận trọng; (5) giữ nguyên nếu đã tốt. Không thêm kiến thức ngoài video.\n" +
+    "Trả về JSON đúng dạng {\"items\":[{\"i\":0,\"verdict\":\"ok|sua|nghi_ngo\",\"note\":\"1 câu tiếng Việt nói đã sửa gì hoặc nghi ngờ gì\",\"title\":\"\",\"summary\":\"\",\"points\":[],\"applyForLightsoul\":\"\"}]}. Với verdict ok để trống các trường sửa. Với sua điền bản đã sửa đầy đủ. Với nghi_ngo giữ bản gốc và ghi lý do trong note.\n\nVideo: " + S(src.title, 200) + " (" + S(src.channel, 80) + ")\nTóm tắt Gemini: " + S(tomTat, 500) + "\nCác mục:\n" + JSON.stringify(items.map((x, i) => ({ i, title: x.title, summary: x.summary, points: x.points, applyForLightsoul: x.applyForLightsoul, trich: x.trich || "" })));
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", max_tokens: 4000, messages: [{ role: "user", content: prompt }] }),
+    });
+    const j = await r.json();
+    if (!r.ok) return { ok: false, why: ((j.error && j.error.message) || "HTTP " + r.status).slice(0, 200) };
+    const txt = (j.content || []).map((c) => c.text || "").join("");
+    const d = parseJson(txt.slice(txt.indexOf("{")));
+    return { ok: true, items: Array.isArray(d.items) ? d.items : [] };
+  } catch (e) { return { ok: false, why: S(e.message, 200) }; }
+}
 const parseJson = (t) => { const s = String(t).replace(/^```(?:json)?/i, "").replace(/```\s*$/, "").trim(); return JSON.parse(s); };
 
 // ---------- RSS YouTube ----------
@@ -140,18 +158,30 @@ export async function learnVideos(videos) {
     try {
       const existing = (await readAll(pb, "item/")).filter((i) => ["new", "approved", "duplicate"].includes(i.status)).slice(-150).map((i) => "- " + i.title).join("\n");
       const prompt = "Bạn là chuyên gia quảng cáo Meta/Facebook và creative cho thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Xem video YouTube này và rút ra KIẾN THỨC ÁP DỤNG ĐƯỢC về quảng cáo, creative, angle, offer, test, scale, đo lường. Bỏ quảng cáo khóa học, chuyện phiếm.\n" +
-        "Trả về JSON đúng dạng {\"tom_tat\":\"2 câu nói video nói về gì\",\"items\":[{\"topic\":\"kỹ năng ngắn gọn 2-4 chữ\",\"title\":\"tên ý một dòng\",\"summary\":\"giải thích 2-3 câu\",\"points\":[\"ý chính 1\",\"ý chính 2\"],\"applyForLightsoul\":\"cách dùng cụ thể cho LIGHTSOUL, hook khẳng định, không bịa số\",\"stage\":\"một trong nghien_cuu|chien_luoc|san_xuat|test|scale|chan_doan|nen|offer\",\"duplicateOf\":\"tiêu đề mục đã có nếu ý này trùng, nếu không thì chuỗi rỗng\"}]}\n" +
+        "Trả về JSON đúng dạng {\"tom_tat\":\"2 câu nói video nói về gì\",\"items\":[{\"topic\":\"kỹ năng ngắn gọn 2-4 chữ\",\"title\":\"tên ý một dòng\",\"summary\":\"giải thích 2-3 câu\",\"points\":[\"ý chính 1\",\"ý chính 2\"],\"applyForLightsoul\":\"cách dùng cụ thể cho LIGHTSOUL, hook khẳng định, không bịa số\",\"stage\":\"một trong nghien_cuu|chien_luoc|san_xuat|test|scale|chan_doan|nen|offer\",\"trich\":\"1-2 câu trích hoặc diễn đạt sát lời trong video làm bằng chứng, kèm mốc thời gian nếu nhớ\",\"duplicateOf\":\"tiêu đề mục đã có nếu ý này trùng, nếu không thì chuỗi rỗng\"}]}\n" +
         "Tối đa 6 mục, chỉ lấy mục có giá trị thật. Tiếng Việt. Các mục ĐÃ CÓ (đánh dấu duplicateOf nếu trùng ý):\n" + (existing || "(chưa có)");
       const g = await gemini([{ fileData: { fileUri: "https://www.youtube.com/watch?v=" + v.id } }, { text: prompt }], { json: true });
       const data = parseJson(g.text);
       const items = Array.isArray(data.items) ? data.items.slice(0, 6) : [];
       const src = { title: S(v.title, 200), channel: S(v.channel || v.source, 80), url: "https://www.youtube.com/watch?v=" + v.id, date: S((v.published || "").slice(0, 10), 20) };
       const saved = [];
+      const drafts = items.filter((it) => it && it.title);
+      const rv = drafts.length ? await claudeReview(src, data.tom_tat, drafts.map((it) => ({ title: S(it.title, 160), summary: S(it.summary, 1200), points: it.points || [], applyForLightsoul: S(it.applyForLightsoul, 600), trich: S(it.trich, 500) }))) : { ok: false, why: "" };
+      let ri = -1;
       for (const it of items) {
         if (!it || !it.title) continue;
+        ri++;
+        const rev = rv.ok ? (rv.items || []).find((r) => Number(r.i) === ri) : null;
+        if (rev && rev.verdict === "sua") {
+          if (rev.title) it.title = rev.title;
+          if (rev.summary) it.summary = rev.summary;
+          if (Array.isArray(rev.points) && rev.points.length) it.points = rev.points;
+          if (rev.applyForLightsoul) it.applyForLightsoul = rev.applyForLightsoul;
+        }
+        const review = rev ? { by: "Claude", verdict: ["ok", "sua", "nghi_ngo"].includes(rev.verdict) ? rev.verdict : "ok", note: S(rev.note, 300), at: Date.now() } : { by: "Gemini", verdict: "chua_kiem", note: rv.ok ? "Claude không trả kết quả cho mục này" : S(rv.why, 200), at: Date.now() };
         const dup = S(it.duplicateOf, 160);
-        const item = { id: uid("it_"), topic: S(it.topic, 60) || "Khác", title: S(it.title, 160), summary: S(it.summary, 1200), points: (it.points || []).slice(0, 8).map((p) => S(p, 400)), status: dup ? "duplicate" : "new",
-          matchSkill: dup ? "Mục đã có trong Playbook" : "", matchNote: dup ? "Trùng ý với: " + dup : "", applyForLightsoul: S(it.applyForLightsoul, 600), source: src, stage: STAGES[it.stage] ? it.stage : "", createdAt: Date.now(), decision: "", auto: true };
+        const item = { id: uid("it_"), topic: S(it.topic, 60) || "Khác", title: S(it.title, 160), summary: S(it.summary, 1200), points: (it.points || []).slice(0, 8).map((p) => S(p, 400)), status: dup ? "duplicate" : "new", trich: S(it.trich, 500),
+          matchSkill: dup ? "Mục đã có trong Playbook" : "", matchNote: dup ? "Trùng ý với: " + dup : "", applyForLightsoul: S(it.applyForLightsoul, 600), source: src, stage: STAGES[it.stage] ? it.stage : "", createdAt: Date.now(), decision: "", auto: true, review };
         await pb.setJSON("item/" + item.id, item);
         saved.push(item); dup ? dups++ : newItems++;
       }
@@ -162,7 +192,7 @@ export async function learnVideos(videos) {
       const fresh = saved.filter((x) => x.status === "new");
       await sendTg("🎬 <b>" + esc(v.title) + "</b> <i>(" + esc(src.channel) + ")</i>\n" + esc(S(data.tom_tat, 400)) + "\n→ " + fresh.length + " kiến thức mới" + (saved.length - fresh.length ? ", " + (saved.length - fresh.length) + " trùng" : "") + (fresh.length ? ". Duyệt từng mục bên dưới:" : "."));
       for (const x of fresh) {
-        await sendTg("<b>" + esc(x.title) + "</b>\n<i>" + esc(x.topic) + (x.stage ? " · " + esc(STAGES[x.stage]) : "") + "</i>\n" + esc(S(x.summary, 500)) + (x.applyForLightsoul ? "\n\n<b>Áp dụng:</b> " + esc(S(x.applyForLightsoul, 300)) : "") + "\n\n<a href=\"" + BASE() + "/playbook.html#item=" + x.id + "\">Mở trong Playbook</a>",
+        await sendTg("<b>" + esc(x.title) + "</b>\n<i>" + esc(x.topic) + (x.stage ? " · " + esc(STAGES[x.stage]) : "") + "</i>\n" + ({ ok: "✅ Claude đã kiểm: khớp", sua: "✏️ Claude đã sửa: " + esc(S(x.review.note, 160)), nghi_ngo: "⚠️ Claude nghi ngờ: " + esc(S(x.review.note, 160)), chua_kiem: "⏳ Gemini viết, chưa được Claude kiểm" }[x.review.verdict] || "") + "\n" + esc(S(x.summary, 500)) + (x.applyForLightsoul ? "\n\n<b>Áp dụng:</b> " + esc(S(x.applyForLightsoul, 300)) : "") + "\n\n<a href=\"" + BASE() + "/playbook.html#item=" + x.id + "\">Mở trong Playbook</a>",
           [[{ text: "✅ Duyệt", callback_data: "ap:" + x.id }, { text: "🗑 Bỏ", callback_data: "rj:" + x.id }]]);
       }
     } catch (e) {
@@ -257,5 +287,5 @@ export async function tgSetup() {
 export async function autoStatus() {
   const pb = pbStore();
   const chat = await pb.get("tg/chat", { type: "json" });
-  return { telegramToken: !!tok(), gemini: !!process.env.GEMINI_API_KEY, chat: !!(process.env.TELEGRAM_CHAT_ID || (chat && chat.id)), chatName: chat && chat.name || "", lastScan: await pb.get("tg/lastscan", { type: "json" }), queue: Object.keys((await pb.get("tg/queue", { type: "json" })) || {}).length };
+  return { telegramToken: !!tok(), gemini: !!process.env.GEMINI_API_KEY, claude: !!process.env.ANTHROPIC_API_KEY, chat: !!(process.env.TELEGRAM_CHAT_ID || (chat && chat.id)), chatName: chat && chat.name || "", lastScan: await pb.get("tg/lastscan", { type: "json" }), queue: Object.keys((await pb.get("tg/queue", { type: "json" })) || {}).length };
 }
