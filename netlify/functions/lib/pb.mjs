@@ -158,22 +158,49 @@ export async function scanSources(opt) {
   const seen = new Set((await pb.get("seen", { type: "json" })) || []);
   const queue = (await pb.get("tg/queue", { type: "json" })) || {};
   const cutoff = Date.now() - 90 * 864e5; // học cả video cũ trong 3 tháng gần nhất (mỗi lần tối đa 5 video, mới nhất trước)
-  const found = [], errors = [];
+  const found = [], errors = [], groups = [];
+  const PER_CH = 8; // mỗi kênh chỉ lấy tối đa 8 video gần nhất trong 3 tháng (kênh có 20-30 video cũng chỉ xét 8 cái mới nhất)
   for (const s of sources) {
     try {
       const feed = await resolveFeed(s, pb);
       const r = await fetch(feed);
       if (!r.ok) throw new Error("RSS trả về " + r.status);
+      const vids = [];
       for (const v of parseFeed(await r.text())) {
         if (seen.has(v.id) || (queue[v.id] || 0) >= 2) continue;
         const t = Date.parse(v.published || "");
         if (t && t < cutoff) continue;
-        found.push(Object.assign({ source: s.name }, v));
+        vids.push(Object.assign({ source: s.name }, v));
       }
+      vids.sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
+      const keep = vids.slice(0, PER_CH);
+      found.push(...keep);
+      if (keep.length) groups.push({ s, vids: keep, isNew: Date.now() - (s.createdAt || 0) < 30 * 864e5 });
     } catch (e) { errors.push((s.name || s.url) + ": " + e.message); }
   }
   found.sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
-  const pick = found.slice(0, o.max || 5);
+  // Chọn ~5 video/tuần: kênh bạn mới thêm (trong 30 ngày) được tối đa 2 chỗ, còn lại ưu tiên kênh cũ; mỗi kênh lần lượt một video, mới nhất trước
+  const want = Math.max(1, Math.min(o.max || 5, 10));
+  const pick = [], taken = new Set();
+  const rr = (gs, n) => {
+    let moved = true;
+    while (n > 0 && moved) {
+      moved = false;
+      for (const g of gs) {
+        if (n <= 0) break;
+        const v = g.vids.find((x) => !taken.has(x.id));
+        if (v) { taken.add(v.id); pick.push(v); n--; moved = true; }
+      }
+    }
+  };
+  const gNew = groups.filter((g) => g.isNew), gOld = groups.filter((g) => !g.isNew);
+  const off = Math.floor(Date.now() / 6048e5);
+  const rot = (a) => (a.length ? a.slice(off % a.length).concat(a.slice(0, off % a.length)) : a);
+  rr(rot(gNew), Math.min(2, want));
+  rr(rot(gOld), want - pick.length);
+  rr(rot(gNew), want - pick.length);
+  rr(rot(gOld), want - pick.length);
+  if (o.sched) for (const v of pick) v.sched = true;
   let triggered = false;
   if (pick.length && !o.dry) {
     for (const v of pick) queue[v.id] = (queue[v.id] || 0) + 1;
@@ -188,7 +215,9 @@ export async function scanSources(opt) {
   }
   await pb.setJSON("tg/lastscan", { at: Date.now(), sources: sources.length, found: found.length, picked: pick.length, errors: errors.slice(0, 8) });
   if (!o.quiet) {
-    const head = pick.length
+    const head = pick.length && o.sched
+      ? "🔎 <b>Tuần này học " + pick.length + " video</b> (quét " + sources.length + " nguồn, mỗi kênh xét tối đa " + PER_CH + " video gần nhất; còn " + Math.max(0, found.length - pick.length) + " video để các tuần sau):\n" + pick.map((v) => "• " + esc(v.title) + " <i>(" + esc(v.channel || v.source) + ")</i>").join("\n") + "\n\nClaude đang phân tích sẵn. Mỗi sáng 8:30 tôi gửi bản phân tích của 1 video (bắt đầu từ sáng mai nếu hôm nay chưa xong), mỗi tối 20:00 gửi kiến thức của 1 giai đoạn. Chủ nhật bạn duyệt."
+      : pick.length
       ? "🔎 <b>Quét kênh hằng tuần</b>: " + found.length + " video mới trên " + sources.length + " nguồn. Đang học " + pick.length + " video" + (found.length > pick.length ? " (còn " + (found.length - pick.length) + " video để tuần sau)" : "") + ":\n" + pick.map((v) => "• " + esc(v.title) + " <i>(" + esc(v.channel || v.source) + ")</i>").join("\n") + "\nKiến thức mới học xong sẽ gửi về đây để bạn duyệt."
       : "🔎 Quét kênh hằng tuần: không có video mới trên " + sources.length + " nguồn.";
     await sendTg(head + (errors.length ? "\n\n⚠️ Lỗi:\n" + errors.map((e) => "• " + esc(e)).join("\n") : ""));
@@ -309,9 +338,14 @@ export async function learnVideos(videos) {
       const head = (tr.ok ? "📄 Có phụ đề gốc (" + esc(tr.lang) + (tr.kind === "asr" ? ", tự sinh" : "") + ", ~" + Math.round(tr.durMs / 60000) + " phút), Claude đã đối chiếu." : "⚠️ Không lấy được phụ đề (" + esc(S(tr.why, 100)) + "): Gemini xem video, chưa có bằng chứng gốc.");
       const card = { stamp, vid: v.id, title: S(v.title, 200), channel: S(src.channel, 80), ids: saved.map((x) => x.id), head, tomBy: deepD ? "Claude" : "Gemini", tom: S(deepD ? deepD.tom_tat : data.tom_tat, 500), dg: S(deepD && deepD.danh_gia, 260), deepFail: tr.ok && !deepD ? deepNote : "", createdAt: Date.now() };
       await pb.setJSON("tg/card/" + stamp, card);
-      const rc = await renderCard(stamp);
-      const sent = await sendTg(rc.text, rc.kb);
-      if (sent && sent.ok && sent.result) { card.messageId = sent.result.message_id; await pb.setJSON("tg/card/" + stamp, card); }
+      if (v.sched) {
+        // video của lịch tuần: không gửi ngay, xếp vào hàng đợi để gửi vào buổi sáng (mỗi sáng 1 video)
+        await pb.setJSON("week/ready/" + stamp, { stamp, vid: v.id, title: S(v.title, 200), channel: S(src.channel, 80), at: Date.now(), sent: false });
+      } else {
+        const rc = await renderCard(stamp);
+        const sent = await sendTg(rc.text, rc.kb);
+        if (sent && sent.ok && sent.result) { card.messageId = sent.result.message_id; await pb.setJSON("tg/card/" + stamp, card); }
+      }
     } catch (e) {
       notes.push(S(v.title, 60) + ": " + e.message);
       await sendTg("⚠️ Không học được video <b>" + esc(v.title) + "</b>: " + esc(S(e.message, 300)) + "\nSẽ thử lại ở lần quét sau (tối đa 2 lần).");
@@ -580,6 +614,11 @@ export async function buildDigest(opt) {
     if (P.cach_lam && P.cach_lam.length) body += "\n\n🎯 <b>Việc làm thử hôm nay:</b> " + esc(S(P.cach_lam[0], 300));
     if (pick.length) body += "\n\n📚 <b>Kiến thức bạn đã duyệt cho giai đoạn này</b>\n" + pick.map((i, k) => (k + 1) + ". 📍 <a href=\"" + itemLink(i) + "\">" + esc(i.title) + "</a>").join("\n");
     else body += "\n\n📚 Giai đoạn này chưa có ý nào được bạn duyệt.";
+    // ý mới tuần này, chưa duyệt, thuộc giai đoạn này (gắn nhãn mức kiểm chứng để bạn biết độ chắc)
+    const LV = { kiem_chung: "🔬 đã kiểm chứng", cung_co: "🟡 đang củng cố", mot_nguon: "⚪ 1 nguồn" };
+    const fresh = pending.filter((i) => i.stage === g.key && i.createdAt >= Date.now() - 14 * 864e5 && !(i.review && i.review.verdict === "nghi_ngo"))
+      .sort((a, b) => ["mot_nguon", "cung_co", "kiem_chung"].indexOf(evidenceLevel(b).level) - ["mot_nguon", "cung_co", "kiem_chung"].indexOf(evidenceLevel(a).level)).slice(0, 3);
+    if (fresh.length) body += "\n\n🆕 <b>Ý mới tuần này, chưa duyệt (chờ Chủ nhật)</b>\n" + fresh.map((i, k) => (k + 1) + ". <a href=\"" + itemLink(i) + "\">" + esc(i.title) + "</a> · " + LV[evidenceLevel(i).level] + (i.source && i.source.channel ? " · " + esc(S(i.source.channel, 40)) : "")).join("\n");
     if (vids.length) body += "\n\n🎬 <b>Video nên xem:</b>\n" + vids.map((v) => "• <a href=\"https://www.youtube.com/watch?v=" + v.id + "\">" + esc(S(v.t, 100)) + "</a>").join("\n");
     if ((g.skills || []).length) body += "\n🧩 <b>Skill liên quan:</b> " + g.skills.map(esc).join(", ");
     body += "\n🗺 <a href=\"" + BASE() + "/playbook.html#tab=system\">Mở Bản đồ hệ thống</a>";
@@ -604,7 +643,124 @@ function splitMsg(text, max) {
   if (cur) parts.push(cur);
   return parts;
 }
+// ---------- buổi sáng: bản phân tích của 1 video trong tuần (Chủ nhật: nhắc duyệt) ----------
+export async function sendMorning(opt) {
+  const o = opt || {};
+  const pb = pbStore();
+  const vn = new Date(Date.now() + 7 * 3600 * 1000);
+  const dow = o.dow != null ? o.dow : vn.getUTCDay();
+  if (dow === 0) {
+    const pend = (await readAll(pb, "item/")).filter((i) => i.status === "new" && !(i.review && i.review.verdict === "nghi_ngo"));
+    const rank = { kiem_chung: 2, cung_co: 1, mot_nguon: 0 };
+    pend.sort((a, b) => rank[evidenceLevel(b).level] - rank[evidenceLevel(a).level] || (b.createdAt || 0) - (a.createdAt || 0));
+    const LV = { kiem_chung: "🔬", cung_co: "🟡", mot_nguon: "⚪" };
+    const top = pend.slice(0, 10);
+    const t = "📝 <b>Chủ nhật: ngày duyệt kiến thức tuần này</b>\nCó " + pend.length + " ý đang chờ. Xếp theo mức kiểm chứng (🔬 ≥3 kênh · 🟡 2 kênh · ⚪ 1 nguồn), ý chắc nhất ở trên:\n\n" +
+      (top.length ? top.map((i, k) => (k + 1) + ". " + LV[evidenceLevel(i).level] + " <a href=\"" + itemLink(i) + "\">" + esc(S(i.title, 90)) + "</a>" + (i.stage && STAGES[i.stage] ? " <i>(" + esc(STAGES[i.stage]) + ")</i>" : "")).join("\n") : "Không có ý nào chờ duyệt.") +
+      "\n\n👉 <a href=\"" + BASE() + "/playbook.html#tab=new\">Mở màn hình duyệt</a>. Duyệt xong, hệ thống tự cập nhật Bản đồ hệ thống; muốn đưa vào skill thì nói \"đồng bộ skill Playbook\".";
+    if (!o.dry) await sendTg(t);
+    return { ok: true, sunday: true, pending: pend.length };
+  }
+  const rd = (await readAll(pb, "week/ready/")).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const next = rd.find((r) => !r.sent);
+  if (!next) { if (!o.dry) await sendTg("🌅 Hôm nay chưa có video mới để phân tích (hàng đợi trống hoặc đang chờ Claude phân tích). Tối nay vẫn có kiến thức của giai đoạn hôm nay."); return { ok: true, empty: true }; }
+  const card = await pb.get("tg/card/" + next.stamp, { type: "json" });
+  const d = await pb.get("vid/" + next.vid, { type: "json" });
+  const ls = (arr, n, f) => (Array.isArray(arr) ? arr.slice(0, n).map(f).join("\n") : "");
+  let t = "🌅 <b>Video sáng nay (" + (rd.filter((r) => r.sent).length + 1) + "/" + rd.length + " của tuần)</b>\n🎬 <b>" + esc(next.title) + "</b> <i>(" + esc(next.channel) + ")</i>\n<a href=\"https://www.youtube.com/watch?v=" + next.vid + "\">Xem video gốc</a>";
+  if (d && d.tom_tat) {
+    t += "\n\n<b>Video nói về gì</b>\n" + esc(S(d.tom_tat, 700));
+    if (d.giai_doan && STAGES[d.giai_doan]) t += "\n<i>Thuộc giai đoạn: " + esc(STAGES[d.giai_doan]) + "</i>";
+    const bl = ls(d.bai_hoc, 5, (x, k) => (k + 1) + ". <b>" + esc(S(x.y, 100)) + "</b>: " + esc(S(x.giai_thich, 220)));
+    if (bl) t += "\n\n📚 <b>Bài học chính</b>\n" + bl;
+    const sl = ls(d.sai_lam, 3, (x) => "• " + esc(S(x, 200)));
+    if (sl) t += "\n\n⚠️ <b>Sai lầm người nói cảnh báo</b>\n" + sl;
+    const ap = ls(d.ap_dung, 4, (x) => "• " + esc(S(x, 240)));
+    if (ap) t += "\n\n💡 <b>Áp dụng cho LIGHTSOUL</b>\n" + ap;
+    if (d.nguoi_noi_ban_gi) t += "\n\n🧐 <b>Người nói bán gì:</b> " + esc(S(d.nguoi_noi_ban_gi, 250));
+    if (d.danh_gia) t += "\n<i>Đánh giá: " + esc(S(d.danh_gia, 350)) + "</i>";
+    t += "\n\n📘 <a href=\"" + BASE() + "/playbook.html#video=" + next.vid + "\">Mở bản phân tích sâu đầy đủ</a>";
+  } else if (card && card.tom) t += "\n\n<b>Tóm tắt (" + esc(card.tomBy) + ")</b>\n" + esc(S(card.tom, 700)) + (card.dg ? "\n<i>Đánh giá: " + esc(S(card.dg, 300)) + "</i>" : "");
+  if (o.dry) return { ok: true, preview: S(t, 300) };
+  for (const p of splitMsg(t, 3700)) await sendTg(p);
+  // thẻ các ý rút ra, có nút Duyệt/Bỏ (bạn có thể duyệt ngay hoặc để Chủ nhật)
+  const rc = await renderCard(next.stamp);
+  if (rc) { const sent = await sendTg(rc.text, rc.kb); if (sent && sent.ok && sent.result && card) { card.messageId = sent.result.message_id; await pb.setJSON("tg/card/" + next.stamp, card); } }
+  next.sent = true; next.sentAt = Date.now();
+  await pb.setJSON("week/ready/" + next.stamp, next);
+  return { ok: true, sent: next.title };
+}
+
+// ---------- tự tìm kênh mới có chủ đề giống (gợi ý, bạn bấm Thêm mới vào nguồn) ----------
+const YT_Q = ["meta ads creative strategy", "facebook ads creative testing ecommerce", "meta ads andromeda creative diversification", "ugc ads hook testing", "scaling facebook ads ecommerce creative", "facebook ads angle persona awareness"];
+export async function discoverChannels(opt) {
+  const o = opt || {};
+  const pb = pbStore();
+  const errors = [];
+  const known = new Set();
+  for (const s of await readAll(pb, "source/")) { if (s.channelId) known.add(s.channelId); const m = /\/channel\/(UC[\w-]{20,})/.exec(String(s.url || "")); if (m) known.add(m[1]); known.add(normCh(s.name)); }
+  const prev = await readAll(pb, "chan/cand/");
+  for (const c of prev) { known.add(c.channelId); }
+  // từ khóa thêm từ các chủ đề hay gặp trong kiến thức đã duyệt
+  const items = (await readAll(pb, "item/")).filter((i) => i.status === "approved");
+  const tc = {}; for (const i of items) if (i.topic) tc[i.topic] = (tc[i.topic] || 0) + 1;
+  const topics = Object.entries(tc).sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]);
+  const qs = [...YT_Q.slice(Math.floor(Date.now() / 6048e5) % 3, (Math.floor(Date.now() / 6048e5) % 3) + 3), ...topics.map((t) => "meta ads " + t)].slice(0, 5);
+  const hit = {};
+  for (const q of qs) {
+    try {
+      const r = await fetch("https://www.youtube.com/results?search_query=" + encodeURIComponent(q) + "&hl=en", { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9", Cookie: "CONSENT=YES+1; SOCS=CAI" } });
+      const h = await r.text();
+      const re = /"ownerText":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"[\s\S]{0,400}?"browseId":"(UC[\w-]{22})"/g; let m;
+      while ((m = re.exec(h))) { const id = m[2]; if (known.has(id) || known.has(normCh(unent(m[1])))) continue; hit[id] = hit[id] || { channelId: id, name: unent(m[1].replace(/\\u0026/g, "&").replace(/\\"/g, '"')), hits: 0 }; hit[id].hits++; }
+    } catch (e) { errors.push(q + ": " + e.message); }
+  }
+  const cands = Object.values(hit).sort((a, b) => b.hits - a.hits).slice(0, 6);
+  // lấy video 3 tháng gần nhất của từng kênh qua RSS
+  for (const c of cands) {
+    try {
+      const r = await fetch("https://www.youtube.com/feeds/videos.xml?channel_id=" + c.channelId);
+      const vids = parseFeed(await r.text()).filter((v) => Date.parse(v.published || "") > Date.now() - 90 * 864e5);
+      c.recent = vids.slice(0, 8).map((v) => ({ id: v.id, title: v.title, published: (v.published || "").slice(0, 10) }));
+    } catch (e) { c.recent = []; }
+  }
+  const usable = cands.filter((c) => c.recent && c.recent.length >= 1);
+  let scored = [];
+  if (usable.length) {
+    const prompt = "Bạn chọn nguồn học quảng cáo Meta cho thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp, bán qua Facebook và Shopee, thị trường Việt Nam, người xem là chủ shop). Dưới đây là các kênh YouTube ứng viên kèm tiêu đề video 3 tháng gần đây. Chấm từng kênh 0-10 theo: đúng chủ đề Meta Ads, creative, test, scale cho ecommerce; dạy được cách làm cụ thể; không phải kênh chủ yếu bán khoá học hay nói chung chung. Trả về JSON {\"kenh\":[{\"channelId\":\"\",\"diem\":0,\"ly_do\":\"1 câu tiếng Việt\",\"bi_quan\":\"rủi ro nếu có, hoặc rỗng\"}]}. Chỉ dựa vào dữ liệu dưới đây.\n\n" + JSON.stringify(usable.map((c) => ({ channelId: c.channelId, ten: c.name, so_lan_xuat_hien_trong_tim_kiem: c.hits, video_gan_day: c.recent.map((v) => v.title) })));
+    const rv = await claudeCall(prompt, 4000);
+    if (rv.ok && rv.data && Array.isArray(rv.data.kenh)) scored = rv.data.kenh; else errors.push("Claude chấm kênh: " + (rv.why || "kết quả rỗng"));
+  }
+  const out = [];
+  for (const c of usable) {
+    const sc = scored.find((x) => x.channelId === c.channelId);
+    if (!sc || Number(sc.diem) < 7) continue;
+    const rec = { channelId: c.channelId, name: S(c.name, 80), url: "https://www.youtube.com/channel/" + c.channelId, score: Number(sc.diem), why: S(sc.ly_do, 240), risk: S(sc.bi_quan, 200), recent: c.recent, hits: c.hits, status: "moi", at: Date.now() };
+    await pb.setJSON("chan/cand/" + c.channelId, rec); out.push(rec);
+  }
+  if (!o.quiet) {
+    if (out.length) {
+      await sendTg("🧭 <b>Kênh mới gợi ý cho bạn (" + out.length + ")</b>\nHệ thống tìm theo chủ đề Meta Ads/creative, Claude chấm điểm. Kênh nào hợp, bấm Thêm; kênh được thêm sẽ lấy 8 video gần nhất trong 3 tháng và vào lịch quét tuần sau.\n\n" + out.map((c, k) => (k + 1) + ". <a href=\"" + c.url + "\">" + esc(c.name) + "</a> · " + c.score + "/10 · " + c.recent.length + " video trong 3 tháng\n   " + esc(c.why) + (c.risk ? "\n   <i>Lưu ý: " + esc(c.risk) + "</i>" : "")).join("\n\n"),
+        out.map((c, k) => [{ text: "➕ Thêm " + S(c.name, 28), callback_data: "ch:" + c.channelId }, { text: "Bỏ " + (k + 1), callback_data: "cx:" + c.channelId }]));
+    } else await sendTg("🧭 Tuần này chưa tìm được kênh mới đủ tốt để gợi ý." + (errors.length ? "\n⚠️ " + errors.slice(0, 3).map(esc).join("; ") : ""));
+  }
+  return { searched: qs, found: cands.length, suggested: out.map((c) => ({ name: c.name, score: c.score })), errors };
+}
+export async function decideCandidate(channelId, add) {
+  const pb = pbStore();
+  const c = await pb.get("chan/cand/" + S(channelId, 40), { type: "json" });
+  if (!c) return null;
+  if (add && c.status !== "da_them") {
+    const id = uid("src_");
+    await pb.setJSON("source/" + id, { id, name: c.name, url: c.url, kind: "channel", active: true, createdAt: Date.now(), channelId: c.channelId, auto: true });
+  }
+  c.status = add ? "da_them" : "bo"; c.decidedAt = Date.now();
+  await pb.setJSON("chan/cand/" + c.channelId, c);
+  return c;
+}
+
 export async function sendDigest(opt) {
+  if (opt && opt.part === "morning") return sendMorning(opt);
   const text = await buildDigest(opt);
   const parts = splitMsg(text, 3700);
   let r = null;
