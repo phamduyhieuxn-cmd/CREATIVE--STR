@@ -31,8 +31,17 @@ export async function chatId() {
   const c = await pbStore().get("tg/chat", { type: "json" });
   return c && c.id ? String(c.id) : "";
 }
-export async function sendTg(text, buttons) {
-  const id = await chatId();
+// Nhóm riêng cho tin hằng ngày (sáng/tối). Chưa đăng ký thì gửi về chat chính như cũ.
+export async function dailyChatId() {
+  try { const c = await pbStore().get("tg/dailychat", { type: "json" }); if (c && c.id) return String(c.id); } catch {}
+  return "";
+}
+export async function sendDaily(text, buttons) {
+  const d = await dailyChatId();
+  return sendTg(text, buttons, d || undefined);
+}
+export async function sendTg(text, buttons, toChat) {
+  const id = toChat || await chatId();
   if (!id) return { ok: false, description: "Chưa kết nối Telegram (chưa có cuộc trò chuyện nào được liên kết)" };
   const body = { chat_id: id, text: S(text, 3900), parse_mode: "HTML", disable_web_page_preview: true };
   if (buttons) body.reply_markup = { inline_keyboard: buttons };
@@ -693,7 +702,7 @@ export async function sendMorning(opt) {
     const t = "📝 <b>Chủ nhật: ngày duyệt kiến thức tuần này</b>\nCó " + pend.length + " ý đang chờ. Xếp theo mức kiểm chứng (🔬 ≥3 kênh · 🟡 2 kênh · ⚪ 1 nguồn), ý chắc nhất ở trên:\n\n" +
       (top.length ? top.map((i, k) => (k + 1) + ". " + LV[evidenceLevel(i).level] + " <a href=\"" + itemLink(i) + "\">" + esc(S(i.title, 90)) + "</a>" + (i.stage && STAGES[i.stage] ? " <i>(" + esc(STAGES[i.stage]) + ")</i>" : "")).join("\n") : "Không có ý nào chờ duyệt.") +
       "\n\n👉 <a href=\"" + BASE() + "/playbook.html#tab=new\">Mở màn hình duyệt</a>. Duyệt xong, hệ thống tự cập nhật Bản đồ hệ thống; muốn đưa vào skill thì nói \"đồng bộ skill Playbook\".";
-    if (!o.dry || o.send) await sendTg("🧪 <i>[Chạy thử, không ghi nhật ký]</i>\n\n".slice(0, o.dry ? 100 : 0) + t);
+    if (!o.dry || o.send) await sendDaily("🧪 <i>[Chạy thử, không ghi nhật ký]</i>\n\n".slice(0, o.dry ? 100 : 0) + t);
     if (!o.dry) await pb.setJSON("week/morning/" + vn.toISOString().slice(0, 10), { date: vn.toISOString().slice(0, 10), at: Date.now(), dow: 0, sunday: true, pending: pend.length });
     return { ok: true, sunday: true, pending: pend.length };
   }
@@ -706,7 +715,7 @@ export async function sendMorning(opt) {
     if (Date.now() - (r.at || 0) > 6 * 3600 * 1000) { if (!o.dry) { r.sent = true; r.skipped = "Không có bản phân tích của Claude (thiếu phụ đề)"; await pb.setJSON("week/ready/" + r.stamp, r); } }
   }
   const mdate = vn.toISOString().slice(0, 10);
-  if (!next) { if (!o.dry || o.send) { await sendTg("🌅 Hôm nay chưa có video mới để phân tích (hàng đợi trống hoặc đang chờ Claude phân tích). Tối nay vẫn có kiến thức của giai đoạn hôm nay."); if (!o.dry) await pb.setJSON("week/morning/" + mdate, { date: mdate, at: Date.now(), dow, empty: true }); } return { ok: true, empty: true }; }
+  if (!next) { if (!o.dry || o.send) { await sendDaily("🌅 Hôm nay chưa có video mới để phân tích (hàng đợi trống hoặc đang chờ Claude phân tích). Tối nay vẫn có kiến thức của giai đoạn hôm nay."); if (!o.dry) await pb.setJSON("week/morning/" + mdate, { date: mdate, at: Date.now(), dow, empty: true }); } return { ok: true, empty: true }; }
   const card = await pb.get("tg/card/" + next.stamp, { type: "json" });
   const d = await pb.get("vid/" + next.vid, { type: "json" });
   const ls = (arr, n, f) => (Array.isArray(arr) ? arr.slice(0, n).map(f).join("\n") : "");
@@ -726,10 +735,10 @@ export async function sendMorning(opt) {
   } else if (card && card.tom) t += "\n\n<b>Tóm tắt (" + esc(card.tomBy) + ")</b>\n" + esc(S(card.tom, 700)) + (card.dg ? "\n<i>Đánh giá: " + esc(S(card.dg, 300)) + "</i>" : "");
   if (o.dry && !o.send) return { ok: true, preview: S(t, 300) };
   if (o.dry) t = "🧪 <i>[Chạy thử, không đánh dấu đã gửi]</i>\n" + t;
-  for (const p of splitMsg(t, 3700)) await sendTg(p);
+  for (const p of splitMsg(t, 3700)) await sendDaily(p);
   // thẻ các ý rút ra, có nút Duyệt/Bỏ (bạn có thể duyệt ngay hoặc để Chủ nhật)
   const rc = await renderCard(next.stamp);
-  if (rc) { const sent = await sendTg(rc.text, rc.kb); if (sent && sent.ok && sent.result && card) { card.messageId = sent.result.message_id; await pb.setJSON("tg/card/" + next.stamp, card); } }
+  if (rc) { const sent = await sendDaily(rc.text, rc.kb); if (sent && sent.ok && sent.result && card) { card.messageId = sent.result.message_id; await pb.setJSON("tg/card/" + next.stamp, card); } }
   if (o.dry) return { ok: true, previewSent: next.title };
   next.sent = true; next.sentAt = Date.now();
   await pb.setJSON("week/ready/" + next.stamp, next);
@@ -811,7 +820,7 @@ export async function sendDigest(opt) {
   const text = await buildDigest(op);
   const parts = splitMsg(text, 3700);
   let r = null;
-  for (const p of parts) { r = await sendTg(p); if (!r || !r.ok) return r; }
+  for (const p of parts) { r = await sendDaily(p); if (!r || !r.ok) return r; }
   if (!op.dry) {
     // ghi nhật ký "đã gửi tin tối" để trang Hôm nay tự đánh dấu ✓
     const vn = new Date(Date.now() + 7 * 3600 * 1000), date = vn.toISOString().slice(0, 10);
