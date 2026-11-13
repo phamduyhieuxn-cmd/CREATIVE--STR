@@ -296,7 +296,8 @@ export default async (req) => {
         for (const v of await readAll("vid/")) if (v && v.id) deep[v.id] = v;
         const system = (await pb.get("system", { type: "json" })) || null;
         const suggest = ((await pb.get("suggest", { type: "json" })) || []).slice(-150);
-        return json({ items, sources, runs, seen, now, deep, system, suggest });
+        const proposeLast = (await pb.get("sys/lastpropose", { type: "json" })) || null;
+        return json({ items, sources, runs, seen, now, deep, system, suggest, proposeLast });
       }
       const WK = (v) => S(v, 12).replace(/[^0-9A-Za-z-]/g, "");
       if (b.action === "playbook_check_get") {
