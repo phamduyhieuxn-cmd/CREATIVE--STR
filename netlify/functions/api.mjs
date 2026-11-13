@@ -99,7 +99,7 @@ export default async (req) => {
         const job = { id: uid("job_"), kind: j.kind || "keywords", title: String(j.title || "Quét mới").slice(0, 120),
           keywords: (j.keywords || []).slice(0, 8).map(String), brand: j.brand ? String(j.brand) : "", pageId: j.pageId ? String(j.pageId) : "", pageLink: j.pageLink ? String(j.pageLink).slice(0, 300) : "",
           country: String(j.country || "VN").toUpperCase().slice(0, 3), max: Math.min(Number(j.max) || 60, 150), top: Math.min(Number(j.top) || 10, 30),
-          match: j.match ? String(j.match) : "", brands: Math.min(Number(j.brands) || 0, 5), status: "pending", createdAt: now, createdBy: String(j.by || "").slice(0, 40), watchId: j.watchId || "", kalo: j.kalo ? { type: String(j.kalo.type || "product"), market: String(j.kalo.market || "VN"), keyword: String(j.kalo.keyword || "").slice(0, 80), rows: Math.min(Number(j.kalo.rows) || 20, 60) } : null };
+          match: j.match ? String(j.match) : "", brands: Math.min(Number(j.brands) || 0, 5), status: "pending", createdAt: now, createdBy: String(j.by || "").slice(0, 40), watchId: j.watchId || "", kalo: j.kalo ? { type: String(j.kalo.type || "product"), market: String(j.kalo.market || "VN"), keyword: String(j.kalo.keyword || "").slice(0, 80), rows: Math.min(Number(j.kalo.rows) || 20, 60), alt: String(j.kalo.alt || "").slice(0, 80), from: String(j.kalo.from || "").slice(0, 80) } : null };
         await scans.setJSON("job/" + job.id, job);
         return json({ ok: true, job });
       }
@@ -206,8 +206,8 @@ export default async (req) => {
       if (b.action === "kalo_claim") {
         await scans.setJSON("runner/ext", { at: now, name: String(b.name || "").slice(0, 40) });
         const all = await readAll("job/");
-        const pend = all.filter((x) => x.kind === "kalo" && x.status === "pending" && x.kalo && x.kalo.type === "brandvideo").sort((a, c) => a.createdAt - c.createdAt)[0];
-        const stuck = all.find((x) => x.kind === "kalo" && x.status === "running" && x.kalo && x.kalo.type === "brandvideo" && now - (x.startedAt || 0) > 30 * 60000);
+        const pend = all.filter((x) => x.kind === "kalo" && x.status === "pending" && x.kalo && (x.kalo.type === "brandvideo" || x.kalo.type === "discover")).sort((a, c) => a.createdAt - c.createdAt)[0];
+        const stuck = all.find((x) => x.kind === "kalo" && x.status === "running" && x.kalo && (x.kalo.type === "brandvideo" || x.kalo.type === "discover") && now - (x.startedAt || 0) > 30 * 60000);
         const job = pend || stuck;
         if (!job) return json({ job: null });
         job.status = "running"; job.startedAt = now; job.runner = "ext:" + String(b.name || "");
