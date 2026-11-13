@@ -63,7 +63,7 @@ async function api(action, body){
 }
 const when = t => t ? new Date(t).toLocaleString('vi-VN', {hour12:false, day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
 let D = {items:[], sources:[], runs:[], seen:[], deep:{}, system:null}, TAB = 'system', TOPIC = '', CH = '', CST = 'new', CHV = 'skill', OPEN = new Set(), STG = '', VID = '';
-const TABS = [['system','Bản đồ hệ thống'],['checklist','Checklist tuần'],['search','Tìm kiếm'],['skills','Đồng bộ skill'],['channels','Theo kênh'],['approved','Playbook đã duyệt'],['videos','Theo video'],['sources','Nguồn kênh'],['runs','Lịch sử chạy']];
+const TABS = [['system','Bản đồ hệ thống'],['checklist','Checklist tuần'],['search','Tìm kiếm'],['skills','Đồng bộ skill'],['channels','Theo kênh'],['approved','Playbook đã duyệt'],['videos','Theo video'],['sources','Nguồn kênh'],['auto','Tự động'],['runs','Lịch sử chạy']];
 const SC_COL = {nghien_cuu:'#2F6FB0',chien_luoc:'#7A4FC4',san_xuat:'#C2410C',test:'#1E8E5A',scale:'#A86B00',chan_doan:'#B0306A',nen:'#4B5563',offer:'#0F766E'};
 const vidOf = u => ((String(u || '').match(/[?&]v=([\w-]{6,})/) || [])[1]) || '';
 function stgName(k){ const S = D.system; if (!S) return k; const g = (S.giai_doan || []).find(x => x.key === k) || (S.lop_nen || []).find(x => x.key === k); return g ? (g.so ? g.so + '. ' : '') + g.ten : k; }
@@ -107,7 +107,7 @@ function itemCard(i, mode){
     : mode === 'duplicate' ? '<button class="sec" data-a="approved" data-id="' + i.id + '">Vẫn giữ (duyệt)</button> <button class="no" data-a="rejected" data-id="' + i.id + '">Bỏ</button>'
     : mode === 'approved' ? '<button class="sec" data-a="new" data-id="' + i.id + '">Trả về chờ duyệt</button>'
     : '<button class="sec" data-a="new" data-id="' + i.id + '">Khôi phục</button>';
-  return '<div class="card it"><div><span class="chip">' + esc(i.topic || 'Khác') + '</span>' + (i.status === 'duplicate' ? '<span class="chip dup">Trùng: ' + esc(i.matchSkill || 'skill hiện có') + '</span>' : '') + (i.status === 'approved' ? '<span class="chip ok">Đã duyệt</span>' : '') + '</div>' +
+  return '<div class="card it" id="it-' + i.id + '"><div><span class="chip">' + esc(i.topic || 'Khác') + '</span>' + (i.status === 'duplicate' ? '<span class="chip dup">Trùng: ' + esc(i.matchSkill || 'skill hiện có') + '</span>' : '') + (i.status === 'approved' ? '<span class="chip ok">Đã duyệt</span>' : '') + '</div>' +
     '<h3>' + esc(i.title) + '</h3><div>' + esc(i.summary) + '</div>' +
     ((i.points || []).length ? '<ul>' + i.points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' : '') +
     (i.applyForLightsoul ? '<div class="apply"><b>Áp dụng cho LIGHTSOUL:</b> ' + esc(i.applyForLightsoul) + '</div>' : '') +
@@ -288,6 +288,9 @@ function render(){
       v.innerHTML = '<div class="note" style="margin-bottom:12px">Mỗi thẻ là một video đã học. Bấm vào thẻ để đọc bản giảng giải đầy đủ: video nói về gì, đi qua những ý nào, dạy gì, áp dụng ra sao và nối với video nào.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">' +
         (vl.map(g => { const V = (D.deep || {})[g.id] || {}; return '<div class="card" data-vid="' + esc(g.id) + '" style="cursor:pointer;margin:0"><div><span class="chip">' + esc(g.src.channel || '') + '</span><span class="chip">' + esc(g.src.date || '') + '</span></div><div style="margin:6px 0">' + stgChip(V.giai_doan) + '</div><h3 style="margin:4px 0">' + esc(g.src.title || g.id) + '</h3><div class="muted">' + esc((V.tom_tat || '').slice(0, 170)) + (V.tom_tat ? '...' : '') + '</div><div style="margin-top:6px"><span class="chip ok">' + g.list.filter(i => i.status === 'new').length + ' mới</span><span class="chip dup">' + g.list.filter(i => i.status === 'duplicate').length + ' trùng</span></div></div>'; }).join('') || '<div class="card"><p class="muted">Chưa học video nào.</p></div>') + '</div>';
     }
+  } else if (TAB === 'auto'){
+    v.innerHTML = '<div class="card"><h2>Tự động hằng tuần và hằng ngày</h2><div id="autost" class="muted">Đang kiểm tra kết nối...</div></div><div id="autoact"></div>';
+    autoRender();
   } else if (TAB === 'sources'){
     v.innerHTML = '<div class="card"><h2>Thêm kênh hoặc playlist YouTube</h2><div class="grid2"><div><label>Tên gọi</label><input type="text" id="sn" placeholder="Ole Strand"></div><div><label>Loại</label><select id="sk"><option value="channel">Kênh</option><option value="playlist">Playlist</option></select></div></div><label>Link</label><input type="text" id="su" placeholder="https://www.youtube.com/@OleStrandMarketing"><div style="margin-top:12px"><button class="pri" id="sadd">Thêm</button> <span id="smsg" class="muted"></span></div><p class="muted">Mỗi lần chạy, Claude lấy video mới của các nguồn đang bật, đọc bản chép lời, so với skill và đưa kiến thức mới vào tab Chờ duyệt.</p></div>' +
       '<div class="card"><h2>Nguồn đang có</h2>' + (D.sources.length ? '<table><tr><th>Tên</th><th>Loại</th><th>Link</th><th>Trạng thái</th><th></th></tr>' + D.sources.map(s => '<tr><td>' + esc(s.name) + '</td><td>' + (s.kind === 'playlist' ? 'Playlist' : 'Kênh') + '</td><td><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.url) + '</a></td><td>' + (s.active ? 'Đang theo dõi' : 'Tạm dừng') + '</td><td><button class="sec" data-tg="' + s.id + '">' + (s.active ? 'Tạm dừng' : 'Bật lại') + '</button> <button class="no" data-sd="' + s.id + '">Xóa</button></td></tr>').join('') + '</table>' : '<p class="muted">Chưa có nguồn nào. Thêm kênh ở trên.</p>') + '</div>';
@@ -325,8 +328,32 @@ function searchHtml(){
 let WOFF = 0, CK = {}, CKW = '';
 function weekOf(off){ let d = new Date(); d.setDate(d.getDate() + 7 * off); d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return d.getUTCFullYear() + '-W' + String(Math.ceil(((d - y0) / 864e5 + 1) / 7)).padStart(2, '0'); }
 async function loadChecks(){ const wk = weekOf(WOFF); try{ const r = await api('playbook_check_get', {week: wk}); CK = r.checks || {}; }catch(e){ CK = {}; } CKW = wk; render(); }
+async function autoRender(){
+  const el = $('autost'); if (!el) return;
+  try{
+    const s = await api('pb_auto_status');
+    const chip = (b, t) => '<span class="chip ' + (b ? 'ok' : 'dup') + '">' + (b ? '✓ ' : '✗ ') + t + '</span>';
+    const ls = s.lastScan;
+    el.innerHTML = '<div>' + chip(s.telegramToken, 'Bot Telegram (token trên Netlify)') + chip(s.gemini, 'Khóa Gemini') + chip(s.chat, 'Đã kết nối điện thoại' + (s.chatName ? ': ' + esc(s.chatName) : '')) + '</div>' +
+      '<div style="margin:12px 0"><b>Lịch tự chạy (máy chủ, không cần mở máy):</b><ul><li>Thứ Hai 8:00: quét ' + D.sources.filter(x => x.active).length + ' nguồn đang bật, học video mới (tối đa 5 video mỗi tuần) bằng Gemini, gửi từng kiến thức mới về Telegram để bạn bấm Duyệt hoặc Bỏ.</li><li>Mỗi ngày 8:30: gửi bản tóm tắt 3 kiến thức đã duyệt, kèm chỉ rõ nằm ở mục nào của Playbook để học.</li></ul></div>' +
+      (ls ? '<div class="muted">Lần quét gần nhất: ' + when(ls.at) + ' · ' + ls.found + ' video mới, chọn học ' + ls.picked + (ls.errors && ls.errors.length ? '<br>Lỗi: ' + ls.errors.map(esc).join('; ') : '') + '</div>' : '<div class="muted">Chưa có lần quét tự động nào.</div>') + (s.queue ? '<div class="muted">' + s.queue + ' video đang chờ học hoặc thử lại.</div>' : '');
+    const guide = !s.telegramToken ? '<div class="note" style="margin:12px 0"><b>Cài đặt lần đầu:</b> 1) Trên Telegram mở @BotFather, gõ /newbot, đặt tên, nhận token. 2) Vào Netlify → Site configuration → Environment variables, thêm TELEGRAM_BOT_TOKEN = token đó (không gửi token cho ai). 3) Đăng lại trang (Deploys → Trigger deploy) rồi quay lại đây bấm "Kết nối Telegram".</div>' : '';
+    $('autoact').innerHTML = '<div class="card">' + guide + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="atg">Kết nối Telegram</button><button class="sec" id="atest">Gửi tin thử</button><button class="sec" id="ascan">Quét kênh ngay</button><button class="sec" id="adig">Gửi tóm tắt ngay</button></div><div id="amsg" class="muted" style="margin-top:10px"></div></div>';
+    const go = (id, act, okMsg) => { $(id).onclick = async () => { $(id).disabled = true; $('amsg').textContent = 'Đang chạy...'; try{ const r = await api(act, {}); $('amsg').innerHTML = okMsg(r); }catch(e){ $('amsg').innerHTML = '<span style="color:#b3261e">' + esc(e.message) + '</span>'; } $(id).disabled = false; }; };
+    go('atg', 'tg_setup', r => 'Mở link này trên điện thoại rồi bấm Start (mã hết hạn sau 20 phút): <a href="' + esc(r.link) + '" target="_blank" rel="noopener">' + esc(r.link) + '</a><br>Hoặc gửi tin <b>/start ' + esc(r.code) + '</b> cho bot @' + esc(r.bot) + '. Xong bấm "Gửi tin thử".');
+    go('atest', 'tg_test', () => 'Đã gửi tin thử, kiểm tra điện thoại.');
+    go('ascan', 'pb_scan_now', r => 'Đã quét ' + r.sources + ' nguồn: ' + r.found + ' video mới, ' + (r.picked || []).length + ' video đang được học' + (r.picked && r.picked.length ? ' (kết quả gửi về Telegram trong vài phút)' : '') + (r.errors && r.errors.length ? '<br>Lỗi: ' + r.errors.map(esc).join('; ') : '') + '.');
+    go('adig', 'pb_digest_now', () => 'Đã gửi bản tóm tắt, kiểm tra điện thoại.');
+  }catch(e){ el.innerHTML = '<span style="color:#b3261e">' + esc(e.message) + '</span>'; }
+}
+function hashGo(){
+  const h = location.hash || ''; let m;
+  if ((m = /item=([\w]+)/.exec(h))){ const it = (D.items || []).find(x => x.id === m[1]); if (it){ TAB = it.status; TOPIC = ''; render(); const el = $('it-' + it.id); if (el){ let p = el.parentElement; while (p){ if (p.tagName === 'DETAILS') p.open = true; p = p.parentElement; } el.scrollIntoView({block: 'center'}); el.style.outline = '3px solid var(--acc2, #6B5BC9)'; } } }
+  else if ((m = /tab=(\w+)/.exec(h))){ TAB = m[1]; TOPIC = ''; render(); }
+}
+let HASHDONE = false;
 async function load(){
-  try{ D = await api('playbook_list'); render(); }catch(e){ $('view').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+  try{ D = await api('playbook_list'); render(); if (!HASHDONE){ HASHDONE = true; hashGo(); } }catch(e){ $('view').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
 }
 if (!PASS){ $('nologin').classList.remove('hidden'); $('app').classList.add('hidden'); } else load();
 </script>
