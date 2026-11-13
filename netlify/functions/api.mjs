@@ -283,6 +283,15 @@ export default async (req) => {
         } catch (e) { return json({ error: e.message }, 500); }
         return json({ ok: true, started: true });
       }
+      if (b.action === "playbook_tick") {
+        const key = S(b.key, 80).replace(/[^0-9A-Za-z_:.-]/g, "");
+        if (!key) return json({ error: "Thiếu mục cần đánh dấu" }, 400);
+        const cur = (await pb.get("week/ticks", { type: "json" })) || {};
+        if (b.done) cur[key] = { by: S(b.by, 40), at: now }; else delete cur[key];
+        const keep = Object.entries(cur).sort((a, c) => (c[1].at || 0) - (a[1].at || 0)).slice(0, 400);
+        await pb.setJSON("week/ticks", Object.fromEntries(keep));
+        return json({ ok: true, ticks: Object.fromEntries(keep) });
+      }
       if (b.action === "playbook_cand_decide") { const c = await decideCandidate(S(b.channelId, 40), b.decision === "add"); return c ? json({ ok: true, cand: c }) : json({ error: "Không thấy kênh này" }, 404); }
       if (b.action === "playbook_digest_now") {
         // soạn ở hàm nền vì có Claude ra câu hỏi ôn (hơn 26 giây); bản tin về Telegram sau khoảng 30-60 giây
@@ -311,7 +320,8 @@ export default async (req) => {
         const procLast = (await pb.get("proc/last", { type: "json" })) || null;
         const cands = (await readAll("chan/cand/")).filter((c) => c.status === "moi").sort((a, c) => (c.score || 0) - (a.score || 0));
         const ready = (await readAll("week/ready/")).sort((a, c) => (a.at || 0) - (c.at || 0));
-        return json({ items, sources, runs, seen, now, deep, system, suggest, proposeLast, proc, procDraft, procLast, cands, ready });
+        const weekLog = { lastscan: (await pb.get("tg/lastscan", { type: "json" })) || null, morning: await readAll("week/morning/"), evening: await readAll("week/evening/"), ticks: (await pb.get("week/ticks", { type: "json" })) || {} };
+        return json({ items, sources, runs, seen, now, deep, system, suggest, proposeLast, proc, procDraft, procLast, cands, ready, weekLog });
       }
       const WK = (v) => S(v, 12).replace(/[^0-9A-Za-z-]/g, "");
       if (b.action === "playbook_check_get") {
