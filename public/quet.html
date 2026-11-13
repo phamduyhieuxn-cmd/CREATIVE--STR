@@ -145,7 +145,7 @@ details.ad{border-radius:14px;border-color:#E7E3F5;box-shadow:0 1px 2px rgba(37,
 
 <section id="kalo" class="hidden">
  <div class="card"><h2>Quét Kalodata</h2>
-  <p class="muted"><b>Quy trình 4 bước cho mỗi thương hiệu:</b> 1. Quét (tiện ích Chrome quét top 10 video của thương hiệu và của 2 sản phẩm mạnh nhất) → 2. Chép lời (Gemini nghe video) → 3. Phân tích từng video (Claude) → 4. Chiến lược (Claude). Chrome chính đã đăng nhập Kalodata phải đang mở. Tiến độ từng bước hiện ở thư mục bên dưới. Số liệu Kalodata là ước tính.</p>
+  <p class="muted"><b>Chỉ cần bấm "Gửi yêu cầu quét Kalodata".</b> Tiện ích Chrome tự làm: quét top 10 video của thương hiệu và của 2 sản phẩm mạnh nhất → tạo mục trong Kho ad → gắn video gốc → chép lời bằng Gemini. Sau đó Claude phân tích từng video và viết chiến lược (tác vụ định kỳ, hoặc nhắn Claude). Chrome chính đã đăng nhập Kalodata phải đang mở. Tiến độ và lỗi hiện ở thư mục bên dưới. Số liệu Kalodata là ước tính.</p>
   <div class="row"><div><label>Loại</label><select id="kk"><option value="brandvideo">Top video ra tiền của 1 thương hiệu</option><option value="product">Sản phẩm bán chạy</option><option value="video">Video bán chạy</option><option value="creator">Creator (KOL/KOC)</option><option value="shop">Cửa hàng / thương hiệu</option></select></div>
    <div><label>Thị trường</label><select id="km"><option>VN</option><option>US</option><option>TH</option><option>GB</option></select></div>
    <div><label id="kql">Tên thương hiệu / shop (bắt buộc)</label><input type="text" id="kq" placeholder="Hyamin, Grüns, IM8..."></div>
@@ -471,11 +471,22 @@ function kDash(k, ads){
     '</div>';
 }
 // ===== Trạng thái 4 bước, độ tin cậy, chiến lược dạng mục, so sánh 2 sản phẩm =====
-const kStat = k => { const det = k.details || [], n = (k.rows || []).length; return {n, fr: (k.frames || []).filter(x => x > 0).length, au: det.filter(d => d && d.audio).length, an: det.filter(Boolean).length, strat: !!(k.notes && !/^SỐ LIỆU TỰ ĐỘNG/.test(k.notes))}; };
+const kStat = k => { const det = k.details || [], n = (k.rows || []).length; return {n, fr: (k.frames || []).filter(x => x > 0).length, au: det.filter(d => d && d.audio).length, an: det.filter(d => d && !d.pending).length, strat: !!(k.notes && !/^SỐ LIỆU TỰ ĐỘNG/.test(k.notes))}; };
 const kStepList = k => { const s = kStat(k), st = (c, n) => n && c >= n ? 'ok' : c > 0 ? 'part' : 'todo'; return [['1', 'Quét', st(s.fr, s.n), s.fr + '/' + s.n + ' có khung hình'], ['2', 'Chép lời', st(s.au, s.n), s.au + '/' + s.n + ' đã nghe'], ['3', 'Phân tích', st(s.an, s.n), s.an + '/' + s.n + ' video'], ['4', 'Chiến lược', s.strat ? 'ok' : 'todo', s.strat ? 'Đã có' : 'Chưa có']]; };
 const kSteps = k => '<div class="steps">' + kStepList(k).map(x => '<div class="stp ' + x[2] + '"><i>' + (x[2] === 'ok' ? '&#10003;' : x[0]) + '</i><b>' + x[1] + '</b><span>' + x[3] + '</span></div>').join('') + '</div>';
 const kMini = k => '<span class="mini" title="1 Quét · 2 Chép lời · 3 Phân tích · 4 Chiến lược">' + kStepList(k).map(x => '<i class="' + x[2] + '">' + x[0] + '</i>').join('') + '</span>';
-const kRel = d => !d ? ['', 'Chờ phân tích'] : d.audio ? ['ok', 'Đã nghe lời thoại'] : d.depth === 'video' ? ['warn', 'Chỉ xem khung hình'] : ['warn', 'Caption + số liệu'];
+const kRel = d => (!d || d.pending) ? ['', 'Chờ Claude phân tích'] : d.audio ? ['ok', 'Đã nghe lời thoại'] : d.depth === 'video' ? ['warn', 'Chỉ xem khung hình'] : ['warn', 'Caption + số liệu'];
+const kPipe = (k) => {
+  const p = k && k.pipe; if (!p) return '';
+  const L = {scan: 'Đang quét', stubs: 'Tạo mục Kho ad', attach: 'Gắn video gốc', transcribe: 'Chép lời', claude: 'Chờ Claude phân tích', error: 'Dừng giữa chừng'};
+  const bad = p.state === 'error' || p.state === 'warn' || (p.errors || []).length;
+  const run = p.state === 'running';
+  const ago = p.at ? when(p.at) : '';
+  return '<div class="' + (bad ? 'err' : 'note') + '" style="margin:10px 0"><b>Quy trình tự động: ' + esc(L[p.step] || p.step) + (run ? ' (đang chạy)' : '') + '</b> <span class="muted">' + esc(ago) + '</span><div>' + esc(p.msg || '') + '</div>' +
+    ((p.errors || []).length ? '<div style="margin-top:6px"><b>Lỗi và cảnh báo (' + p.errors.length + '):</b><ul style="margin:4px 0 0 18px;padding:0">' + p.errors.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><div class="muted" style="margin-top:4px">Gặp lỗi nào, copy dòng đó hỏi Claude để sửa.</div></div>' : '') +
+    '<div style="margin-top:8px"><button class="sec" data-krun="pipeline" data-kid="' + esc(k.id) + '">Chạy lại phần tự động</button></div></div>';
+};
+const kPipeChip = (k) => { const p = k && k.pipe; if (!p) return ''; return (p.errors || []).length || p.state === 'error' ? ' <span class="pb-chip hot">có lỗi</span>' : p.state === 'running' ? ' <span class="pb-chip">đang chạy</span>' : ''; };
 function kStrat(notes){
   notes = String(notes || ''); const re = /^[ \t]*\**[ \t]*([1-5])\.[ \t]*\**[ \t]*([^\n*]{3,90}?)[ \t]*\**[ \t]*$/gm, mk = []; let m;
   while ((m = re.exec(notes))) mk.push({i: m.index, l: m[0].length, n: m[1], t: m[2].trim()});
@@ -510,43 +521,44 @@ function kCompare(b, ks){
     row('Độ tin cậy', ma.au + '/' + ma.n + ' đã nghe lời thoại', mb.au + '/' + mb.n + ' đã nghe lời thoại') + '</table></div>' +
     '<div class="keybox"><div class="pb-l" style="color:var(--acc)">Nhận định nhanh (tự tính từ số liệu)</div><ul style="margin:4px 0 0 18px;padding:0">' + ins.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>';
 }
-function kRun(type){
+function kRun(type, id){
   if (document.documentElement.getAttribute('data-ls-ext') !== '1'){ alert('Chưa thấy tiện ích Chrome ở trang này. Hãy bật tiện ích LIGHTSOUL Kalodata Scanner rồi tải lại trang (F5).'); return; }
-  window.postMessage({lsQuet: type}, '*'); $('kmsg').textContent = 'Đã gửi lệnh cho tiện ích. Giữ Chrome mở, xem nhật ký trong cửa sổ tiện ích; trang này tự cập nhật.'; kaloPoll = 20;
+  window.postMessage({lsQuet: type, id: id || ''}, '*'); $('kmsg').textContent = 'Đã gửi lệnh cho tiện ích. Giữ Chrome mở, xem nhật ký trong cửa sổ tiện ích; trang này tự cập nhật.'; kaloPoll = 20;
 }
 async function loadKalo(){
   try{ const d = await api('kalo_list'); KALO = d.items || [];
     const pend = (JOBS || []).filter(j => j.kind === 'kalo' && (j.status === 'pending' || j.status === 'running')).map(j => '<div class="note" style="margin-bottom:10px"><b>' + esc(j.title) + '</b> · ' + (j.status === 'running' ? 'tiện ích Chrome đang quét...' : 'đang chờ tiện ích Chrome nhận việc (vài giây đến 1 phút, Chrome chính phải đang mở).') + '</div>').join('');
+    const errJobs = (JOBS || []).filter(j => j.kind === 'kalo' && j.status === 'error' && Date.now() - (j.finishedAt || 0) < 2 * 86400000).slice(0, 3).map(j => '<div class="err" style="margin-bottom:10px"><b>Lần quét "' + esc(j.title || '') + '" bị lỗi:</b> ' + esc(j.error || 'không rõ') + '<div class="muted">Copy dòng này hỏi Claude để sửa, rồi gửi lại yêu cầu quét.</div></div>').join('');
     const isBV = k => k.kind === 'brandvideo';
     const bv = KALO.filter(isBV), other = KALO.filter(k => !isBV(k));
     const kids = id => bv.filter(x => x.parent === id).sort((a, b) => (a.productRank || 0) - (b.productRank || 0));
     const top = bv.filter(k => !k.parent);
     const folders = top.length ? '<h3 style="margin:14px 0 8px">Thư mục thương hiệu</h3><div class="fgrid">' + top.map(k => {
       const n = (k.rows || []).length, ks = kids(k.id);
-      return '<div class="fcard" data-kopen="' + esc(k.id) + '"><div style="font-size:34px;line-height:1">&#128193;</div><b>' + esc(k.brand || k.title) + '</b><div class="muted">' + n + ' video · ' + (ks.length ? ks.length + ' sản phẩm · ' : 'chưa quét sản phẩm · ') + esc(k.market) + ' · ' + esc(k.period) + '</div><div style="margin:8px 0 2px">' + kMini(k) + ' <span class="muted" style="font-size:11px">thương hiệu</span></div>' + ks.map(c => '<div style="margin:2px 0">' + kMini(c) + ' <span class="muted" style="font-size:11px">sản phẩm ' + (c.productRank || '') + '</span></div>').join('') + '<div class="muted" style="font-size:12px;margin-top:4px">' + when(k.createdAt) + '</div></div>'; }).join('') + '</div>' : '';
+      return '<div class="fcard" data-kopen="' + esc(k.id) + '"><div style="font-size:34px;line-height:1">&#128193;</div><b>' + esc(k.brand || k.title) + '</b><div class="muted">' + n + ' video · ' + (ks.length ? ks.length + ' sản phẩm · ' : 'chưa quét sản phẩm · ') + esc(k.market) + ' · ' + esc(k.period) + '</div><div style="margin:8px 0 2px">' + kMini(k) + ' <span class="muted" style="font-size:11px">thương hiệu</span></div>' + ks.map(c => '<div style="margin:2px 0">' + kMini(c) + ' <span class="muted" style="font-size:11px">sản phẩm ' + (c.productRank || '') + '</span></div>').join('') + '<div class="muted" style="font-size:12px;margin-top:4px">' + when(k.createdAt) + kPipeChip(k) + '</div></div>'; }).join('') + '</div>' : '';
     const cmpB = /^cmp:/.test(KOPEN) ? bv.find(k => k.id === KOPEN.slice(4)) : null;
     const cur = cmpB ? null : (KOPEN ? bv.find(k => k.id === KOPEN) : null);
     const brand = cmpB || (cur && (cur.parent ? bv.find(x => x.id === cur.parent) : cur));
     if (brand){
       const ks = kids(brand.id);
       const tabs = '<div class="ktabs"><div class="ktab' + (cur && cur.id === brand.id ? ' on' : '') + '" data-kopen="' + esc(brand.id) + '">Tổng quan thương hiệu</div>' + ks.map(c => '<div class="ktab' + (cur && cur.id === c.id ? ' on' : '') + '" data-kopen="' + esc(c.id) + '">Sản phẩm ' + (c.productRank || '') + ': ' + esc((c.productName || '').replace(/^\[[^\]]*\]\s*/, '').slice(0, 28)) + '</div>').join('') + (ks.length >= 2 ? '<div class="ktab' + (cmpB ? ' on' : '') + '" data-kopen="cmp:' + esc(brand.id) + '">So sánh 2 sản phẩm</div>' : '') + '</div>';
-      const head = '<div class="pb-h"><button class="sec" id="kback">← Tất cả thư mục</button><b style="font-size:16px">&#128193; ' + esc(brand.brand || brand.title) + '</b><span class="pb-chip">' + esc(brand.market) + '</span><span class="muted">' + esc(brand.period) + ' · ' + when(brand.createdAt) + '</span><span class="sp"></span><button class="sec del" data-kd="' + esc(cur ? cur.id : brand.id) + '">Xóa ' + (cur && cur.parent ? 'thư mục sản phẩm' : 'thư mục thương hiệu') + '</button></div>' + tabs;
+      const head = '<div class="pb-h"><button class="sec" id="kback">← Tất cả thư mục</button><b style="font-size:16px">&#128193; ' + esc(brand.brand || brand.title) + '</b><span class="pb-chip">' + esc(brand.market) + '</span><span class="muted">' + esc(brand.period) + ' · ' + when(brand.createdAt) + '</span><span class="sp"></span><button class="sec del" data-kd="' + esc(cur ? cur.id : brand.id) + '">Xóa ' + (cur && cur.parent ? 'thư mục sản phẩm' : 'thư mục thương hiệu') + '</button></div>' + tabs + kPipe(brand);
       if (cmpB){
-        $('klist').innerHTML = pend + '<div class="card">' + head + (ks.length >= 2 ? kCompare(brand, ks) : '') + '</div>';
+        $('klist').innerHTML = errJobs + pend + '<div class="card">' + head + (ks.length >= 2 ? kCompare(brand, ks) : '') + '</div>';
       } else {
         const hide = (cur.columns || []).map(c => c === 'Link'), isP = !!cur.parent, n = (cur.rows || []).length, st = kStepList(cur), nextTodo = st.find(x => x[2] !== 'ok');
         const act = '<div class="kact">' + (!isP && !ks.length ? '<button class="pri" data-krun="products">Quét 2 sản phẩm mạnh nhất</button>' : '') + '<button class="' + (nextTodo && nextTodo[1] === 'Chép lời' ? 'pri' : 'sec') + '" data-krun="transcribe">Chép lời video (Gemini)</button><button class="sec" data-krun="attach">Gắn video gốc vào Kho ad</button><button class="' + (nextTodo && /Phân tích|Chiến lược/.test(nextTodo[1]) ? 'pri' : 'sec') + '" data-kcopy="' + esc(cur.id) + '">Copy lệnh cho Claude phân tích</button></div>';
-        $('klist').innerHTML = pend + '<div class="card">' + head + '<div style="margin:6px 0 0"><b>' + (isP ? 'Sản phẩm ' + (cur.productRank || '') + ': ' + esc(cur.productName || '') : 'Tổng quan thương hiệu') + '</b>' + (isP ? ' <span class="muted">· ' + esc((cur.productStats || {}).rev || '') + ' · ' + esc((cur.productStats || {}).sold || '') + ' lượt bán · đơn giá TB ' + esc((cur.productStats || {}).aov || '') + '</span>' : '') + '</div>' + kSteps(cur) + act +
+        $('klist').innerHTML = errJobs + pend + '<div class="card">' + head + '<div style="margin:6px 0 0"><b>' + (isP ? 'Sản phẩm ' + (cur.productRank || '') + ': ' + esc(cur.productName || '') : 'Tổng quan thương hiệu') + '</b>' + (isP ? ' <span class="muted">· ' + esc((cur.productStats || {}).rev || '') + ' · ' + esc((cur.productStats || {}).sold || '') + ' lượt bán · đơn giá TB ' + esc((cur.productStats || {}).aov || '') + '</span>' : '') + '</div>' + kSteps(cur) + act +
           (!isP && ks.length ? '<h3>Sản phẩm chủ lực (theo doanh thu 30 ngày)</h3><div class="fgrid">' + ks.map(c => '<div class="fcard" data-kopen="' + esc(c.id) + '"><div style="font-size:34px;line-height:1">&#128230;</div><b style="font-size:14px">Sản phẩm ' + (c.productRank || '') + '</b><div style="font-size:13px;margin:2px 0">' + esc((c.productName || '').slice(0, 90)) + '</div><div class="muted">' + esc((c.productStats || {}).rev || '') + ' · ' + (c.rows || []).length + ' video</div><div style="margin:6px 0">' + kMini(c) + '</div></div>').join('') + '</div>' : '') +
           '<div id="kdash">' + kDash(cur) + '</div>' +
           '<h3>' + (isP ? 'Bản chiến lược sản phẩm' : 'Bản chiến lược thương hiệu') + '</h3>' + (kStat(cur).strat ? kStrat(cur.notes) : '<div class="note">Chưa có bản chiến lược. Sau khi phân tích 10 video, Claude sẽ ghi vào đây.' + (cur.notes ? '<div style="margin-top:6px">' + nl(cur.notes) + '</div>' : '') + '</div>') +
           '<h3>' + n + ' video ra tiền nhất</h3><div style="overflow-x:auto"><table><tr>' + (cur.columns || []).map((c, i) => hide[i] ? '' : '<th>' + esc(c) + '</th>').join('') + '<th>Độ tin cậy</th><th>Phân tích chi tiết</th></tr>' +
-          (cur.rows || []).map((r, i) => { const dd = (cur.details || [])[i], rl = kRel(dd); return '<tr>' + r.map((c, j) => hide[j] ? '' : '<td>' + KCELL(c) + '</td>').join('') + '<td><span class="pb-chip ' + rl[0] + '">' + rl[1] + '</span></td><td style="white-space:nowrap">' + (dd ? '<button class="pri" data-kdet="' + esc(cur.id) + '|' + i + '">Xem phân tích</button>' : (((cur.frames || [])[i]) ? '<button class="sec" data-kdet="' + esc(cur.id) + '|' + i + '">Xem khung hình</button>' : '<span class="muted">Chờ phân tích</span>')) + '</td></tr>'; }).join('') + '</table></div></div>';
+          (cur.rows || []).map((r, i) => { const dd0 = (cur.details || [])[i], dd = dd0 && !dd0.pending ? dd0 : null, rl = kRel(dd0); return '<tr>' + r.map((c, j) => hide[j] ? '' : '<td>' + KCELL(c) + '</td>').join('') + '<td><span class="pb-chip ' + rl[0] + '">' + rl[1] + '</span></td><td style="white-space:nowrap">' + (dd ? '<button class="pri" data-kdet="' + esc(cur.id) + '|' + i + '">Xem phân tích</button>' : (((cur.frames || [])[i]) ? '<button class="sec" data-kdet="' + esc(cur.id) + '|' + i + '">Xem khung hình</button>' : '<span class="muted">Chờ phân tích</span>')) + '</td></tr>'; }).join('') + '</table></div></div>';
         kDashLive(cur);
       }
       $('kback').onclick = () => { KOPEN = ''; history.replaceState(null, '', location.pathname); loadKalo(); };
     } else {
-      $('klist').innerHTML = pend + folders + (other.length ? '<h3 style="margin:14px 0 8px">Kết quả khác</h3>' : '') + other.map(k => { const hasDet = Array.isArray(k.details);
+      $('klist').innerHTML = errJobs + pend + folders + (other.length ? '<h3 style="margin:14px 0 8px">Kết quả khác</h3>' : '') + other.map(k => { const hasDet = Array.isArray(k.details);
         return '<div class="card"><div class="pb-h"><b>' + esc(k.title) + '</b><span class="pb-chip">' + esc(k.kind) + '</span><span class="pb-chip">' + esc(k.market) + '</span><span class="muted">' + esc(k.period) + ' · ' + when(k.createdAt) + (k.by ? ' · ' + esc(k.by) : '') + '</span><span class="sp"></span><button class="sec del" data-kd="' + esc(k.id) + '">Xóa</button></div>' +
         (k.notes ? '<div class="keybox">' + nl(k.notes) + '</div>' : '') + '<div style="overflow-x:auto"><table><tr>' + (k.columns || []).map(c => '<th>' + esc(c) + '</th>').join('') + (hasDet ? '<th>Phân tích chi tiết</th>' : '') + '</tr>' +
         (k.rows || []).map((r, i) => '<tr>' + r.map(c => '<td>' + KCELL(c) + '</td>').join('') + (hasDet ? '<td>' + (k.details[i] ? '<button class="sec" data-kdet="' + esc(k.id) + '|' + i + '">Xem phân tích</button>' : '<span class="muted">Chờ phân tích</span>') + '</td>' : '') + '</tr>').join('') + '</table></div></div>'; }).join('') || (bv.length ? '' : '<div class="card"><p class="muted">Chưa có dữ liệu Kalodata.</p></div>');
@@ -554,7 +566,7 @@ async function loadKalo(){
     document.querySelectorAll('[data-kopen]').forEach(b => b.onclick = () => { KOPEN = b.dataset.kopen; history.replaceState(null, '', '#kalo=' + encodeURIComponent(KOPEN)); loadKalo(); });
     document.querySelectorAll('[data-kd]').forEach(b => b.onclick = async () => { if (confirm('Xóa?')) { await api('kalo_del', {id: b.dataset.kd}); KOPEN = (KALO.find(x => x.id === b.dataset.kd) || {}).parent || ''; loadKalo(); } });
     document.querySelectorAll('[data-kdet]').forEach(b => b.onclick = () => { const [id, i] = b.dataset.kdet.split('|'); showDet(id, +i); });
-    document.querySelectorAll('[data-krun]').forEach(b => b.onclick = () => kRun(b.dataset.krun));
+    document.querySelectorAll('[data-krun]').forEach(b => b.onclick = () => kRun(b.dataset.krun, b.dataset.kid));
     document.querySelectorAll('[data-kcopy]').forEach(b => b.onclick = () => { const k = KALO.find(x => x.id === b.dataset.kcopy) || {}; const t = 'Phân tích thư mục "' + (k.title || k.id) + '" (id: ' + k.id + ') trên trang quet theo skill lightsoul-kalo-brand-scan: đọc lời thoại đã chép (nếu có), viết phân tích từng video, lưu Kho ad, rồi viết bản chiến lược 5 phần.'; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = 'Đã copy, dán cho Claude'; }).catch(() => prompt('Copy lệnh này:', t)); });
     const m = /#kd=([^|&]+)\|(\d+)/.exec(location.hash); if (m && !KDONE){ KDONE = true; KOPEN = decodeURIComponent(m[1]); showDet(KOPEN, +m[2]); }
     else { const f = /#kalo=([^&|]+)/.exec(location.hash); if (f && !KDONE){ KDONE = true; KOPEN = decodeURIComponent(f[1]); loadKalo(); } }
