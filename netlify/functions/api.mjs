@@ -1,4 +1,5 @@
 import { getStore } from "@netlify/blobs";
+import { scanSources, sendDigest, sendTg, tgSetup, autoStatus } from "./lib/pb.mjs";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
@@ -245,6 +246,11 @@ export default async (req) => {
       };
       const S = (v, n) => String(v == null ? "" : v).slice(0, n);
       const STATUS = ["new", "duplicate", "approved", "rejected"];
+      if (b.action === "pb_auto_status") return json(await autoStatus());
+      if (b.action === "pb_scan_now") { try { return json(await scanSources({ quiet: !!b.quiet })); } catch (e) { return json({ error: e.message }, 500); } }
+      if (b.action === "pb_digest_now") { const r = await sendDigest({}); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
+      if (b.action === "tg_setup") { const r = await tgSetup(); return json(r, r.error ? 400 : 200); }
+      if (b.action === "tg_test") { const r = await sendTg("✅ Kết nối Telegram hoạt động. Bạn sẽ nhận kiến thức mới và bản tóm tắt tại đây."); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
       if (b.action === "playbook_list") {
         const items = (await readAll("item/")).sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0)).slice(0, 600);
         const sources = (await readAll("source/")).sort((a, c) => (a.createdAt || 0) - (c.createdAt || 0));
