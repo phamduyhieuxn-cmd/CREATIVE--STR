@@ -65,6 +65,9 @@ details.ad>summary::-webkit-details-marker{display:none}
 .heat{border-collapse:separate;border-spacing:6px;width:100%;table-layout:fixed}.heat th{background:none;text-transform:none;letter-spacing:0;border:0;color:var(--tx);font-size:13px;text-align:left;padding:4px 6px;vertical-align:bottom}.heat th.hr{width:150px;vertical-align:middle}.heat .ht{font-size:11px;color:var(--mut);font-weight:500}.heat td{border:0;padding:0}.heat tr:nth-child(even) td{background:none}
 .hc{border-radius:10px;height:64px;text-align:center;vertical-align:middle}.hc.on .hp{font-size:18px;font-weight:700;line-height:1.2}.hc.on .hn{font-size:11px;opacity:.9}.hc.gap{border:1.5px dashed #2FA37A;background:#F0FAF5!important;color:#1E8E5A;font-size:12px;font-weight:600}.hc.nil{color:#C9C5DB;background:#FAF9FE!important}
 .opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}.opp{display:flex;gap:10px;align-items:flex-start;background:#F0FAF5;border:1px solid #BFE5D2;border-radius:12px;padding:10px 12px;font-size:13px}.opp>b{flex:none;width:24px;height:24px;border-radius:50%;background:#2FA37A;color:#fff;display:inline-grid;place-items:center;font-size:12px}
+.bm{border-collapse:separate;border-spacing:4px;width:100%}.bm th{background:none;text-transform:none;letter-spacing:0;border:0;color:var(--tx);font-size:12.5px;text-align:center;padding:2px 4px}.bm th.hr{text-align:left;width:110px;font-weight:600}.bm td{border:0;padding:6px}.bm tr:nth-child(even) td{background:none}.bm .ht{font-size:11px;color:var(--mut);font-weight:500}
+.bc{text-align:center;border-radius:8px;font-weight:700;min-width:44px}.bc.on{background:#E2F4EA!important;color:#12794F}.bc.off{background:#F6F5FB!important;color:#C0BBD6}
+.tlr{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;align-items:center;margin:6px 0}.tl{display:flex;height:30px;border-radius:8px;overflow:hidden;background:#F0EEF8}.tl i{display:block;height:100%;font-style:normal;font-size:11px;color:#fff;padding:7px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-right:2px solid #fff}
 /* KALO SKIN: font, nền, thẻ, bảng, chỉ số */
 body{font-family:'Be Vietnam Pro','Segoe UI',Roboto,Arial,sans-serif;font-size:14px;line-height:1.6;background:radial-gradient(1200px 500px at 10% -10%,#E9E4FB 0%,transparent 60%),radial-gradient(900px 400px at 100% 0,#E3F1FB 0%,transparent 55%),#F6F5FB;background-attachment:fixed;-webkit-font-smoothing:antialiased}
 header{padding:22px 28px;box-shadow:0 4px 18px rgba(58,47,122,.25)}header h1{font-size:22px;font-weight:700;letter-spacing:-.2px}
@@ -419,6 +422,37 @@ function kDash(k, ads){
   const heat = lab && fmts.length ? '<div class="dcard heatc" style="grid-column:1/-1"><h4>Bản đồ khoảng trống: tầng nhận thức × format</h4><div class="muted" style="margin:-4px 0 10px">Ô tô màu = đối thủ đã làm (đậm = ra nhiều tiền). Ô nét đứt xanh = chưa ai làm, có thể là chỗ test cho LIGHTSOUL.</div><div style="overflow-x:auto"><table class="heat"><tr><th></th>' + fmts.map(f => '<th>' + esc(f) + '<div class="ht">' + colT[f].length + ' video · ' + pc(sum(colT[f])) + '</div></th>').join('') + '</tr>' +
     KAW.slice().reverse().map(a => '<tr><th class="hr"><span class="ddot" style="background:' + KAWC[a] + '"></span>' + a + '<div class="ht">' + rowT[a].length + ' video · ' + pc(sum(rowT[a])) + '</div></th>' + fmts.map(f => { const l = cell(a, f), r = sum(l), s = r / tot; return l.length ? '<td class="hc on" style="background:color-mix(in srgb,' + KAWC[a] + ' ' + Math.round(18 + 82 * Math.min(1, s * 1.6)) + '%,#fff);color:' + (s > 0.12 ? '#fff' : '#25223A') + '"><div class="hp">' + pc(r) + '</div><div class="hn">' + l.length + ' video · ' + l.map(x => '#' + x.n).join(' ') + '</div></td>' : (rowT[a].length || colT[f].length ? '<td class="hc gap">+ chưa có</td>' : '<td class="hc nil">·</td>'); }).join('') + '</tr>').join('') + '</table></div>' +
     (opp ? '<h4 style="margin:14px 0 6px">Cơ hội test gợi ý (xếp theo mức tập trung doanh thu quanh ô trống)</h4><div class="opps">' + opp + '</div>' : '') + '</div>' : '';
+  // ===== cấu trúc kịch bản & yếu tố lặp lại (chỉ dùng video đã chép lời) =====
+  const BT = [['hook', 'Hook'], ['problem', 'Vấn đề'], ['promise', 'Lời hứa'], ['mechanism', 'Cơ chế'], ['objection', 'Phản đối'], ['proof', 'Bằng chứng'], ['offer', 'Offer'], ['risk', 'Đảo rủi ro'], ['cta', 'CTA']];
+  const SL = vs.map((x, i) => ({x, e: (ads || [])[i]})).filter(o => o.e && o.e.audio && o.e.analysis && Array.isArray(o.e.analysis.beats));
+  const tx = v => typeof v === 'string' ? v : (v && (v.what || v.text)) || '';
+  const sec = t => { const m = /(\d+):(\d+)\s*-\s*(\d+):(\d+)/.exec(String(t || '')); return m ? [(+m[1]) * 60 + (+m[2]), (+m[3]) * 60 + (+m[4])] : null; };
+  let scr = '';
+  if (!SL.length){
+    scr = '<div class="dcard" style="grid-column:1/-1"><h4>Cấu trúc kịch bản và yếu tố lặp lại</h4><div class="note">Chưa có video nào được chép lời nên chưa tách được kịch bản. Chạy bước 2 (Chép lời video) rồi nhờ Claude phân tích, mục này sẽ tự hiện.</div></div>';
+  } else {
+    const N = SL.length, has = (o, key) => { const b = (o.e.analysis.beats || []).find(z => String(z.beat || '').toLowerCase().indexOf(key) === 0); return b && b.present !== false && b.present !== 'false' ? (b.note || 'có') : ''; };
+    const cnt = {}; BT.forEach(b => { cnt[b[0]] = SL.filter(o => has(o, b[0])).length; });
+    const mat = '<div style="overflow-x:auto"><table class="bm"><tr><th>Beat</th>' + SL.map(o => '<th>#' + o.x.n + '<div class="ht">' + Math.round(o.e.duration || 0) + 's · ' + pc(o.x.rev) + '</div></th>').join('') + '<th>Lặp lại</th></tr>' +
+      BT.map(b => { const c = cnt[b[0]], r = c / N, tag = c === 0 ? '<span class="pb-chip warn">Chưa ai dùng</span>' : r >= 0.6 && N >= 3 ? '<span class="pb-chip ok">Lặp lại</span>' : '<span class="pb-chip">Rải rác</span>';
+        return '<tr><th class="hr">' + b[1] + '</th>' + SL.map(o => { const n = has(o, b[0]); return n ? '<td class="bc on" title="' + esc(n) + '">&#10003;</td>' : '<td class="bc off">–</td>'; }).join('') + '<td style="white-space:nowrap"><b>' + c + '/' + N + '</b> ' + tag + '</td></tr>'; }).join('') + '</table></div>';
+    const tls = SL.map(o => { const st = ((o.e.audio || {}).structure || []).map(z => ({r: sec(z.t), w: tx(z)})).filter(z => z.r), mx = Math.max.apply(null, SL.map(q => q.e.duration || 0)) || 1; if (!st.length) return '';
+      return '<div class="tlr"><div><b>#' + o.x.n + '</b><div class="ht">' + Math.round(o.e.duration || 0) + 's</div></div><div class="tl" style="width:' + Math.max(8, (o.e.duration || mx) / mx * 100) + '%">' + st.map((z, i) => '<i title="' + esc(z.w) + ' (' + z.r[0] + '-' + z.r[1] + 's)" style="width:' + ((z.r[1] - z.r[0]) / ((o.e.duration || mx)) * 100) + '%;background:' + KPAL[i % KPAL.length] + '">' + esc(z.w) + '</i>').join('') + '</div></div>'; }).join('');
+    const hk = '<div style="overflow-x:auto"><table class="dtab"><tr><th>Video</th><th>Mở đầu (3 giây đầu)</th><th>CTA</th></tr>' + SL.map(o => '<tr><td><b>#' + o.x.n + '</b></td><td>' + esc(tx((o.e.audio || {}).hook_first3s).slice(0, 140)) + '</td><td>' + esc(tx((o.e.audio || {}).cta).slice(0, 110) || '-') + '</td></tr>').join('') + '</table></div>';
+    const rep = BT.filter(b => cnt[b[0]] / N >= 0.6 && N >= 3).map(b => b[1]), none = BT.filter(b => !cnt[b[0]]).map(b => b[1]);
+    const offOpen = SL.filter(o => /tặng|mua|ưu đãi|giảm|giá|combo|freeship/i.test(tx((o.e.audio || {}).hook_first3s) + ' ' + tx((((o.e.audio || {}).structure || [])[0])))).length;
+    const durs = SL.map(o => o.e.duration || 0).filter(Boolean);
+    const si = [];
+    si.push(rep.length ? 'Beat xuất hiện ở từ 60% video trở lên: ' + rep.join(', ') + '.' : 'Chưa có beat nào lặp lại ở đa số video (mẫu còn nhỏ).');
+    if (none.length) si.push('Chưa video nào dùng: ' + none.join(', ') + '. Đây là phần LIGHTSOUL có thể làm khác.');
+    si.push(offOpen + '/' + N + ' video mở đầu bằng offer hoặc giá (tặng, mua, ưu đãi), phần còn lại mở bằng cảnh đời thường hoặc trend.');
+    if (durs.length) si.push('Độ dài: ' + Math.round(Math.min.apply(null, durs)) + 's đến ' + Math.round(Math.max.apply(null, durs)) + 's.');
+    si.push('Mẫu: ' + N + '/' + vs.length + ' video đã chép lời. Chỉ coi là "lặp lại" khi thấy ở từ 3 video trở lên; số video còn ít nên đây là gợi ý để test, chưa phải kết luận.');
+    scr = '<div class="dcard" style="grid-column:1/-1"><h4>Cấu trúc kịch bản và yếu tố lặp lại (' + N + ' video đã chép lời)</h4><div class="muted" style="margin:-4px 0 10px">Tách theo khung 9 beat từ lời thoại thật. Di chuột vào dấu tích để xem ghi chú.</div>' + mat +
+      '<h4 style="margin:16px 0 6px">Nhịp video theo thời gian</h4>' + (tls || '<div class="muted">Chưa có mốc thời gian.</div>') +
+      '<h4 style="margin:16px 0 6px">Mở đầu và CTA từng video</h4>' + hk +
+      '<div class="keybox" style="margin-top:12px"><div class="pb-l" style="color:var(--acc)">Yếu tố lặp lại (tự tính)</div><ul style="margin:4px 0 0 18px;padding:0">' + si.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>';
+  }
   // nhận định tự động
   const ins = [];
   ins.push('Video #1 chiếm ' + pc(top1) + ', top 3 chiếm ' + pc(top3) + ' tổng doanh thu: ' + (top3 / tot > 0.5 ? 'doanh thu rất tập trung vào vài video.' : 'doanh thu khá phân tán.'));
@@ -429,7 +463,7 @@ function kDash(k, ads){
   if (lab){ const miss = gAw.filter(x => !x.n).map(x => x.t); if (miss.length) ins.push('Chưa có video nào ở tầng: ' + miss.join(', ') + '.'); }
   return '<h3>Dashboard</h3><div class="kpis"><div class="kpi"><b>' + KVND(tot) + '</b><span>Tổng doanh thu ' + vs.length + ' video</span></div><div class="kpi"><b>' + Math.round(sold).toLocaleString('vi-VN') + '</b><span>Tổng lượt bán</span></div><div class="kpi"><b>' + KVND(tot / (sold || 1)) + '</b><span>Giá trị đơn trung bình</span></div><div class="kpi"><b>' + pc(top1) + '</b><span>Video #1 / tổng</span></div><div class="kpi"><b>' + pc(top3) + '</b><span>Top 3 / tổng</span></div></div>' +
     '<div class="keybox"><div class="pb-l" style="color:var(--acc)">Nhận định nhanh (tự tính từ số liệu)</div><ul style="margin:4px 0 0 18px;padding:0">' + ins.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>' +
-    '<div class="dgrid">' + heat +
+    '<div class="dgrid">' + heat + scr +
     '<div class="dcard"><h4>Doanh thu từng video' + (lab ? ' (màu = tầng nhận thức)' : '') + '</h4>' + vs.map(x => '<div class="dbar"><span class="dl">#' + x.n + '</span><div class="dtrack"><i style="width:' + (x.rev / maxRev * 100) + '%;background:' + (KAWC[x.aw] || '#7C6FD0') + '"></i></div><span class="dv">' + KVND(x.rev) + ' · ' + pc(x.rev) + '</span></div>').join('') + (lab ? '<div class="dleg">' + KAW.filter(a => vs.some(x => x.aw === a)).map(a => '<span><span class="ddot" style="background:' + KAWC[a] + '"></span>' + a + '</span>').join('') + '</div>' : '') + '</div>' +
     (lab ? '<div class="dcard"><h4>Tỉ trọng doanh thu theo tầng nhận thức</h4>' + stack(gAw.filter(x => x.n), awCol) + gtab(gAw.filter(x => x.n), awCol) + '</div>' : '') +
     (gF.length > 1 || (gF[0] && gF[0].t !== 'Chưa phân loại') ? '<div class="dcard"><h4>Tỉ trọng doanh thu theo format</h4>' + stack(gF, pal) + gtab(gF, pal) + '</div>' : '') +
