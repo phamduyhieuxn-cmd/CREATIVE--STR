@@ -102,6 +102,7 @@ async function claudeCall(prompt, maxTokens) {
     const j = await r.json();
     if (!r.ok) return { ok: false, why: ((j.error && j.error.message) || "HTTP " + r.status).slice(0, 200) };
     const txt = (j.content || []).map((c) => c.text || "").join("");
+    if (j.stop_reason === "max_tokens") return { ok: false, why: "Claude trả lời quá dài, bị cắt giữa chừng" };
     const i = txt.indexOf("{");
     return { ok: true, data: parseJson(i >= 0 ? txt.slice(i) : txt) };
   } catch (e) { return { ok: false, why: S(e.message, 200) }; }
@@ -111,14 +112,14 @@ export async function claudeDeep(v, tr) {
   const prompt = "Bạn là chuyên gia quảng cáo Meta, đang viết bản phân tích sâu một video cho Playbook của thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Chỉ dựa vào PHỤ ĐỀ GỐC bên dưới (phụ đề tự sinh có thể sai thuật ngữ, hãy hiểu theo ngữ cảnh). Không thêm kiến thức ngoài video, không bịa số liệu. Viết tiếng Việt, cụ thể, có mốc thời gian dạng (mm:ss) khi nêu ý.\n" +
     "Trả về JSON đúng dạng: {\"tom_tat\":\"4-6 câu: luận điểm chính, video dạy gì\",\"giai_doan\":\"một trong nghien_cuu|chien_luoc|san_xuat|test|scale|chan_doan|nen|offer\",\"giai_doan_phu\":[\"tối đa 3 giai đoạn khác\"],\"cau_truc\":[{\"phan\":\"tên phần (mm:ss-mm:ss)\",\"noi_dung\":\"2-4 câu nói phần này làm gì\"}],\"bai_hoc\":[{\"y\":\"ý ngắn\",\"giai_thich\":\"giải thích\",\"vi_du\":\"ví dụ trong video\"}],\"thuat_ngu\":[{\"ten\":\"\",\"nghia\":\"\"}],\"sai_lam\":[\"sai lầm người nói cảnh báo\"],\"ap_dung\":[\"việc cụ thể làm được cho LIGHTSOUL\"],\"nguoi_noi_ban_gi\":\"người nói bán gì, thiên kiến gì\",\"danh_gia\":\"đánh giá độ đáng tin và độ hợp với LIGHTSOUL, 2-3 câu\"}\n" +
     "Số lượng: cau_truc 5-10 phần, bai_hoc 5-8, thuat_ngu 3-6, sai_lam 3-6, ap_dung 4-7.\n\nVideo: " + S(v.title, 200) + " (" + S(v.channel, 80) + ")\nPHỤ ĐỀ GỐC (có mốc thời gian):\n" + S(tr.text, 180000);
-  return claudeCall(prompt, 9000);
+  return claudeCall(prompt, 20000);
 }
 
 // ---------- Claude kiểm lại bản Gemini viết ----------
 export async function claudeReview(src, tomTat, items, tr) {
   const prompt = (tr && tr.ok ? "Bạn là biên tập viên kiểm bài cho Playbook quảng cáo Meta của thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Một AI khác (Gemini) đã đọc PHỤ ĐỀ GỐC của video và viết các mục kiến thức dưới đây. Bạn có chính phụ đề gốc ở cuối, hãy ĐỐI CHIẾU từng mục với phụ đề (phụ đề tự sinh có thể sai thuật ngữ): ý có thật sự được nói không, số liệu và tên riêng có trong phụ đề không, 'trich' có đúng nguyên văn không, 'applyForLightsoul' có bám ý video không. Sửa cho đúng phụ đề; nếu ý không có trong phụ đề thì verdict nghi_ngo và nói rõ. Ghi mốc thời gian (mm:ss) của đoạn làm bằng chứng vào note.\n" : "") + (tr && tr.ok ? "" : "Bạn là biên tập viên kiểm bài cho Playbook quảng cáo Meta của thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Một AI khác (Gemini) đã xem video và viết các mục kiến thức dưới đây. Bạn KHÔNG xem được video, chỉ kiểm tính nhất quán và chất lượng. Với mỗi mục: (1) so 'trich' (trích dẫn/diễn đạt lại từ video) với phần tóm tắt, có mục nào khẳng định vượt quá điều trích dẫn cho thấy không; (2) loại số liệu, tên riêng, mốc cụ thể không có trong trích dẫn; (3) sửa chỗ mơ hồ, chung chung; (4) 'applyForLightsoul' phải cụ thể cho LIGHTSOUL, nếu bịa thì viết lại thận trọng; (5) giữ nguyên nếu đã tốt. Không thêm kiến thức ngoài video.\n") +
-    "Trả về JSON đúng dạng {\"items\":[{\"i\":0,\"verdict\":\"ok|sua|nghi_ngo\",\"note\":\"1 câu tiếng Việt nói đã sửa gì hoặc nghi ngờ gì\",\"title\":\"\",\"summary\":\"\",\"points\":[],\"applyForLightsoul\":\"\"}]}. Với verdict ok để trống các trường sửa. Với sua điền bản đã sửa đầy đủ. Với nghi_ngo giữ bản gốc và ghi lý do trong note.\n\nVideo: " + S(src.title, 200) + " (" + S(src.channel, 80) + ")\nTóm tắt Gemini: " + S(tomTat, 500) + "\nCác mục:\n" + JSON.stringify(items.map((x, i) => ({ i, title: x.title, summary: x.summary, points: x.points, applyForLightsoul: x.applyForLightsoul, trich: x.trich || "" }))) + (tr && tr.ok ? "\n\nPHỤ ĐỀ GỐC (có mốc thời gian):\n" + S(tr.text, 180000) : "");
-  const c = await claudeCall(prompt, 4500);
+    "Trả về JSON đúng dạng {\"items\":[{\"i\":0,\"verdict\":\"ok|sua|nghi_ngo\",\"note\":\"1 câu tiếng Việt nói đã sửa gì hoặc nghi ngờ gì\",\"title\":\"\",\"summary\":\"\",\"points\":[],\"applyForLightsoul\":\"\"}]}. Với verdict ok để trống các trường sửa. Với sua chỉ điền CÁC TRƯỜNG CẦN SỬA (trường nào đúng rồi thì để chuỗi rỗng hoặc mảng rỗng, đừng chép lại), note tối đa 25 từ. Với nghi_ngo giữ bản gốc và ghi lý do trong note.\n\nVideo: " + S(src.title, 200) + " (" + S(src.channel, 80) + ")\nTóm tắt Gemini: " + S(tomTat, 500) + "\nCác mục:\n" + JSON.stringify(items.map((x, i) => ({ i, title: x.title, summary: x.summary, points: x.points, applyForLightsoul: x.applyForLightsoul, trich: x.trich || "" }))) + (tr && tr.ok ? "\n\nPHỤ ĐỀ GỐC (có mốc thời gian):\n" + S(tr.text, 180000) : "");
+  const c = await claudeCall(prompt, 14000);
   if (!c.ok) return c;
   return { ok: true, items: Array.isArray(c.data.items) ? c.data.items : [] };
 }
@@ -179,9 +180,10 @@ export async function scanSources(opt) {
     await pb.setJSON("tg/queue", queue);
     try {
       const url = (process.env.URL || BASE()) + "/.netlify/functions/pb-learn-background";
-      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: JSON.stringify({ videos: pick }) });
-      triggered = r.status === 202 || r.ok;
-      if (!triggered) errors.push("Không gọi được hàm học nền (mã " + r.status + ")");
+      // mỗi video một hàm nền riêng (mỗi hàm có tối đa 15 phút), chạy song song
+      const rs = await Promise.all(pick.map((v) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: JSON.stringify({ videos: [v] }) }).catch((e) => ({ ok: false, status: e.message }))));
+      triggered = rs.every((r) => r.status === 202 || r.ok);
+      if (!triggered) errors.push("Không gọi được hàm học nền (mã " + rs.filter((r) => !(r.status === 202 || r.ok)).map((r) => r.status).join(",") + ")");
     } catch (e) { errors.push("Không gọi được hàm học nền: " + e.message); }
   }
   await pb.setJSON("tg/lastscan", { at: Date.now(), sources: sources.length, found: found.length, picked: pick.length, errors: errors.slice(0, 8) });
