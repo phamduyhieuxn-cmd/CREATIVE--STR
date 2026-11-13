@@ -111,6 +111,7 @@ function itemCard(i, mode){
     '<h3>' + esc(i.title) + '</h3><div>' + esc(i.summary) + '</div>' +
     ((i.points || []).length ? '<ul>' + i.points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' : '') +
     (i.applyForLightsoul ? '<div class="apply"><b>Áp dụng cho LIGHTSOUL:</b> ' + esc(i.applyForLightsoul) + '</div>' : '') +
+    (i.review ? '<div class="muted">' + ({ok:'✅ Claude đã kiểm: khớp', sua:'✏️ Claude đã sửa: ', nghi_ngo:'⚠️ Claude nghi ngờ: ', chua_kiem:'⏳ Gemini viết, chưa được Claude kiểm'}[i.review.verdict] || '') + (i.review.verdict === 'ok' ? '' : esc(i.review.note || '')) + '</div>' : '') +
     (i.matchNote ? '<div class="muted">So với skill: ' + esc(i.matchNote) + '</div>' : '') +
     '<div class="muted" style="margin-top:6px">Nguồn: ' + (src.url ? '<a href="' + esc(src.url) + '" target="_blank" rel="noopener">' + esc(src.title || src.url) + '</a>' : esc(src.title || '')) + (src.channel ? ' · ' + esc(src.channel) : '') + (src.date ? ' · ' + esc(src.date) : '') + ' · học lúc ' + when(i.createdAt) + '</div>' +
     '<div style="margin-top:10px">' + btns + ' <button class="no" style="border-color:var(--line);color:var(--mut)" data-del="' + i.id + '">Xóa</button></div></div>';
@@ -334,7 +335,7 @@ async function autoRender(){
     const s = await api('playbook_auto_status');
     const chip = (b, t) => '<span class="chip ' + (b ? 'ok' : 'dup') + '">' + (b ? '✓ ' : '✗ ') + t + '</span>';
     const ls = s.lastScan;
-    el.innerHTML = '<div>' + chip(s.telegramToken, 'Bot Telegram (token trên Netlify)') + chip(s.gemini, 'Khóa Gemini') + chip(s.chat, 'Đã kết nối điện thoại' + (s.chatName ? ': ' + esc(s.chatName) : '')) + '</div>' +
+    el.innerHTML = '<div>' + chip(s.telegramToken, 'Bot Telegram (token trên Netlify)') + chip(s.gemini, 'Khóa Gemini') + chip(s.claude, 'Khóa Claude (kiểm lại bản Gemini)') + chip(s.chat, 'Đã kết nối điện thoại' + (s.chatName ? ': ' + esc(s.chatName) : '')) + '</div>' +
       '<div style="margin:12px 0"><b>Lịch tự chạy (máy chủ, không cần mở máy):</b><ul><li>Thứ Hai 8:00: quét ' + D.sources.filter(x => x.active).length + ' nguồn đang bật, học video mới (tối đa 5 video mỗi tuần) bằng Gemini, gửi từng kiến thức mới về Telegram để bạn bấm Duyệt hoặc Bỏ.</li><li>Mỗi ngày 8:30: gửi bản tóm tắt 3 kiến thức đã duyệt, kèm chỉ rõ nằm ở mục nào của Playbook để học.</li></ul></div>' +
       (ls ? '<div class="muted">Lần quét gần nhất: ' + when(ls.at) + ' · ' + ls.found + ' video mới, chọn học ' + ls.picked + (ls.errors && ls.errors.length ? '<br>Lỗi: ' + ls.errors.map(esc).join('; ') : '') + '</div>' : '<div class="muted">Chưa có lần quét tự động nào.</div>') + (s.queue ? '<div class="muted">' + s.queue + ' video đang chờ học hoặc thử lại.</div>' : '');
     const guide = !s.telegramToken ? '<div class="note" style="margin:12px 0"><b>Cài đặt lần đầu:</b> 1) Trên Telegram mở @BotFather, gõ /newbot, đặt tên, nhận token. 2) Vào Netlify → Site configuration → Environment variables, thêm TELEGRAM_BOT_TOKEN = token đó (không gửi token cho ai). 3) Đăng lại trang (Deploys → Trigger deploy) rồi quay lại đây bấm "Kết nối Telegram".</div>' : '';
