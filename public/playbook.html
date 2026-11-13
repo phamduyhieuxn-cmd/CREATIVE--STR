@@ -229,6 +229,32 @@ function bindNote(){
     }catch(e){ $('nmsg').textContent = e.message; $('nsave').disabled = false; }
   };
 }
+// ---- Quy trình làm chi tiết của từng giai đoạn (Claude soạn từ ý đã duyệt, bạn duyệt bản cập nhật) ----
+function qtBody(Q){
+  const ul = a => (a && a.length) ? '<ul style="margin:4px 0 8px 18px;padding:0">' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
+  const steps = (Q.buoc || []).map((b, n) => '<div class="ph" style="border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#fff"><b>Bước ' + (n + 1) + '. ' + esc(b.ten) + '</b><div>' + esc(b.lam_gi) + '</div>' + (b.ket_qua ? '<div class="muted"><b>Xong thì có:</b> ' + esc(b.ket_qua) + '</div>' : '') + (b.nguon ? '<div class="muted">Căn cứ: ' + esc(b.nguon) + '</div>' : '') + '</div>').join('');
+  const rules = (Q.quy_tac_quyet_dinh || []).length ? '<table style="margin:6px 0"><tr><th style="width:38%">Nếu</th><th>Thì</th><th style="width:22%">Căn cứ</th></tr>' + Q.quy_tac_quyet_dinh.map(r => '<tr><td>' + esc(r.neu) + '</td><td>' + esc(r.thi) + '</td><td class="muted">' + esc(r.nguon || '') + '</td></tr>').join('') + '</table>' : '';
+  const tpl = (Q.mau || []).map(m => '<details class="dp"><summary>Biểu mẫu: ' + esc(m.ten) + '</summary><div class="dpb"><pre style="white-space:pre-wrap;font:inherit;margin:0 0 8px">' + esc(m.noi_dung) + '</pre><button class="sec" data-cp="' + encodeURIComponent(m.noi_dung || '') + '">Copy biểu mẫu</button></div></details>').join('');
+  return (Q.muc_tieu ? '<p style="font-size:14.5px"><b>Mục tiêu:</b> ' + esc(Q.muc_tieu) + '</p>' : '') + (Q.khi_nao ? '<div class="muted" style="margin-bottom:6px"><b>Khi nào làm:</b> ' + esc(Q.khi_nao) + '</div>' : '') +
+    ((Q.dau_vao || []).length ? '<b>Cần có trước khi bắt đầu</b>' + ul(Q.dau_vao) : '') + '<b>Các bước</b>' + steps +
+    (rules ? '<h3 style="margin:12px 0 4px">Quy tắc quyết định</h3>' + rules : '') + tpl +
+    ((Q.dau_ra || []).length ? '<b>Đầu ra của giai đoạn</b>' + ul(Q.dau_ra) : '') + ((Q.kiem_tra || []).length ? '<b>Tự kiểm sau khi làm</b>' + ul(Q.kiem_tra) : '') +
+    ((Q.can_so_lieu_lightsoul || []).length ? '<div class="note" style="margin:8px 0"><b>Cần lấy số của LIGHTSOUL thay vì số của diễn giả:</b>' + ul(Q.can_so_lieu_lightsoul) + '</div>' : '') +
+    (Q.ghi_chu_do_tin_cay ? '<div class="muted"><b>Độ tin cậy:</b> ' + esc(Q.ghi_chu_do_tin_cay) + '</div>' : '') + (Q.tu ? '<div class="muted" style="margin-top:6px">Soạn ' + when(Q.at) + ' từ ' + esc(Q.tu) + '</div>' : '');
+}
+function qtHtml(g){
+  const Q = (D.proc || {})[g.key], DR = (D.procDraft || {})[g.key], k = esc(g.key);
+  let h = '<div class="card" style="background:#FBFAFF;border-left:5px solid ' + (SC_COL[g.key] || '#666') + '"><h2 style="margin-bottom:6px">Quy trình làm</h2>';
+  if (DR) h += '<div class="card" style="border:2px solid var(--acc2);margin:8px 0"><b>Có bản quy trình mới đề xuất</b> <span class="muted">(từ kiến thức vừa duyệt)</span><details class="dp"><summary>Xem bản mới</summary><div class="dpb">' + qtBody(DR) + '</div></details><button class="pri" data-pd="' + k + '" data-d="approve">Dùng bản mới</button> <button data-pd="' + k + '" data-d="reject">Giữ bản cũ</button></div>';
+  if (!Q) h += '<div class="note">Chưa có quy trình chi tiết cho giai đoạn này.</div><div style="margin-top:8px"><button class="pri" data-pb="' + k + '">Soạn quy trình giai đoạn này</button> <span class="muted" data-pbm></span></div>';
+  else h += qtBody(Q) + '<div style="margin-top:10px"><button class="sec" data-pb="' + k + '">Soạn lại từ kiến thức mới nhất</button> <span class="muted" data-pbm></span></div>';
+  return h + '</div>';
+}
+function bindQt(){
+  document.querySelectorAll('[data-pb]').forEach(b => b.onclick = async () => { b.disabled = true; const m = b.parentNode.querySelector('[data-pbm]'); try{ await api('playbook_process_build', {key: b.dataset.pb}); if (m) m.textContent = 'Claude đang soạn, mở lại sau khoảng 1-3 phút.'; else alert('Claude đang soạn, mở lại sau khoảng 1-3 phút.'); }catch(e){ alert(e.message); b.disabled = false; } });
+  document.querySelectorAll('[data-pd]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await api('playbook_process_decide', {key: b.dataset.pd, decision: b.dataset.d, by: NAME}); await load(); }catch(e){ alert(e.message); b.disabled = false; } });
+  document.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { const t = decodeURIComponent(b.dataset.cp); try{ await navigator.clipboard.writeText(t); b.textContent = 'Đã copy'; }catch(e){ b.textContent = 'Không copy được'; } });
+}
 function render(){
   if (TAB === 'approved') TAB = 'kho';
   renderTabs(); renderStats(); renderBody(); renderSub();
@@ -316,7 +342,7 @@ function renderBody(){
       if (cur){
         const its = stI(cur.key), vs = stV(cur.key), nx = (S.noi || []).find(e => e.tu === cur.key);
         detail = '<div class="card" id="stgdetail" style="border-top:5px solid ' + SC_COL[cur.key] + '"><h2>' + esc((cur.so ? cur.so + '. ' : '') + cur.ten) + '</h2>' + (cur.cau_hoi ? '<div class="muted" style="margin-bottom:6px">Câu hỏi của giai đoạn: <b>' + esc(cur.cau_hoi) + '</b></div>' : '') + '<p style="font-size:14.5px">' + esc(cur.tom_tat) + '</p>' +
-          pa(cur.phan_tich) +
+          pa(cur.phan_tich) + qtHtml(cur) +
           (cur.dau_ra ? '<div class="apply"><b>Đầu ra của giai đoạn:</b> ' + esc(cur.dau_ra) + '</div>' : '') +
           (nx ? '<div class="muted" style="margin:8px 0">Nối tới bước tiếp: <b>' + esc(nm(nx.den)) + '</b> (' + esc(nx.nhan) + ')</div>' : '') +
           (cur.skills ? '<div style="margin:8px 0"><b>Skill hiện có liên quan:</b> ' + cur.skills.map(s => '<span class="chip">' + esc(s) + '</span>').join('') + '</div>' : '') +
@@ -330,7 +356,7 @@ function renderBody(){
       const SGL = {nguyen_ly:'Nguyên lý', cach_lam:'Bước làm mới', sai_lam:'Sai lầm hay gặp', chi_bao:'Chỉ số cần theo dõi', lightsoul:'Áp dụng cho LIGHTSOUL', luu_y:'Lưu ý cần kiểm chứng', mau_thuan:'Mâu thuẫn mới'}, pend = (D.suggest || []).filter(x => x.status === 'pending');
       const sgCard = pend.length ? '<div class="card" style="border:2px solid var(--acc2)"><h2>Đề xuất bổ sung từ video vừa học (' + pend.length + ')</h2><div class="muted" style="margin-bottom:8px">Claude gợi ý thêm vào phân tích giai đoạn hoặc báo mâu thuẫn mới. Duyệt thì ý được ghi thẳng vào bản đồ; bỏ thì không đổi gì.</div>' + pend.map(x => '<div class="ph"><span class="chip">' + esc(SGL[x.loai] || x.loai) + '</span>' + (x.stage ? stgChip(x.stage) : '') + '<b> ' + esc(x.ten || '') + '</b><div>' + esc(x.loai === 'mau_thuan' ? 'A: ' + x.ben_a + ' | B: ' + x.ben_b + ' | Gợi ý: ' + x.goi_y : x.y) + '</div><div class="muted">Từ video: ' + esc(x.video || '') + '</div><div style="margin-top:6px"><button class="pri" data-sg="' + esc(x.id) + '" data-d="approve">Duyệt, ghi vào bản đồ</button> <button data-sg="' + esc(x.id) + '" data-d="reject">Bỏ</button></div></div>').join('') + '</div>' : '';
       v.innerHTML = sgCard + '<div class="card"><h2>' + esc(S.tieu_de) + '</h2><p style="font-size:14.5px">' + esc(S.mo_ta) + '</p><div class="apply"><b>Công thức của một ad:</b> ' + esc(S.cong_thuc) + '<div class="muted" style="margin-top:4px">' + esc(S.cong_thuc_giai_thich) + '</div></div></div>' +
-        '<div class="card"><h2>Vòng lặp 6 giai đoạn</h2><div class="muted">Bấm vào một giai đoạn để xem tóm tắt, video và các ý thuộc về nó. Mũi tên là hướng đi của kiến thức; giai đoạn 6 quay về giai đoạn 1.</div>' + diagram +
+        '<div class="card"><h2>Vòng lặp 6 giai đoạn</h2><div class="muted">Bấm vào một giai đoạn để xem tóm tắt, video và các ý thuộc về nó. Mũi tên là hướng đi của kiến thức; giai đoạn 6 quay về giai đoạn 1.</div>' + (Object.keys(D.proc || {}).length ? '' : '<div class="note" style="margin:8px 0">Chưa có Quy trình làm chi tiết cho các giai đoạn. <button class="pri" data-pb="">Soạn quy trình cho tất cả giai đoạn</button> <span class="muted" data-pbm></span></div>') + (Object.keys(D.procDraft || {}).length ? '<div class="note" style="margin:8px 0;border-color:var(--acc2)">Có ' + Object.keys(D.procDraft).length + ' bản quy trình mới đề xuất, mở giai đoạn tương ứng để duyệt.</div>' : '') + diagram +
         LN.map(l => '<div class="layer" data-stg="' + l.key + '" style="border-left:6px solid ' + SC_COL[l.key] + '"><b>' + esc(l.ten) + '</b> <span class="muted">· ' + stV(l.key).length + ' video · ' + stI(l.key).length + ' ý</span><div class="muted">' + esc(l.tom_tat) + '</div></div>').join('') +
         '<h3>Cách các bước nối nhau</h3><ol>' + (S.noi || []).map(e => '<li><b>' + esc(nm(e.tu)) + ' → ' + esc(nm(e.den)) + ':</b> ' + esc(e.nhan) + '</li>').join('') + '</ol>' + (un ? '<div class="muted">' + un + ' ý chưa được gán giai đoạn (ý mới thêm).</div>' : '') + '</div>' + detail +
         '<div class="card"><h2>Mỗi video đứng ở đâu trong hệ thống</h2><div class="muted" style="margin-bottom:6px"><span class="p" style="color:var(--acc);font-weight:700">●</span> trọng tâm · <span style="color:#9A93C4">○</span> có đề cập. Cột 1-6 là các giai đoạn; Nền = Andromeda; Offer = offer và landing.</div>' + mx + '</div>' +
@@ -402,7 +428,7 @@ function renderBody(){
   const sqv = $('sq'); if (sqv){ const up = () => { SQ = $('sq').value; SCH = $('sch').value; SST = $('sst').value; SVF = $('svf').checked; $('sres').innerHTML = searchHtml(); bindNav(); }; sqv.oninput = up; $('sch').onchange = up; $('sst').onchange = up; $('svf').onchange = up; bindNav(); }
   document.querySelectorAll('[data-sp]').forEach(b => b.onclick = async () => { const k = b.dataset.sp, its = (D.items || []).filter(i => (i.matchSkill || '') === k && (i.status === 'new' || i.status === 'approved')); const txt = 'Skill ' + (k || '(chưa có skill phù hợp)') + ': đề xuất bổ sung từ Playbook (creativestr). Hãy đọc skill hiện có rồi đưa bản sửa cụ thể cho tôi duyệt trước khi lưu. Chỉ dựa trên nội dung dưới đây, không bịa số liệu.\n\n' + its.map(i => '- ' + i.title + ': ' + (i.summary || '') + (i.applyForLightsoul ? ' | Áp dụng cho LIGHTSOUL: ' + i.applyForLightsoul : '') + (i.matchNote ? ' | Chỗ thiếu: ' + i.matchNote : '')).join('\n'); let okc = false; try{ await navigator.clipboard.writeText(txt); okc = true; }catch(x){ const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try{ okc = document.execCommand('copy'); }catch(y){} ta.remove(); } const m = b.parentNode.querySelector('#spm'); if (m) m.textContent = okc ? 'Đã copy ' + its.length + ' mục, dán vào Claude.' : 'Không copy được, hãy chọn tay.'; });
   bindNav();
-  if (TAB === 'system') bind();
+  if (TAB === 'system') { bind(); bindQt(); }
 }
 let SQ = '', SCH = '', SST = '', SVF = false;
 function flat(a){ if (a == null) return ''; if (Array.isArray(a)) return a.map(flat).join(' '); if (typeof a === 'object') return Object.values(a).map(flat).join(' '); return String(a); }
