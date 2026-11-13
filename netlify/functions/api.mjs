@@ -297,7 +297,11 @@ export default async (req) => {
         const system = (await pb.get("system", { type: "json" })) || null;
         const suggest = ((await pb.get("suggest", { type: "json" })) || []).slice(-150);
         const proposeLast = (await pb.get("sys/lastpropose", { type: "json" })) || null;
-        return json({ items, sources, runs, seen, now, deep, system, suggest, proposeLast });
+        const proc = {}, procDraft = {};
+        { const { blobs } = await pb.list({ prefix: "proc/" }); for (const x of blobs) { const k = x.key.slice(5); if (k === "last") continue; proc[k] = await pb.get(x.key, { type: "json" }); } }
+        { const { blobs } = await pb.list({ prefix: "proc_draft/" }); for (const x of blobs) procDraft[x.key.slice(11)] = await pb.get(x.key, { type: "json" }); }
+        const procLast = (await pb.get("proc/last", { type: "json" })) || null;
+        return json({ items, sources, runs, seen, now, deep, system, suggest, proposeLast, proc, procDraft, procLast });
       }
       const WK = (v) => S(v, 12).replace(/[^0-9A-Za-z-]/g, "");
       if (b.action === "playbook_check_get") {
@@ -425,6 +429,23 @@ export default async (req) => {
         }
         if (n && b.status === "approved") await triggerSysRebuild();
         return json({ ok: true, changed: n });
+      }
+      if (b.action === "playbook_process_build") {
+        // soạn quy trình ở hàm nền (mỗi giai đoạn một lần gọi Claude); kết quả hiện ở Hệ thống sau 1-3 phút
+        const key = S(b.key, 20).replace(/[^a-z_]/g, "");
+        try {
+          const r = await fetch((process.env.URL || "https://creativestr.netlify.app") + "/.netlify/functions/pb-process-background", { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: JSON.stringify({ keys: key ? [key] : [] }) });
+          if (!(r.status === 202 || r.ok)) return json({ error: "Không gọi được hàm soạn quy trình (mã " + r.status + ")" }, 500);
+        } catch (e) { return json({ error: e.message }, 500); }
+        return json({ ok: true, started: true });
+      }
+      if (b.action === "playbook_process_decide") {
+        const key = S(b.key, 20).replace(/[^a-z_]/g, "");
+        const draft = await pb.get("proc_draft/" + key, { type: "json" });
+        if (!draft) return json({ error: "Không có bản đề xuất" }, 404);
+        if (b.decision === "approve") await pb.setJSON("proc/" + key, Object.assign({}, draft, { duyet: S(b.by, 40), duyetLuc: now }));
+        await pb.delete("proc_draft/" + key);
+        return json({ ok: true });
       }
       if (b.action === "playbook_system_rebuild") { await triggerSysRebuild(); const lst = await pb.get("sys/last", { type: "json" }); return json({ ok: true, started: true, last: lst || null }); }
       if (b.action === "playbook_del") { await pb.delete("item/" + S(b.id, 80)); return json({ ok: true }); }
