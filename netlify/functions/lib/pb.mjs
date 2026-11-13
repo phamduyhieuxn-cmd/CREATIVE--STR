@@ -157,7 +157,7 @@ export async function scanSources(opt) {
   const sources = (await readAll(pb, "source/")).filter((s) => s.active !== false);
   const seen = new Set((await pb.get("seen", { type: "json" })) || []);
   const queue = (await pb.get("tg/queue", { type: "json" })) || {};
-  const cutoff = Date.now() - 30 * 864e5;
+  const cutoff = Date.now() - 90 * 864e5; // học cả video cũ trong 3 tháng gần nhất (mỗi lần tối đa 5 video, mới nhất trước)
   const found = [], errors = [];
   for (const s of sources) {
     try {
