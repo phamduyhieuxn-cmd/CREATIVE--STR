@@ -320,6 +320,42 @@ export async function triggerSysRebuild() {
     await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: JSON.stringify({ stamp }) }).catch(() => null);
   } catch (e) { /* không chặn việc duyệt */ }
 }
+// Claude so ý mới duyệt với phần chi tiết của từng giai đoạn rồi ĐỀ XUẤT bổ sung (nguyên lý, cách làm, sai lầm, chỉ số, mâu thuẫn).
+// Đề xuất vào hàng chờ "suggest"; bạn duyệt trong Hệ thống thì mới ghi vào Bản đồ.
+const SG_KINDS = ["nguyen_ly", "cach_lam", "sai_lam", "chi_bao", "lightsoul", "luu_y", "mau_thuan"];
+export async function proposeSystem(stamp) {
+  const pb = pbStore();
+  const dirty = await pb.get("sys/dirty", { type: "json" });
+  if (stamp && dirty && dirty.at !== stamp) return { skipped: "có lần duyệt mới hơn" };
+  const sys = await pb.get("system", { type: "json" });
+  if (!sys) return { skipped: "chưa có bản đồ hệ thống" };
+  const done = new Set((await pb.get("sys/proposed", { type: "json" })) || []);
+  const items = (await readAll(pb, "item/")).filter((i) => i.status === "approved" && i.stage && !done.has(i.id)).slice(0, 30); // phần còn lại để lần sau
+  if (!items.length) return { ok: true, proposed: 0 };
+  const nodes = (sys.giai_doan || []).concat(sys.lop_nen || []);
+  const byStage = {};
+  for (const i of items.slice(0, 30)) (byStage[i.stage] = byStage[i.stage] || []).push(i);
+  const blocks = nodes.filter((g) => byStage[g.key]).map((g) => "## " + g.key + " - " + g.ten + "\nHIỆN CÓ trong bản đồ: " + S(JSON.stringify(g.phan_tich || {}), 3200) + "\nÝ MỚI VỪA DUYỆT:\n" + byStage[g.key].map((i) => "- " + S(i.title, 120) + ": " + S(i.summary, 320) + (i.applyForLightsoul ? " | Áp dụng: " + S(i.applyForLightsoul, 200) : "") + " [video: " + S(i.source && i.source.title, 80) + "]").join("\n"));
+  if (!blocks.length) { await pb.setJSON("sys/proposed", [...done, ...items.map((i) => i.id)].slice(-1500)); return { ok: true, proposed: 0 }; }
+  const prompt = "Bạn đang giúp một hệ thống kiến thức Meta Ads/creative của thương hiệu đèn trang trí LIGHTSOUL tự hoàn thiện. Dưới đây, với mỗi giai đoạn, là phần chi tiết HIỆN CÓ và các ý MỚI vừa được người dùng duyệt. Hãy đề xuất tối đa 8 bổ sung cho bản đồ, CHỈ khi ý mới thật sự thêm điều chưa có hoặc mâu thuẫn với điều đã có. Bỏ qua ý đã có sẵn hoặc chỉ nhắc lại. Không thêm kiến thức ngoài các ý mới, không bịa số liệu. loai là một trong: nguyen_ly (ten + y), cach_lam (một bước làm), sai_lam, chi_bao, lightsoul (áp dụng riêng cho LIGHTSOUL), luu_y (cần kiểm chứng), mau_thuan (ý mới ngược với điều đã có: điền ben_a là điều cũ, ben_b là điều mới, goi_y là cách xử lý cho LIGHTSOUL). Viết tiếng Việt, y tối đa 300 ký tự.\nTrả về JSON {\"de_xuat\":[{\"stage\":\"khóa giai đoạn\",\"loai\":\"\",\"ten\":\"tên ngắn\",\"y\":\"\",\"ben_a\":\"\",\"ben_b\":\"\",\"goi_y\":\"\",\"video\":\"tên video nguồn\"}]}. Nếu không có gì đáng thêm, trả {\"de_xuat\":[]}.\n\n" + blocks.join("\n\n");
+  const c = await claudeCall(prompt, 5000);
+  if (!c.ok) { await pb.setJSON("sys/lastpropose", { at: Date.now(), ok: false, why: c.why }); return { ok: false, why: c.why }; }
+  const list = (Array.isArray(c.data.de_xuat) ? c.data.de_xuat : []).filter((x) => x && nodes.some((g) => g.key === x.stage) && SG_KINDS.includes(x.loai) && (x.y || x.ben_b)).slice(0, 8);
+  const arr = (await pb.get("suggest", { type: "json" })) || [];
+  const have = new Set(arr.map((x) => (x.ten || "") + "|" + (x.y || "")));
+  let added = 0;
+  for (const x of list) {
+    const key = S(x.ten, 160) + "|" + S(x.y, 700);
+    if (have.has(key)) continue;
+    arr.push({ id: uid("sg_"), stage: S(x.stage, 20), loai: x.loai, ten: S(x.ten, 160), y: S(x.y, 700), ben_a: S(x.ben_a, 400), ben_b: S(x.ben_b, 400), goi_y: S(x.goi_y, 500), video: S(x.video, 160), status: "pending", at: Date.now() });
+    added++;
+  }
+  await pb.setJSON("suggest", arr.slice(-200));
+  await pb.setJSON("sys/proposed", [...done, ...items.map((i) => i.id)].slice(-1500));
+  await pb.setJSON("sys/lastpropose", { at: Date.now(), ok: true, added });
+  if (added) await sendTg("🧩 <b>Hệ thống đề xuất " + added + " bổ sung</b> cho Bản đồ từ kiến thức bạn vừa duyệt (nguyên lý, cách làm, mâu thuẫn...). Duyệt để ghi vào Bản đồ:\n" + BASE() + "/playbook.html#tab=system");
+  return { ok: true, proposed: added };
+}
 const ytId = (u) => { const m = String(u || "").match(/(?:v=|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ""; };
 export async function rebuildSystem(stamp) {
   const pb = pbStore();
@@ -364,9 +400,31 @@ const DAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm"
 const itemLink = (i) => BASE() + "/playbook.html#item=" + i.id;
 const vidTitle = async (pb, id) => { const v = await pb.get("vid/" + id, { type: "json" }); return (v && v.tieu_de) || ""; };
 async function aiLines(prompt) { try { return (await gemini([{ text: prompt }])).text.trim(); } catch (e) { return ""; } }
+// ---------- ôn tập: câu hỏi tự kiểm tra (Claude ra đề, đáp án ẩn) và nhắc lại theo chu kỳ ----------
+async function quizBlock(list) {
+  const src = (list || []).filter(Boolean).slice(0, 4);
+  if (!src.length) return "";
+  const prompt = "Bạn ra câu hỏi ôn tập cho chủ shop đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp) từ các kiến thức đã duyệt dưới đây. Viết đúng 3 câu hỏi tiếng Việt, ngắn, kiểm tra HIỂU chứ không chỉ nhớ chữ: 1 câu nhớ ý chính, 1 câu tình huống áp dụng cho LIGHTSOUL, 1 câu 'vì sao'. Chỉ dựa vào nội dung dưới đây, không bịa số liệu. Mỗi câu kèm đáp án 1-2 câu. Trả về JSON {\"cau\":[{\"hoi\":\"\",\"dap_an\":\"\"}]}.\n\n" + JSON.stringify(src.map((i) => ({ tieu_de: i.title, tom_tat: S(i.summary, 400), y_chinh: (i.points || []).slice(0, 4), ap_dung: S(i.applyForLightsoul, 250) })));
+  const c = await claudeCall(prompt, 2500);
+  const qs = c.ok && c.data && Array.isArray(c.data.cau) ? c.data.cau.filter((x) => x && x.hoi).slice(0, 3) : [];
+  if (!qs.length) return "";
+  return "🧠 <b>Ôn nhanh (2 phút): tự trả lời trước, rồi bấm vào ô đen xem đáp án</b>\n" + qs.map((x, k) => (k + 1) + ". " + esc(S(x.hoi, 300)) + "\n<tg-spoiler>Đáp án: " + esc(S(x.dap_an, 400)) + "</tg-spoiler>").join("\n\n");
+}
+// ý đến hạn nhắc lại: lần đầu sau 3 ngày kể từ lúc duyệt, rồi 7, 14, 30 ngày
+function pickDue(approved, rev, skip) {
+  const gap = (n) => (n === 0 ? 3 : n === 1 ? 7 : n === 2 ? 14 : 30) * 864e5;
+  let best = null, bestOver = 0;
+  for (const i of approved) {
+    if (skip && skip.has(i.id)) continue;
+    const r = rev[i.id], base = r ? r.at : (i.decidedAt || i.createdAt || 0), over = Date.now() - (base + gap(r ? r.n : 0));
+    if (over >= 0 && (!best || over > bestOver)) { best = i; bestOver = over; }
+  }
+  return best;
+}
 export async function buildDigest(opt) {
   const o = opt || {};
   const pb = pbStore();
+  const rev = (await pb.get("tg/rev", { type: "json" })) || {};
   const sys = (await pb.get("system", { type: "json" })) || {};
   const gd = Array.isArray(sys.giai_doan) && sys.giai_doan.length ? sys.giai_doan : Object.keys(STAGES).slice(0, 6).map((k, n) => ({ key: k, so: n + 1, ten: STAGES[k] }));
   const vn = new Date(Date.now() + 7 * 3600 * 1000);
@@ -381,8 +439,8 @@ export async function buildDigest(opt) {
     const week = approved.filter((i) => ids.includes(i.id)).slice(0, 4);
     const prin = Array.isArray(sys.nguyen_ly) && sys.nguyen_ly.length ? sys.nguyen_ly[Math.floor(Date.now() / 6048e5) % sys.nguyen_ly.length] : null;
     if (week.length) {
-      const qs = await aiLines("Viết đúng 3 câu hỏi tự kiểm tra ngắn bằng tiếng Việt (mỗi câu một dòng, đánh số 1. 2. 3., không kèm đáp án) để chủ shop LIGHTSOUL ôn lại các kiến thức sau:\n" + JSON.stringify(week.map((i) => ({ tieu_de: i.title, tom_tat: i.summary }))));
-      body = "🔁 <b>Chủ nhật: ôn lại tuần này</b>\n\n" + week.map((i, k) => (k + 1) + ". <a href=\"" + itemLink(i) + "\">" + esc(i.title) + "</a>" + (i.stage && STAGES[i.stage] ? " <i>(" + esc(STAGES[i.stage]) + ")</i>" : "")).join("\n") + (qs ? "\n\n❓ <b>Tự kiểm tra:</b>\n" + esc(qs) : "");
+      const quiz = await quizBlock(week);
+      body = "🔁 <b>Chủ nhật: ôn lại tuần này</b>\n\n" + week.map((i, k) => (k + 1) + ". <a href=\"" + itemLink(i) + "\">" + esc(i.title) + "</a>" + (i.stage && STAGES[i.stage] ? " <i>(" + esc(STAGES[i.stage]) + ")</i>" : "")).join("\n") + (quiz ? "\n\n" + quiz : "");
     } else body = "🔁 <b>Chủ nhật: ôn lại tuần này</b>\n\nTuần này chưa có kiến thức nào được gửi để ôn. Duyệt thêm kiến thức, từ thứ Hai bài học sẽ chạy lại.";
     if (prin) body += "\n\n💡 <b>Nguyên lý nền tảng của tuần:</b> " + esc(prin.ten) + ". " + esc(S(prin.y, 300));
   } else {
@@ -410,6 +468,12 @@ export async function buildDigest(opt) {
     if (vids.length) body += "\n\n🎬 <b>Video nên xem:</b>\n" + vids.map((v) => "• <a href=\"https://www.youtube.com/watch?v=" + v.id + "\">" + esc(S(v.t, 100)) + "</a>").join("\n");
     if ((g.skills || []).length) body += "\n🧩 <b>Skill liên quan:</b> " + g.skills.map(esc).join(", ");
     body += "\n🗺 <a href=\"" + BASE() + "/playbook.html#tab=system\">Mở Bản đồ hệ thống</a>";
+    // ôn tập: nhắc lại một ý đã học từ trước (chu kỳ 3-7-14-30 ngày) và ra 3 câu hỏi tự kiểm tra
+    const due = pickDue(approved, rev, new Set(pick.map((i) => i.id)));
+    if (due) body += "\n\n🔁 <b>Nhắc lại ý đã học" + (rev[due.id] ? "" : " cách đây vài ngày") + "</b>\n📍 <a href=\"" + itemLink(due) + "\">" + esc(due.title) + "</a>" + (due.stage && STAGES[due.stage] ? " <i>(" + esc(STAGES[due.stage]) + ")</i>" : "") + "\n" + esc(S(due.summary, 220));
+    const quiz = await quizBlock([...pick.slice(0, 2), due]);
+    if (quiz) body += "\n\n" + quiz;
+    if (!o.dry && due) { rev[due.id] = { n: ((rev[due.id] || {}).n || 0) + 1, at: Date.now() }; await pb.setJSON("tg/rev", rev); }
     if (!o.dry) { log = [...log, ...pick.map((i) => ({ id: i.id, at: Date.now(), stage: g.key }))].slice(-400); await pb.setJSON("tg/log", log); }
   }
   if (pending.length) body += "\n\n📥 Còn " + pending.length + " mục chờ bạn duyệt: <a href=\"" + BASE() + "/playbook.html#tab=new\">mở danh sách</a>";
