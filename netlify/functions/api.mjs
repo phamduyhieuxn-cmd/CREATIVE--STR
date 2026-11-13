@@ -103,6 +103,13 @@ export default async (req) => {
         await scans.setJSON("job/" + job.id, job);
         return json({ ok: true, job });
       }
+      if (b.action === "scan_progress") {
+        const j = await scans.get("job/" + String(b.id), { type: "json" });
+        if (!j) return json({ error: "Không tìm thấy" }, 404);
+        j.progress = { step: Number(b.step) || 0, total: Number(b.total) || 0, n: Number(b.n) || 0, of: Number(b.of) || 0, msg: String(b.msg || "").slice(0, 200), at: now };
+        await scans.setJSON("job/" + j.id, j);
+        return json({ ok: true });
+      }
       if (b.action === "scan_list") {
         const jobs = (await readAll("job/")).map((x) => ({ ...x, result: undefined, hasResult: !!x.result, ads: x.result ? x.result.adCount : 0 }));
         jobs.sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0));
