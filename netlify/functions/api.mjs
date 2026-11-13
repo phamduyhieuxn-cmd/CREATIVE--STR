@@ -1,5 +1,5 @@
 import { getStore } from "@netlify/blobs";
-import { scanSources, sendDigest, sendTg, tgSetup, autoStatus } from "./lib/pb.mjs";
+import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem } from "./lib/pb.mjs";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
@@ -403,8 +403,10 @@ export default async (req) => {
         if (b.note != null) it.decision = S(b.note, 500);
         it.decidedAt = now;
         await pb.setJSON("item/" + it.id, it);
+        if (b.status === "approved") await triggerSysRebuild();
         return json({ ok: true, item: it });
       }
+      if (b.action === "playbook_system_rebuild") { try { return json(await rebuildSystem(0)); } catch (e) { return json({ error: e.message }, 500); } }
       if (b.action === "playbook_del") { await pb.delete("item/" + S(b.id, 80)); return json({ ok: true }); }
       if (b.action === "playbook_run_del") { await pb.delete("run/" + S(b.id, 80)); return json({ ok: true }); }
       if (b.action === "playbook_run_put") {
