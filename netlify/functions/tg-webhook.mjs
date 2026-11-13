@@ -1,4 +1,4 @@
-import { tg, tgSecret, decideItem, pbStore, esc, STAGES } from "./lib/pb.mjs";
+import { tg, tgSecret, decideItem, pbStore, esc, STAGES, renderCard, approveCardOk } from "./lib/pb.mjs";
 // Telegram gọi vào đây khi bạn bấm nút Duyệt/Bỏ hoặc gửi /start <mã>
 export default async (req) => {
   if (req.method !== "POST") return new Response("ok");
@@ -26,11 +26,21 @@ export default async (req) => {
     } else if (u.callback_query) {
       const q = u.callback_query, cid = q.message && q.message.chat && q.message.chat.id;
       if (!mine(cid)) { await tg("answerCallbackQuery", { callback_query_id: q.id, text: "Không được phép" }); return new Response("ok"); }
+      const redraw = async (stamp) => {
+        const rc = await renderCard(stamp);
+        if (rc) await tg("editMessageText", { chat_id: cid, message_id: q.message.message_id, parse_mode: "HTML", disable_web_page_preview: true, text: rc.text, reply_markup: { inline_keyboard: rc.kb } });
+      };
+      const aa = /^aa:(.+)$/.exec(q.data || "");
       const mm = /^(ap|rj):(.+)$/.exec(q.data || "");
-      if (mm) {
+      if (aa) {
+        const n = await approveCardOk(aa[1]);
+        await tg("answerCallbackQuery", { callback_query_id: q.id, text: n ? "Đã duyệt " + n + " mục khớp" : "Không còn mục khớp nào chờ duyệt" });
+        await redraw(aa[1]);
+      } else if (mm) {
         const it = await decideItem(mm[2], mm[1] === "ap" ? "approved" : "rejected");
         await tg("answerCallbackQuery", { callback_query_id: q.id, text: it ? (mm[1] === "ap" ? "Đã duyệt" : "Đã bỏ") : "Không thấy mục này" });
-        if (it) await tg("editMessageText", { chat_id: cid, message_id: q.message.message_id, parse_mode: "HTML", text: (mm[1] === "ap" ? "✅ <b>Đã duyệt</b>: " : "🗑 <b>Đã bỏ</b>: ") + esc(it.title) + (it.stage && STAGES[it.stage] ? "\n<i>" + esc(STAGES[it.stage]) + "</i>" : "") });
+        if (it && it.card) await redraw(it.card);
+        else if (it) await tg("editMessageText", { chat_id: cid, message_id: q.message.message_id, parse_mode: "HTML", text: (mm[1] === "ap" ? "✅ <b>Đã duyệt</b>: " : "🗑 <b>Đã bỏ</b>: ") + esc(it.title) + (it.stage && STAGES[it.stage] ? "\n<i>" + esc(STAGES[it.stage]) + "</i>" : "") });
       } else await tg("answerCallbackQuery", { callback_query_id: q.id });
     }
   } catch (e) { /* trả 200 để Telegram không gửi lại liên tục */ }
