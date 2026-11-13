@@ -283,6 +283,13 @@ export default async (req) => {
         } catch (e) { return json({ error: e.message }, 500); }
         return json({ ok: true, started: true });
       }
+      if (b.action === "playbook_rereview") {
+        try {
+          const r = await fetch((process.env.URL || "https://creativestr.netlify.app") + "/.netlify/functions/pb-process-background", { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: JSON.stringify({ rereview: true }) });
+          if (!(r.status === 202 || r.ok)) return json({ error: "Không gọi được hàm kiểm lại (mã " + r.status + ")" }, 500);
+        } catch (e) { return json({ error: e.message }, 500); }
+        return json({ ok: true, started: true, last: (await pb.get("sys/lastrereview", { type: "json" })) || null });
+      }
       if (b.action === "playbook_tick") {
         const key = S(b.key, 80).replace(/[^0-9A-Za-z_:.-]/g, "");
         if (!key) return json({ error: "Thiếu mục cần đánh dấu" }, 400);
@@ -320,7 +327,8 @@ export default async (req) => {
         const procLast = (await pb.get("proc/last", { type: "json" })) || null;
         const cands = (await readAll("chan/cand/")).filter((c) => c.status === "moi").sort((a, c) => (c.score || 0) - (a.score || 0));
         const ready = (await readAll("week/ready/")).sort((a, c) => (a.at || 0) - (c.at || 0));
-        const weekLog = { lastscan: (await pb.get("tg/lastscan", { type: "json" })) || null, morning: await readAll("week/morning/"), evening: await readAll("week/evening/"), ticks: (await pb.get("week/ticks", { type: "json" })) || {} };
+        const rereview = (await pb.get("sys/lastrereview", { type: "json" })) || null;
+        const weekLog = { rereview, lastscan: (await pb.get("tg/lastscan", { type: "json" })) || null, morning: await readAll("week/morning/"), evening: await readAll("week/evening/"), ticks: (await pb.get("week/ticks", { type: "json" })) || {} };
         return json({ items, sources, runs, seen, now, deep, system, suggest, proposeLast, proc, procDraft, procLast, cands, ready, weekLog });
       }
       const WK = (v) => S(v, 12).replace(/[^0-9A-Za-z-]/g, "");
