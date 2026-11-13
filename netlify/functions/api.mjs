@@ -247,6 +247,18 @@ export default async (req) => {
       const S = (v, n) => String(v == null ? "" : v).slice(0, n);
       const STATUS = ["new", "duplicate", "approved", "rejected"];
       if (b.action === "playbook_auto_status") return json(await autoStatus());
+      if (b.action === "playbook_skill_mark") {
+        const state = ["applied", "duplicate", "conflict"].includes(b.state) ? b.state : "";
+        if (!state) return json({ error: "Trạng thái không hợp lệ" }, 400);
+        let n = 0;
+        for (const id of (Array.isArray(b.ids) ? b.ids : []).slice(0, 100)) {
+          const it = await pb.get("item/" + String(id), { type: "json" });
+          if (!it) continue;
+          it.skillSync = { state, skill: String(b.skill || "").slice(0, 80), note: String(b.note || "").slice(0, 300), at: Date.now() };
+          await pb.setJSON("item/" + it.id, it); n++;
+        }
+        return json({ ok: true, marked: n });
+      }
       if (b.action === "playbook_relearn") {
         const v = b.video || {};
         if (!/^[\w-]{11}$/.test(String(v.id || ""))) return json({ error: "Thiếu mã video" }, 400);
