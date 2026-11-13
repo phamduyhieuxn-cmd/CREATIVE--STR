@@ -1,5 +1,5 @@
 import { getStore } from "@netlify/blobs";
-import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem, backfillEvidence } from "./lib/pb.mjs";
+import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem, backfillEvidence, decideCandidate } from "./lib/pb.mjs";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
@@ -275,12 +275,20 @@ export default async (req) => {
         } catch (e) { return json({ error: e.message }, 500); }
         return json({ ok: true, replaced });
       }
-      if (b.action === "playbook_scan_now") { try { return json(await scanSources({ quiet: !!b.quiet, max: Number(b.max) > 0 ? Math.min(Number(b.max), 5) : undefined })); } catch (e) { return json({ error: e.message }, 500); } }
+      if (b.action === "playbook_scan_now") { try { return json(await scanSources({ quiet: !!b.quiet, sched: !!b.sched, max: Number(b.max) > 0 ? Math.min(Number(b.max), 10) : undefined })); } catch (e) { return json({ error: e.message }, 500); } }
+      if (b.action === "playbook_discover_now") {
+        try {
+          const r = await fetch((process.env.URL || "https://creativestr.netlify.app") + "/.netlify/functions/pb-discover-background", { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: "{}" });
+          if (!(r.status === 202 || r.ok)) return json({ error: "Không gọi được hàm tìm kênh (mã " + r.status + ")" }, 500);
+        } catch (e) { return json({ error: e.message }, 500); }
+        return json({ ok: true, started: true });
+      }
+      if (b.action === "playbook_cand_decide") { const c = await decideCandidate(S(b.channelId, 40), b.decision === "add"); return c ? json({ ok: true, cand: c }) : json({ error: "Không thấy kênh này" }, 404); }
       if (b.action === "playbook_digest_now") {
         // soạn ở hàm nền vì có Claude ra câu hỏi ôn (hơn 26 giây); bản tin về Telegram sau khoảng 30-60 giây
         const dw = Number.isInteger(b.dow) && b.dow >= 0 && b.dow <= 6 ? b.dow : undefined;
         try {
-          const r = await fetch((process.env.URL || "https://creativestr.netlify.app") + "/.netlify/functions/pb-digest-background", { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: JSON.stringify(dw != null ? { dow: dw } : {}) });
+          const r = await fetch((process.env.URL || "https://creativestr.netlify.app") + "/.netlify/functions/pb-digest-background", { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: JSON.stringify(Object.assign(dw != null ? { dow: dw } : {}, b.part === "morning" ? { part: "morning" } : {})) });
           if (!(r.status === 202 || r.ok)) return json({ error: "Không gọi được hàm soạn bản tin (mã " + r.status + ")" }, 500);
         } catch (e) { return json({ error: e.message }, 500); }
         return json({ ok: true, started: true });
@@ -301,7 +309,9 @@ export default async (req) => {
         { const { blobs } = await pb.list({ prefix: "proc/" }); for (const x of blobs) { const k = x.key.slice(5); if (k === "last") continue; proc[k] = await pb.get(x.key, { type: "json" }); } }
         { const { blobs } = await pb.list({ prefix: "proc_draft/" }); for (const x of blobs) procDraft[x.key.slice(11)] = await pb.get(x.key, { type: "json" }); }
         const procLast = (await pb.get("proc/last", { type: "json" })) || null;
-        return json({ items, sources, runs, seen, now, deep, system, suggest, proposeLast, proc, procDraft, procLast });
+        const cands = (await readAll("chan/cand/")).filter((c) => c.status === "moi").sort((a, c) => (c.score || 0) - (a.score || 0));
+        const ready = (await readAll("week/ready/")).sort((a, c) => (a.at || 0) - (c.at || 0));
+        return json({ items, sources, runs, seen, now, deep, system, suggest, proposeLast, proc, procDraft, procLast, cands, ready });
       }
       const WK = (v) => S(v, 12).replace(/[^0-9A-Za-z-]/g, "");
       if (b.action === "playbook_check_get") {

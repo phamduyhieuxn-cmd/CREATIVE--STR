@@ -1,4 +1,4 @@
-import { tg, tgSecret, decideItem, pbStore, esc, STAGES, renderCard, approveCardOk } from "./lib/pb.mjs";
+import { tg, tgSecret, decideItem, pbStore, esc, STAGES, renderCard, approveCardOk, decideCandidate } from "./lib/pb.mjs";
 // Telegram gọi vào đây khi bạn bấm nút Duyệt/Bỏ hoặc gửi /start <mã>
 export default async (req) => {
   if (req.method !== "POST") return new Response("ok");
@@ -41,6 +41,11 @@ export default async (req) => {
         await tg("answerCallbackQuery", { callback_query_id: q.id, text: it ? (mm[1] === "ap" ? "Đã duyệt" : "Đã bỏ") : "Không thấy mục này" });
         if (it && it.card) await redraw(it.card);
         else if (it) await tg("editMessageText", { chat_id: cid, message_id: q.message.message_id, parse_mode: "HTML", text: (mm[1] === "ap" ? "✅ <b>Đã duyệt</b>: " : "🗑 <b>Đã bỏ</b>: ") + esc(it.title) + (it.stage && STAGES[it.stage] ? "\n<i>" + esc(STAGES[it.stage]) + "</i>" : "") });
+      } else if (/^(ch|cx):/.test(q.data || "")) {
+        const add = q.data.startsWith("ch:");
+        const c = await decideCandidate(q.data.slice(3), add);
+        await tg("answerCallbackQuery", { callback_query_id: q.id, text: c ? (add ? "Đã thêm vào nguồn: " + c.name : "Đã bỏ gợi ý này") : "Không thấy kênh này" });
+        if (c) await tg("sendMessage", { chat_id: cid, parse_mode: "HTML", disable_web_page_preview: true, text: (add ? "➕ Đã thêm kênh <b>" : "🗑 Đã bỏ gợi ý <b>") + esc(c.name) + "</b>" + (add ? ". Tuần sau hệ thống lấy 8 video gần nhất của kênh này (trong 3 tháng) vào lịch học." : "") });
       } else await tg("answerCallbackQuery", { callback_query_id: q.id });
     }
   } catch (e) { /* trả 200 để Telegram không gửi lại liên tục */ }
