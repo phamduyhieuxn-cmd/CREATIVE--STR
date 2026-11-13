@@ -145,12 +145,12 @@ details.ad{border-radius:14px;border-color:#E7E3F5;box-shadow:0 1px 2px rgba(37,
 
 <section id="kalo" class="hidden">
  <div class="card"><h2>Quét Kalodata</h2>
-  <p class="muted"><b>Chỉ cần bấm "Gửi yêu cầu quét Kalodata".</b> Tiện ích Chrome tự làm: quét top 10 video của thương hiệu và của 2 sản phẩm mạnh nhất → tạo mục trong Kho ad → gắn video gốc → chép lời bằng Gemini. Cuối cùng bạn nhắn Claude "phân tích thư mục [tên thương hiệu]" để Claude phân tích từng video và viết chiến lược. Chrome chính đã đăng nhập Kalodata phải đang mở. Tiến độ và lỗi hiện ở thư mục bên dưới. Số liệu Kalodata là ước tính.</p>
-  <div class="row"><div><label>Loại</label><select id="kk"><option value="brandvideo">Top video ra tiền của 1 thương hiệu</option><option value="product">Sản phẩm bán chạy</option><option value="video">Video bán chạy</option><option value="creator">Creator (KOL/KOC)</option><option value="shop">Cửa hàng / thương hiệu</option></select></div>
+  <div class="ktabs" id="kmodes"></div><p class="muted" id="kintro"></p>
+  <div class="row"><div style="display:none"><label>Loại</label><select id="kk"><option value="brandvideo">Top video ra tiền của 1 thương hiệu</option><option value="product">Sản phẩm bán chạy</option><option value="video">Video bán chạy</option><option value="creator">Creator (KOL/KOC)</option><option value="shop">Cửa hàng / thương hiệu</option></select></div>
    <div><label>Thị trường</label><select id="km"><option>VN</option><option>US</option><option>TH</option><option>GB</option></select></div>
    <div><label id="kql">Tên thương hiệu / shop (bắt buộc)</label><input type="text" id="kq" placeholder="Hyamin, Grüns, IM8..."></div>
    <div><label>Số dòng</label><input type="number" id="kn" value="10" min="5" max="60"></div></div>
-  <div style="margin-top:12px"><button class="pri" id="kgo">Gửi yêu cầu quét Kalodata</button> <span id="kmsg" class="muted"></span></div>
+  <div style="margin-top:12px"><button class="pri" id="kgo">Gửi yêu cầu quét Kalodata</button> <span id="kmsg" class="muted"></span></div><div id="kkhint" class="muted" style="margin-top:8px;font-size:12px"></div>
   <details style="margin-top:14px"><summary class="muted" style="cursor:pointer">Dán kết quả thủ công (JSON)</summary>
    <textarea id="kjson" placeholder='{"title":"...","kind":"product","market":"VN","period":"30 ngày","columns":["Tên","Doanh thu"],"rows":[["Đèn A","1,2 tỷ"]],"notes":"..."}'></textarea>
    <div style="margin-top:8px"><button class="sec" id="ksave">Lưu</button></div></details></div>
@@ -360,8 +360,38 @@ $('wadd').onclick = async () => {
 };
 
 // ---------- Kalodata ----------
-$('kk').onchange = () => { const b = $('kk').value === 'brandvideo'; $('kql').textContent = b ? 'Tên thương hiệu / shop (bắt buộc)' : 'Từ khóa (để trống = bảng xếp hạng chung)'; $('kq').placeholder = b ? 'Hyamin, Grüns, IM8...' : 'đèn thiên hà'; $('kn').value = b ? 10 : 20; };
-$('kk').onchange();
+let KALO = [], KOPEN = '', KDONE = false;
+const KMODES = [
+  ['brandvideo', 'Thương hiệu', '&#128193;', 'Phân tích sâu 1 thương hiệu',
+   '<b>Chỉ cần nhập tên thương hiệu rồi bấm "Gửi yêu cầu quét".</b> Tiện ích Chrome tự làm: quét top 10 video của thương hiệu và của 2 sản phẩm mạnh nhất → tạo mục trong Kho ad → gắn video gốc → chép lời bằng Gemini. Cuối cùng nhắn Claude "phân tích thư mục [tên thương hiệu]" để Claude phân tích từng video và viết chiến lược. Chrome chính đã đăng nhập Kalodata phải đang mở. Kết quả là thư mục thương hiệu ngay bên dưới.'],
+  ['shop', 'Cửa hàng', '&#127978;', 'Tìm thương hiệu đáng soi',
+   'Bảng xếp hạng cửa hàng/thương hiệu bán mạnh trong một ngách (nhập từ khóa, để trống = chung). Đây là bước <b>khám phá</b>: xem ai đang bán tốt, chọn thương hiệu đáng học rồi sang tab Thương hiệu để phân tích sâu.'],
+  ['product', 'Sản phẩm', '&#128230;', 'Xem ngách nào đang có cầu',
+   'Sản phẩm bán chạy theo từ khóa (đèn thiên hà, đèn ngủ...). Dùng để biết ngách nào đang bán, giá bao nhiêu, ai đang dẫn đầu, và chọn sản phẩm để so với Mây Xoay, Spacelamp.'],
+  ['video', 'Video', '&#127916;', 'Lấy ý tưởng hook, format',
+   'Video bán chạy theo từ khóa, không gắn với một thương hiệu cụ thể. Dùng để tìm hook, format, angle đang ra tiền trong ngách rồi đưa vào Creative Matrix.'],
+  ['creator', 'Creator', '&#129489;', 'Chọn KOL, KOC hợp tác',
+   'Creator (KOL/KOC) bán mạnh trong ngách. Dùng để lập danh sách người hợp tác, xem họ bán gì và hiệu quả ra sao.']
+];
+let KMODE = 'brandvideo';
+function kModeCount(t){ return KMODE_N(t, KALO || []); }
+function KMODE_N(t, all){ return all.filter(k => t === 'brandvideo' ? k.kind === 'brandvideo' && !k.parent : k.kind === t).length; }
+function setKMode(m){
+  KMODE = m; const md = KMODES.find(x => x[0] === m) || KMODES[0];
+  $('kk').value = m;
+  const b = m === 'brandvideo';
+  $('kql').textContent = b ? 'Tên thương hiệu / shop (bắt buộc)' : 'Từ khóa ngách (để trống = bảng xếp hạng chung)';
+  $('kq').placeholder = b ? 'Hyamin, Grüns, IM8...' : 'đèn thiên hà';
+  $('kn').value = b ? 10 : 20;
+  $('kgo').textContent = b ? 'Gửi yêu cầu quét thương hiệu' : 'Gửi yêu cầu: ' + md[1].toLowerCase();
+  $('kintro').innerHTML = md[4];
+  $('kkhint').textContent = b ? '' : 'Loại này chưa tự chạy bằng tiện ích: sau khi gửi, nhắn Claude "quét Kalodata" để Claude lấy dữ liệu và điền vào tab này.';
+  $('kmsg').textContent = '';
+  $('kmodes').innerHTML = KMODES.map(x => '<div class="ktab' + (x[0] === m ? ' on' : '') + '" data-kmode="' + x[0] + '">' + x[2] + ' ' + x[1] + ' <span class="muted" style="font-size:11px">' + kModeCount(x[0]) + '</span></div>').join('');
+  document.querySelectorAll('[data-kmode]').forEach(t => t.onclick = () => { KOPEN = ''; history.replaceState(null, '', location.pathname); setKMode(t.dataset.kmode); loadKalo(); });
+}
+$('kk').onchange = () => setKMode($('kk').value);
+setKMode('brandvideo');
 $('kgo').onclick = async () => {
   const k = {type: $('kk').value, market: $('km').value, keyword: $('kq').value.trim(), rows: +$('kn').value};
   const L = {brandvideo:'Top video ra tiền', product:'Sản phẩm', video:'Video', creator:'Creator', shop:'Cửa hàng'};
@@ -372,7 +402,7 @@ $('kgo').onclick = async () => {
 $('ksave').onclick = async () => {
   try{ let t = $('kjson').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); const item = JSON.parse(t); item.by = NAME; await api('kalo_put', {item}); $('kjson').value = ''; loadKalo(); }catch(e){ alert('JSON không hợp lệ: ' + e.message); }
 };
-let KALO = [], KOPEN = '', KDONE = false;
+
 if (/#(kd|kalo)=/.test(location.hash)) setTimeout(() => { const t = document.querySelector('.tab[data-t="kalo"]'); if (t) t.click(); }, 0);
 // ô bảng: hỗ trợ link dạng [chữ](https://...)
 const KCELL = c => esc(c).replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, t, u) => '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>');
@@ -527,10 +557,12 @@ function kRun(type, id){
 }
 async function loadKalo(){
   try{ const d = await api('kalo_list'); KALO = d.items || [];
-    const pend = (JOBS || []).filter(j => j.kind === 'kalo' && (j.status === 'pending' || j.status === 'running')).map(j => '<div class="note" style="margin-bottom:10px"><b>' + esc(j.title) + '</b> · ' + (j.status === 'running' ? 'tiện ích Chrome đang quét...' : 'đang chờ tiện ích Chrome nhận việc (vài giây đến 1 phút, Chrome chính phải đang mở).') + '</div>').join('');
-    const errJobs = (JOBS || []).filter(j => j.kind === 'kalo' && j.status === 'error' && Date.now() - (j.finishedAt || 0) < 2 * 86400000).slice(0, 3).map(j => '<div class="err" style="margin-bottom:10px"><b>Lần quét "' + esc(j.title || '') + '" bị lỗi:</b> ' + esc(j.error || 'không rõ') + '<div class="muted">Copy dòng này hỏi Claude để sửa, rồi gửi lại yêu cầu quét.</div></div>').join('');
+    const jm = j => (j.kalo && j.kalo.type) || 'brandvideo';
+    const pend = (JOBS || []).filter(j => j.kind === 'kalo' && (j.status === 'pending' || j.status === 'running') && jm(j) === KMODE).map(j => '<div class="note" style="margin-bottom:10px"><b>' + esc(j.title) + '</b> · ' + (j.status === 'running' ? 'tiện ích Chrome đang quét...' : 'đang chờ tiện ích Chrome nhận việc (vài giây đến 1 phút, Chrome chính phải đang mở).') + '</div>').join('');
+    const errJobs = (JOBS || []).filter(j => j.kind === 'kalo' && j.status === 'error' && jm(j) === KMODE && Date.now() - (j.finishedAt || 0) < 2 * 86400000).slice(0, 3).map(j => '<div class="err" style="margin-bottom:10px"><b>Lần quét "' + esc(j.title || '') + '" bị lỗi:</b> ' + esc(j.error || 'không rõ') + '<div class="muted">Copy dòng này hỏi Claude để sửa, rồi gửi lại yêu cầu quét.</div></div>').join('');
     const isBV = k => k.kind === 'brandvideo';
-    const bv = KALO.filter(isBV), other = KALO.filter(k => !isBV(k));
+    const bv = KALO.filter(isBV), other = KALO.filter(k => !isBV(k) && k.kind === KMODE);
+    if (KOPEN && KMODE !== 'brandvideo'){ setKMode('brandvideo'); } else if (document.querySelectorAll('[data-kmode]').length) { document.querySelectorAll('[data-kmode]').forEach(t => { const n = t.querySelector('span'); if (n) n.textContent = KMODE_N(t.dataset.kmode, KALO); }); }
     const kids = id => bv.filter(x => x.parent === id).sort((a, b) => (a.productRank || 0) - (b.productRank || 0));
     const top = bv.filter(k => !k.parent);
     const folders = top.length ? '<h3 style="margin:14px 0 8px">Thư mục thương hiệu</h3><div class="fgrid">' + top.map(k => {
@@ -558,10 +590,12 @@ async function loadKalo(){
       }
       $('kback').onclick = () => { KOPEN = ''; history.replaceState(null, '', location.pathname); loadKalo(); };
     } else {
-      $('klist').innerHTML = errJobs + pend + folders + (other.length ? '<h3 style="margin:14px 0 8px">Kết quả khác</h3>' : '') + other.map(k => { const hasDet = Array.isArray(k.details);
+      const empty = KMODE === 'brandvideo' ? (top.length ? '' : '<div class="card"><p class="muted">Chưa có thư mục thương hiệu nào. Nhập tên thương hiệu ở trên rồi bấm quét.</p></div>') : (other.length || pend ? '' : '<div class="card"><p class="muted">Chưa có kết quả "' + esc((KMODES.find(x => x[0] === KMODE) || [])[1]) + '". Nhập từ khóa ở trên, bấm gửi, rồi nhắn Claude "quét Kalodata".</p></div>');
+      $('klist').innerHTML = errJobs + pend + (KMODE === 'brandvideo' ? folders : (other.length ? '<h3 style="margin:14px 0 8px">Kết quả đã quét</h3>' : '')) + (KMODE === 'brandvideo' ? '' : '') + other.map(k => { const hasDet = Array.isArray(k.details);
         return '<div class="card"><div class="pb-h"><b>' + esc(k.title) + '</b><span class="pb-chip">' + esc(k.kind) + '</span><span class="pb-chip">' + esc(k.market) + '</span><span class="muted">' + esc(k.period) + ' · ' + when(k.createdAt) + (k.by ? ' · ' + esc(k.by) : '') + '</span><span class="sp"></span><button class="sec del" data-kd="' + esc(k.id) + '">Xóa</button></div>' +
+        (k.kind === 'shop' ? '<div class="muted" style="margin:4px 0">Thấy thương hiệu đáng học? Gõ tên vào tab Thương hiệu để phân tích sâu 10 video và 2 sản phẩm mạnh nhất.</div>' : '') +
         (k.notes ? '<div class="keybox">' + nl(k.notes) + '</div>' : '') + '<div style="overflow-x:auto"><table><tr>' + (k.columns || []).map(c => '<th>' + esc(c) + '</th>').join('') + (hasDet ? '<th>Phân tích chi tiết</th>' : '') + '</tr>' +
-        (k.rows || []).map((r, i) => '<tr>' + r.map(c => '<td>' + KCELL(c) + '</td>').join('') + (hasDet ? '<td>' + (k.details[i] ? '<button class="sec" data-kdet="' + esc(k.id) + '|' + i + '">Xem phân tích</button>' : '<span class="muted">Chờ phân tích</span>') + '</td>' : '') + '</tr>').join('') + '</table></div></div>'; }).join('') || (bv.length ? '' : '<div class="card"><p class="muted">Chưa có dữ liệu Kalodata.</p></div>');
+        (k.rows || []).map((r, i) => '<tr>' + r.map(c => '<td>' + KCELL(c) + '</td>').join('') + (hasDet ? '<td>' + (k.details[i] ? '<button class="sec" data-kdet="' + esc(k.id) + '|' + i + '">Xem phân tích</button>' : '<span class="muted">Chờ phân tích</span>') + '</td>' : '') + '</tr>').join('') + '</table></div></div>'; }).join('') || empty;
     }
     document.querySelectorAll('[data-kopen]').forEach(b => b.onclick = () => { KOPEN = b.dataset.kopen; history.replaceState(null, '', '#kalo=' + encodeURIComponent(KOPEN)); loadKalo(); });
     document.querySelectorAll('[data-kd]').forEach(b => b.onclick = async () => { if (confirm('Xóa?')) { await api('kalo_del', {id: b.dataset.kd}); KOPEN = (KALO.find(x => x.id === b.dataset.kd) || {}).parent || ''; loadKalo(); } });
