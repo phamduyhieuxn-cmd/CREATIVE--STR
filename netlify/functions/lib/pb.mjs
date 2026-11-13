@@ -123,6 +123,40 @@ export async function claudeReview(src, tomTat, items, tr) {
   if (!c.ok) return c;
   return { ok: true, items: Array.isArray(c.data.items) ? c.data.items : [] };
 }
+// Kiểm lại các mục chưa được Claude kiểm (lỗi lần trước): gom theo video, mỗi lần 3 mục để JSON ngắn, không bị cắt
+export async function rereviewItems() {
+  const pb = pbStore();
+  const items = (await readAll(pb, "item/")).filter((i) => ["new", "approved"].includes(i.status) && i.review && i.review.verdict === "chua_kiem");
+  const byVid = {};
+  for (const i of items) { const m = /[?&]v=([\w-]{6,20})/.exec(String((i.source && i.source.url) || "")); if (m) (byVid[m[1]] = byVid[m[1]] || []).push(i); }
+  let fixed = 0, failed = 0, changed = 0; const errs = [];
+  for (const [vid, list] of Object.entries(byVid)) {
+    const tr = await fcTranscript(vid);
+    for (let k = 0; k < list.length; k += 3) {
+      const part = list.slice(k, k + 3);
+      const src = part[0].source || {};
+      const rv = await claudeReview(src, "", part.map((it) => ({ title: it.title, summary: it.summary, points: it.points || [], applyForLightsoul: it.applyForLightsoul || "", trich: it.trich || "" })), tr);
+      if (!rv.ok) { failed += part.length; errs.push(S(rv.why, 120)); continue; }
+      for (let j = 0; j < part.length; j++) {
+        const it = part[j], r = (rv.items || []).find((x) => Number(x.i) === j);
+        if (!r) { failed++; continue; }
+        if (r.verdict === "sua") {
+          if (r.title) it.title = S(r.title, 160);
+          if (r.summary) it.summary = S(r.summary, 1200);
+          if (Array.isArray(r.points) && r.points.length) it.points = r.points.slice(0, 8).map((p) => S(p, 400));
+          if (r.applyForLightsoul) it.applyForLightsoul = S(r.applyForLightsoul, 600);
+          changed++;
+        }
+        it.review = { by: "Claude", verdict: ["ok", "sua", "nghi_ngo"].includes(r.verdict) ? r.verdict : "ok", note: S(r.note, 300), at: Date.now(), basis: tr.ok ? "phụ đề gốc" : "không có phụ đề" };
+        await pb.setJSON("item/" + it.id, it);
+        fixed++;
+      }
+    }
+  }
+  const out = { total: items.length, fixed, changed, failed, errors: errs.slice(0, 3) };
+  await pb.setJSON("sys/lastrereview", Object.assign({ at: Date.now() }, out));
+  return out;
+}
 const parseJson = (t) => { const s = String(t).replace(/^```(?:json)?/i, "").replace(/```\s*$/, "").trim(); return JSON.parse(s); };
 
 // ---------- RSS YouTube ----------
