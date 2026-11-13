@@ -406,6 +406,17 @@ export default async (req) => {
         if (b.status === "approved") await triggerSysRebuild();
         return json({ ok: true, item: it });
       }
+      if (b.action === "playbook_set_many") {
+        let n = 0;
+        for (const id of (Array.isArray(b.ids) ? b.ids : []).slice(0, 200)) {
+          const it = await pb.get("item/" + S(id, 80), { type: "json" });
+          if (!it || !STATUS.includes(b.status)) continue;
+          it.status = b.status; it.decidedAt = now; if (b.note != null) it.decision = S(b.note, 500);
+          await pb.setJSON("item/" + it.id, it); n++;
+        }
+        if (n && b.status === "approved") await triggerSysRebuild();
+        return json({ ok: true, changed: n });
+      }
       if (b.action === "playbook_system_rebuild") { await triggerSysRebuild(); const lst = await pb.get("sys/last", { type: "json" }); return json({ ok: true, started: true, last: lst || null }); }
       if (b.action === "playbook_del") { await pb.delete("item/" + S(b.id, 80)); return json({ ok: true }); }
       if (b.action === "playbook_run_del") { await pb.delete("run/" + S(b.id, 80)); return json({ ok: true }); }
