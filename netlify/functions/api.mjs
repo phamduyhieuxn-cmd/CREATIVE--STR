@@ -276,7 +276,7 @@ export default async (req) => {
         return json({ ok: true, replaced });
       }
       if (b.action === "playbook_scan_now") { try { return json(await scanSources({ quiet: !!b.quiet, max: Number(b.max) > 0 ? Math.min(Number(b.max), 5) : undefined })); } catch (e) { return json({ error: e.message }, 500); } }
-      if (b.action === "playbook_digest_now") { const r = await sendDigest({}); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
+      if (b.action === "playbook_digest_now") { const dw = Number.isInteger(b.dow) && b.dow >= 0 && b.dow <= 6 ? b.dow : undefined; const r = await sendDigest(dw != null ? { dow: dw, dry: true } : {}); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
       if (b.action === "playbook_tg_setup") { const r = await tgSetup(); return json(r, r.error ? 400 : 200); }
       if (b.action === "playbook_tg_test") { const r = await sendTg("✅ Kết nối Telegram hoạt động. Bạn sẽ nhận kiến thức mới và bản tóm tắt tại đây."); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
       if (b.action === "playbook_list") {
