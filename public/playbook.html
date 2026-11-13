@@ -61,7 +61,7 @@ a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:20px 0 10px}
 .st{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;background:#F1F2F7;color:var(--mut);white-space:nowrap}.st.ok{background:var(--ok-soft);color:var(--ok)}.st.warn{background:var(--amb-soft);color:var(--amb)}
 .daystrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:6px}
-.day{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;min-height:132px;display:flex;flex-direction:column;gap:6px}.day.today{border-color:var(--acc);box-shadow:0 0 0 3px rgba(91,75,219,.14);background:#FCFBFF}.day.fut{opacity:.7}
+.day{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;min-height:132px;display:flex;flex-direction:column;gap:6px}.day.today{border-color:var(--acc);box-shadow:0 0 0 3px rgba(91,75,219,.14);background:#FCFBFF}.day.fut{opacity:.7}
 .day .dn{font-weight:800;font-size:13px}.day .dd{font-size:11.5px;color:var(--mut);margin-top:-5px}.day .slot{font-size:11.5px;line-height:1.35}.day .slot .st{font-size:11px;padding:1px 8px}
 .day label{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--mut);margin:0;font-weight:500;cursor:pointer}
 .vcard{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}
@@ -327,14 +327,11 @@ function todayHtml(){
     '<div class="hi"><h1>Chào sếp Bun</h1><p>' + DAYS[dow] + ', ' + p2(nowD.getDate()) + '/' + p2(nowD.getMonth() + 1) + ' · tuần từ ' + w.mon + ' đã xong ' + w.done + '/' + w.total + ' bước</p>' +
     '<div class="hmeta"><span>' + (w.scanOk ? '✓ ' : '○ ') + esc(w.scanTxt) + '</span><span>' + w.ready + ' video tuần này</span>' + (candN ? '<span>' + candN + ' kênh gợi ý chờ bạn</span>' : '') + '</div></div></div>';
   const kpi = (cls, l, v, s, go) => '<div class="kpi ' + cls + '" data-go2="' + go + '"><div class="l">' + l + '</div><div class="v">' + esc(v) + '</div><div class="s">' + s + '</div></div>';
-  const kpis = '<div class="kpis">' + kpi(nNew ? 'hot' : '', 'Chờ bạn duyệt', nNew, nNew ? 'bấm để duyệt' : 'không tồn', 'new') + kpi('good', 'Đã kiểm chứng', verified, 'trên ' + live.length + ' ý (≥3 kênh)', 'kho') + kpi('', 'Đã duyệt', cnt('approved'), pendSync + ' ý chưa vào skill', 'kho') + kpi('', 'Video đã học', D.seen.length, 'từ ' + D.sources.filter(s => s.active).length + ' nguồn', 'channels') + kpi('', 'Lần chạy gần nhất', last ? when(last.at).slice(-5) : '-', last ? when(last.at).slice(0, 8) : '', 'runs') + '</div>';
+  const kpis = '<div class="kpis">' + kpi(nNew ? 'hot' : '', 'Chờ bạn duyệt', nNew, nNew ? 'bấm để duyệt' : 'không tồn', 'new') + kpi('good', 'Đã kiểm chứng', verified, 'trên ' + live.length + ' ý (≥3 kênh)', 'kho') + kpi('', 'Đã duyệt', cnt('approved'), pendSync + ' ý chưa vào skill', 'kho') + kpi('', 'Video đã học', D.seen.length, 'từ ' + D.sources.filter(s => s.active).length + ' nguồn', 'channels') + kpi('', 'Lần chạy gần nhất', last ? when(last.at).slice(0, 5) : '-', last ? when(last.at).slice(6) : '', 'runs') + '</div>';
   return hero + kpis +
-    '<div class="cols"><div>' +
+    '<div class="grid2" style="align-items:start"><div class="card"><div class="sec-t"><h2>Việc cần làm</h2></div>' + (tasks || '<p class="muted" style="margin:0">Không có việc tồn. Playbook đang cập nhật.</p>') + '</div>' + lesson + '</div>' +
     '<div class="card"><div class="sec-t"><h2>Tuần này</h2><span class="muted">✓ hệ thống tự đánh dấu · ô vuông bạn tự tick</span></div><div class="daystrip">' + w.strip + '</div>' +
     '<div class="eyebrow">Video của tuần (' + w.ready + ')</div>' + (w.vids || '<p class="muted">Chưa có video nào được chọn cho tuần này. Thứ Hai 8:00 hệ thống sẽ quét và chọn.</p>') + '</div>' +
-    '</div><div>' +
-    '<div class="card"><div class="sec-t"><h2>Việc cần làm</h2></div>' + (tasks || '<p class="muted" style="margin:0">Không có việc tồn. Playbook đang cập nhật.</p>') + '</div>' + lesson +
-    '</div></div>' +
     insightHtml() +
     '<div class="eyebrow">Hoạt động gần đây</div><div class="card"><div class="muted" style="margin-bottom:10px">' + (sysAt ? 'Bản đồ hệ thống cập nhật: <b>' + when(sysAt) + '</b>' + (S.autoNote ? ' · ' + esc(S.autoNote.slice(0, 140)) : '') : '') + (D.proposeLast ? '<br>Kiểm tra bổ sung Bản đồ lần cuối: <b>' + when(D.proposeLast.at) + '</b> · ' + (D.proposeLast.ok ? (D.proposeLast.added ? 'đề xuất ' + D.proposeLast.added + ' bổ sung' : 'không có gì mới cần thêm') : 'lỗi: ' + esc(D.proposeLast.why || '')) : '') + '</div>' +
     (tl ? '<div class="tl">' + tl + '</div>' : '<p class="muted">Chưa có hoạt động.</p>') + '</div>';
