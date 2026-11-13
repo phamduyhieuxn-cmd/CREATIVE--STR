@@ -662,14 +662,20 @@ export async function sendMorning(opt) {
     return { ok: true, sunday: true, pending: pend.length };
   }
   const rd = (await readAll(pb, "week/ready/")).sort((a, b) => (a.at || 0) - (b.at || 0));
-  const next = rd.find((r) => !r.sent);
+  // chỉ gửi video đã có bản phân tích của Claude (cần phụ đề gốc); video thiếu phụ đề bị bỏ qua và ghi chú
+  let next = null;
+  for (const r of rd.filter((x) => !x.sent)) {
+    const has = await pb.get("vid/" + r.vid, { type: "json" });
+    if (has && has.tom_tat) { next = r; break; }
+    if (Date.now() - (r.at || 0) > 6 * 3600 * 1000) { if (!o.dry) { r.sent = true; r.skipped = "Không có bản phân tích của Claude (thiếu phụ đề)"; await pb.setJSON("week/ready/" + r.stamp, r); } }
+  }
   if (!next) { if (!o.dry) await sendTg("🌅 Hôm nay chưa có video mới để phân tích (hàng đợi trống hoặc đang chờ Claude phân tích). Tối nay vẫn có kiến thức của giai đoạn hôm nay."); return { ok: true, empty: true }; }
   const card = await pb.get("tg/card/" + next.stamp, { type: "json" });
   const d = await pb.get("vid/" + next.vid, { type: "json" });
   const ls = (arr, n, f) => (Array.isArray(arr) ? arr.slice(0, n).map(f).join("\n") : "");
   let t = "🌅 <b>Video sáng nay (" + (rd.filter((r) => r.sent).length + 1) + "/" + rd.length + " của tuần)</b>\n🎬 <b>" + esc(next.title) + "</b> <i>(" + esc(next.channel) + ")</i>\n<a href=\"https://www.youtube.com/watch?v=" + next.vid + "\">Xem video gốc</a>";
   if (d && d.tom_tat) {
-    t += "\n\n<b>Video nói về gì</b>\n" + esc(S(d.tom_tat, 700));
+    t += "\n🧠 <i>Claude phân tích từ phụ đề gốc</i>\n\n<b>Video nói về gì</b>\n" + esc(S(d.tom_tat, 700));
     if (d.giai_doan && STAGES[d.giai_doan]) t += "\n<i>Thuộc giai đoạn: " + esc(STAGES[d.giai_doan]) + "</i>";
     const bl = ls(d.bai_hoc, 5, (x, k) => (k + 1) + ". <b>" + esc(S(x.y, 100)) + "</b>: " + esc(S(x.giai_thich, 220)));
     if (bl) t += "\n\n📚 <b>Bài học chính</b>\n" + bl;
