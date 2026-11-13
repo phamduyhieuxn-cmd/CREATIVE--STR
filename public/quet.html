@@ -145,7 +145,7 @@ details.ad{border-radius:14px;border-color:#E7E3F5;box-shadow:0 1px 2px rgba(37,
 
 <section id="kalo" class="hidden">
  <div class="card"><h2>Quét Kalodata</h2>
-  <p class="muted"><b>Chỉ cần bấm "Gửi yêu cầu quét Kalodata".</b> Tiện ích Chrome tự làm: quét top 10 video của thương hiệu và của 2 sản phẩm mạnh nhất → tạo mục trong Kho ad → gắn video gốc → chép lời bằng Gemini. Sau đó Claude phân tích từng video và viết chiến lược (tác vụ định kỳ, hoặc nhắn Claude). Chrome chính đã đăng nhập Kalodata phải đang mở. Tiến độ và lỗi hiện ở thư mục bên dưới. Số liệu Kalodata là ước tính.</p>
+  <p class="muted"><b>Chỉ cần bấm "Gửi yêu cầu quét Kalodata".</b> Tiện ích Chrome tự làm: quét top 10 video của thương hiệu và của 2 sản phẩm mạnh nhất → tạo mục trong Kho ad → gắn video gốc → chép lời bằng Gemini. Cuối cùng bạn nhắn Claude "phân tích thư mục [tên thương hiệu]" để Claude phân tích từng video và viết chiến lược. Chrome chính đã đăng nhập Kalodata phải đang mở. Tiến độ và lỗi hiện ở thư mục bên dưới. Số liệu Kalodata là ước tính.</p>
   <div class="row"><div><label>Loại</label><select id="kk"><option value="brandvideo">Top video ra tiền của 1 thương hiệu</option><option value="product">Sản phẩm bán chạy</option><option value="video">Video bán chạy</option><option value="creator">Creator (KOL/KOC)</option><option value="shop">Cửa hàng / thương hiệu</option></select></div>
    <div><label>Thị trường</label><select id="km"><option>VN</option><option>US</option><option>TH</option><option>GB</option></select></div>
    <div><label id="kql">Tên thương hiệu / shop (bắt buộc)</label><input type="text" id="kq" placeholder="Hyamin, Grüns, IM8..."></div>
