@@ -592,6 +592,7 @@ export async function buildDigest(opt) {
     if (prin) body += "\n\n💡 <b>Nguyên lý nền tảng của tuần:</b> " + esc(prin.ten) + ". " + esc(S(prin.y, 300));
   } else {
     const idx = Math.min(dow - 1, gd.length - 1), g = gd[idx];
+    o._stage = g.key;
     const last = {}; for (const l of log) if (l.stage === g.key) last[l.id] = l.at;
     const pool = approved.filter((i) => i.stage === g.key).sort((a, b) => (last[a.id] || 0) - (last[b.id] || 0));
     const pick = pool.slice(0, 3);
@@ -658,7 +659,7 @@ export async function sendMorning(opt) {
     const t = "📝 <b>Chủ nhật: ngày duyệt kiến thức tuần này</b>\nCó " + pend.length + " ý đang chờ. Xếp theo mức kiểm chứng (🔬 ≥3 kênh · 🟡 2 kênh · ⚪ 1 nguồn), ý chắc nhất ở trên:\n\n" +
       (top.length ? top.map((i, k) => (k + 1) + ". " + LV[evidenceLevel(i).level] + " <a href=\"" + itemLink(i) + "\">" + esc(S(i.title, 90)) + "</a>" + (i.stage && STAGES[i.stage] ? " <i>(" + esc(STAGES[i.stage]) + ")</i>" : "")).join("\n") : "Không có ý nào chờ duyệt.") +
       "\n\n👉 <a href=\"" + BASE() + "/playbook.html#tab=new\">Mở màn hình duyệt</a>. Duyệt xong, hệ thống tự cập nhật Bản đồ hệ thống; muốn đưa vào skill thì nói \"đồng bộ skill Playbook\".";
-    if (!o.dry) await sendTg(t);
+    if (!o.dry) { await sendTg(t); await pb.setJSON("week/morning/" + vn.toISOString().slice(0, 10), { date: vn.toISOString().slice(0, 10), at: Date.now(), dow: 0, sunday: true, pending: pend.length }); }
     return { ok: true, sunday: true, pending: pend.length };
   }
   const rd = (await readAll(pb, "week/ready/")).sort((a, b) => (a.at || 0) - (b.at || 0));
@@ -669,7 +670,8 @@ export async function sendMorning(opt) {
     if (has && has.tom_tat) { next = r; break; }
     if (Date.now() - (r.at || 0) > 6 * 3600 * 1000) { if (!o.dry) { r.sent = true; r.skipped = "Không có bản phân tích của Claude (thiếu phụ đề)"; await pb.setJSON("week/ready/" + r.stamp, r); } }
   }
-  if (!next) { if (!o.dry) await sendTg("🌅 Hôm nay chưa có video mới để phân tích (hàng đợi trống hoặc đang chờ Claude phân tích). Tối nay vẫn có kiến thức của giai đoạn hôm nay."); return { ok: true, empty: true }; }
+  const mdate = vn.toISOString().slice(0, 10);
+  if (!next) { if (!o.dry) { await sendTg("🌅 Hôm nay chưa có video mới để phân tích (hàng đợi trống hoặc đang chờ Claude phân tích). Tối nay vẫn có kiến thức của giai đoạn hôm nay."); await pb.setJSON("week/morning/" + mdate, { date: mdate, at: Date.now(), dow, empty: true }); } return { ok: true, empty: true }; }
   const card = await pb.get("tg/card/" + next.stamp, { type: "json" });
   const d = await pb.get("vid/" + next.vid, { type: "json" });
   const ls = (arr, n, f) => (Array.isArray(arr) ? arr.slice(0, n).map(f).join("\n") : "");
@@ -694,6 +696,7 @@ export async function sendMorning(opt) {
   if (rc) { const sent = await sendTg(rc.text, rc.kb); if (sent && sent.ok && sent.result && card) { card.messageId = sent.result.message_id; await pb.setJSON("tg/card/" + next.stamp, card); } }
   next.sent = true; next.sentAt = Date.now();
   await pb.setJSON("week/ready/" + next.stamp, next);
+  await pb.setJSON("week/morning/" + mdate, { date: mdate, at: Date.now(), dow, stamp: next.stamp, vid: next.vid, title: next.title });
   return { ok: true, sent: next.title };
 }
 
@@ -767,10 +770,16 @@ export async function decideCandidate(channelId, add) {
 
 export async function sendDigest(opt) {
   if (opt && opt.part === "morning") return sendMorning(opt);
-  const text = await buildDigest(opt);
+  const op = opt || {};
+  const text = await buildDigest(op);
   const parts = splitMsg(text, 3700);
   let r = null;
   for (const p of parts) { r = await sendTg(p); if (!r || !r.ok) return r; }
+  if (!op.dry) {
+    // ghi nhật ký "đã gửi tin tối" để trang Hôm nay tự đánh dấu ✓
+    const vn = new Date(Date.now() + 7 * 3600 * 1000), date = vn.toISOString().slice(0, 10);
+    await pbStore().setJSON("week/evening/" + date, { date, at: Date.now(), dow: vn.getUTCDay(), stage: op._stage || "" }).catch(() => null);
+  }
   return r;
 }
 
