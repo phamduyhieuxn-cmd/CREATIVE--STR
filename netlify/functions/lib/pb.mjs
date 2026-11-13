@@ -391,18 +391,22 @@ export async function buildDigest(opt) {
     const pool = approved.filter((i) => i.stage === g.key).sort((a, b) => (last[a.id] || 0) - (last[b.id] || 0));
     const pick = pool.slice(0, 3);
     const dots = gd.map((x, n) => (n < idx ? "●" : n === idx ? "◉" : "○")).join(" ");
-    let lines = "", task = "";
-    if (pick.length) {
-      const t = await aiLines("Bạn viết bài học hằng ngày bằng tiếng Việt cho chủ shop đèn trang trí LIGHTSOUL, giọng thân thiện, không markdown, không bịa số liệu. Giai đoạn hôm nay: " + g.ten + " (" + S(g.cau_hoi, 200) + "). Với MỖI kiến thức dưới đây viết đúng 1 dòng bắt đầu bằng số thứ tự (1., 2., 3.) nói vì sao đáng nhớ. Sau đó viết 1 dòng bắt đầu bằng 'VIỆC HÔM NAY:' là một việc nhỏ làm được trong hôm nay cho LIGHTSOUL (Đèn Mây Xoay, Spacelamp).\n" + JSON.stringify(pick.map((i) => ({ tieu_de: i.title, tom_tat: i.summary, ap_dung: i.applyForLightsoul }))));
-      const m = /VIỆC HÔM NAY:\s*([\s\S]*)$/i.exec(t);
-      task = m ? m[1].trim() : ""; lines = (m ? t.slice(0, m.index) : t).trim();
-    }
-    const vids = []; for (const id of (g.video || []).slice(0, 2)) vids.push({ id, t: (await vidTitle(pb, id)) || "Video " + id });
-    body = "☀️ <b>" + DAYS[dow] + " · Giai đoạn " + (g.so || idx + 1) + "/6: " + esc(g.ten) + "</b>\n" + dots + "\n<i>Câu hỏi cốt lõi: " + esc(S(g.cau_hoi, 200)) + "</i>\n\n" + esc(S(g.tom_tat, 450)) + (g.dau_ra ? "\n📤 <b>Đầu ra:</b> " + esc(S(g.dau_ra, 200)) : "") + "\n\n";
-    if (pick.length) {
-      body += "📚 <b>Kiến thức đã duyệt cho giai đoạn này</b>\n" + (lines ? esc(lines) + "\n" : "") + pick.map((i, k) => (k + 1) + ". 📍 <a href=\"" + itemLink(i) + "\">" + esc(i.title) + "</a>").join("\n");
-      if (task) body += "\n\n🎯 <b>Việc làm thử hôm nay:</b> " + esc(S(task, 400));
-    } else body += "📚 Chưa có kiến thức nào được duyệt cho giai đoạn này. Vào Playbook duyệt thêm hoặc xem video bên dưới.";
+    const P = g.phan_tich || {};
+    const sec = (icon, title, arr, n, len, ord) => (arr && arr.length ? "\n\n" + icon + " <b>" + title + "</b>\n" + arr.slice(0, n).map((x, k) => (ord ? (k + 1) + ". " : "• ") + esc(S(x, len))).join("\n") : "");
+    const vids = []; for (const id of (g.video || []).slice(0, 3)) vids.push({ id, t: (await vidTitle(pb, id)) || "Video " + id });
+    // Nội dung giống mục giai đoạn trong Bản đồ hệ thống: ý chính, nguyên lý, cách làm, sai lầm, chỉ số, áp dụng
+    body = "☀️ <b>" + DAYS[dow] + " · Giai đoạn " + (g.so || idx + 1) + "/6: " + esc(g.ten) + "</b>\n" + dots + "\n<i>Câu hỏi cốt lõi: " + esc(S(g.cau_hoi, 200)) + "</i>\n\n" + esc(S(g.tom_tat, 600));
+    if (P.y_chinh) body += "\n\n💡 <b>Ý chính:</b> " + esc(S(P.y_chinh, 500));
+    body += sec("🧭", "Nguyên lý cần nắm", (P.nguyen_ly || []).map((x) => x.ten + ". " + x.y), 5, 320, false);
+    body += sec("🛠", "Cách làm, theo thứ tự", P.cach_lam, 7, 260, true);
+    body += sec("⚠️", "Sai lầm hay gặp", P.sai_lam, 5, 220, false);
+    body += sec("📊", "Chỉ số cần theo dõi", P.chi_bao, 5, 140, false);
+    body += sec("💡", "Áp dụng cho LIGHTSOUL", P.lightsoul, 5, 260, false);
+    body += sec("🔎", "Lưu ý, cần kiểm chứng", P.luu_y, 3, 220, false);
+    if (g.dau_ra) body += "\n\n📤 <b>Đầu ra của giai đoạn:</b> " + esc(S(g.dau_ra, 220));
+    if (P.cach_lam && P.cach_lam.length) body += "\n\n🎯 <b>Việc làm thử hôm nay:</b> " + esc(S(P.cach_lam[0], 300));
+    if (pick.length) body += "\n\n📚 <b>Kiến thức bạn đã duyệt cho giai đoạn này</b>\n" + pick.map((i, k) => (k + 1) + ". 📍 <a href=\"" + itemLink(i) + "\">" + esc(i.title) + "</a>").join("\n");
+    else body += "\n\n📚 Giai đoạn này chưa có ý nào được bạn duyệt.";
     if (vids.length) body += "\n\n🎬 <b>Video nên xem:</b>\n" + vids.map((v) => "• <a href=\"https://www.youtube.com/watch?v=" + v.id + "\">" + esc(S(v.t, 100)) + "</a>").join("\n");
     if ((g.skills || []).length) body += "\n🧩 <b>Skill liên quan:</b> " + g.skills.map(esc).join(", ");
     body += "\n🗺 <a href=\"" + BASE() + "/playbook.html#tab=system\">Mở Bản đồ hệ thống</a>";
@@ -411,9 +415,22 @@ export async function buildDigest(opt) {
   if (pending.length) body += "\n\n📥 Còn " + pending.length + " mục chờ bạn duyệt: <a href=\"" + BASE() + "/playbook.html#tab=new\">mở danh sách</a>";
   return body;
 }
+// Telegram giới hạn 4096 ký tự: bản tin dài được cắt ở ranh giới đoạn rồi gửi thành nhiều tin liên tiếp
+function splitMsg(text, max) {
+  const parts = []; let cur = "";
+  for (const para of String(text).split("\n\n")) {
+    if (cur && (cur + "\n\n" + para).length > max) { parts.push(cur); cur = para; }
+    else cur = cur ? cur + "\n\n" + para : para;
+  }
+  if (cur) parts.push(cur);
+  return parts;
+}
 export async function sendDigest(opt) {
   const text = await buildDigest(opt);
-  return sendTg(text);
+  const parts = splitMsg(text, 3700);
+  let r = null;
+  for (const p of parts) { r = await sendTg(p); if (!r || !r.ok) return r; }
+  return r;
 }
 
 // ---------- kết nối Telegram ----------
