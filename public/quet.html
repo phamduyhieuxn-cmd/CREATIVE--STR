@@ -580,11 +580,31 @@ function kRun(type, id){
   if (document.documentElement.getAttribute('data-ls-ext') !== '1'){ alert('Chưa thấy tiện ích Chrome ở trang này. Hãy bật tiện ích LIGHTSOUL Kalodata Scanner rồi tải lại trang (F5).'); return; }
   window.postMessage({lsQuet: type, id: id || ''}, '*'); $('kmsg').textContent = 'Đã gửi lệnh cho tiện ích. Giữ Chrome mở, xem nhật ký trong cửa sổ tiện ích; trang này tự cập nhật.'; kaloPoll = 20;
 }
+function kJobCard(j){
+  const p = j.progress, st = j.status, now = Date.now();
+  const pct = p && p.total ? Math.min(100, Math.round(((Math.max(p.step, 1) - 1) + (p.of ? Math.min(p.n / p.of, 1) : (p.n ? 1 : 0))) / p.total * 100)) : 0;
+  const bar = p ? '<div style="height:6px;background:#EAE6FA;border-radius:99px;margin-top:8px"><div style="height:6px;border-radius:99px;background:linear-gradient(90deg,#6B5BC9,#4B3F8F);width:' + (st === 'done' ? 100 : pct) + '%"></div></div>' : '';
+  const stale = st === 'running' && p && now - (p.at || 0) > 10 * 60000;
+  const wait = st === 'pending' && now - (j.createdAt || 0) > 3 * 60000;
+  const line = p ? '<div style="margin-top:4px">' + (st === 'done' ? '' : 'Bước ' + p.step + '/' + p.total + ': ') + esc(p.msg) + ' <span class="muted">· ' + when(p.at) + '</span></div>' : '';
+  const chip = { pending: 'đang chờ tiện ích', running: 'đang chạy', error: 'lỗi', done: 'xong' }[st] || st;
+  const cls = st === 'error' || stale ? 'err' : 'note';
+  const body = st === 'error' ? '<div style="margin-top:4px"><b>Lỗi:</b> ' + esc(j.error || 'không rõ') + '</div><div class="muted">Copy dòng lỗi này hỏi Claude để sửa, hoặc bấm chạy lại.</div>'
+    : st === 'pending' ? '<div style="margin-top:4px" class="muted">Đang chờ tiện ích Chrome nhận việc (vài giây đến 1 phút, Chrome chính phải đang mở và tiện ích đã tải lại bản mới).' + (wait ? ' <b>Đã chờ hơn 3 phút:</b> bấm "Nhắc tiện ích" hoặc tải lại trang (F5), kiểm tra tiện ích đã bật.' : '') + '</div>'
+    : line + (stale ? '<div style="margin-top:4px"><b>Không có tiến độ mới hơn 10 phút.</b> Có thể tiện ích đã dừng (Chrome tắt hoặc tải lại tiện ích). Bấm chạy lại.</div>' : '');
+  const btns = (st === 'pending' ? '<button class="sec" data-krun="kalo_new">Nhắc tiện ích</button> ' : '') + (st !== 'running' || stale ? '<button class="sec" data-krerun="' + esc(j.id) + '">Chạy lại</button>' : '');
+  return '<div class="' + cls + '" style="margin-bottom:10px"><div class="pb-h" style="margin:0"><b>' + esc(j.title || '') + '</b><span class="pb-chip">' + chip + '</span><span class="sp"></span><span class="muted" style="font-size:12px">' + when(j.createdAt) + '</span></div>' + body + (st === 'error' ? '' : bar) + (btns ? '<div style="margin-top:8px">' + btns + '</div>' : '') + '</div>';
+}
+async function kRerun(id){
+  const j = (JOBS || []).find(x => x.id === id); if (!j || !j.kalo) return;
+  try{ await api('scan_create', {job: {kind: 'kalo', title: j.title, country: j.country, kalo: j.kalo, by: NAME}}); window.postMessage({lsQuet: 'kalo_new'}, '*'); kaloPoll = 12; await loadJobs(true); loadKalo(); }catch(e){ alert(e.message); }
+}
 async function loadKalo(){
   try{ const d = await api('kalo_list'); KALO = d.items || [];
     const jm = j => { const t = (j.kalo && j.kalo.type) || 'brandvideo'; return t === 'discover' ? 'shop' : t; };
-    const pend = (JOBS || []).filter(j => j.kind === 'kalo' && (j.status === 'pending' || j.status === 'running') && jm(j) === KMODE).map(j => '<div class="note" style="margin-bottom:10px"><b>' + esc(j.title) + '</b> · ' + (j.status === 'running' ? 'tiện ích Chrome đang quét...' : 'đang chờ tiện ích Chrome nhận việc (vài giây đến 1 phút, Chrome chính phải đang mở).') + '</div>').join('');
-    const errJobs = (JOBS || []).filter(j => j.kind === 'kalo' && j.status === 'error' && jm(j) === KMODE && Date.now() - (j.finishedAt || 0) < 2 * 86400000).slice(0, 3).map(j => '<div class="err" style="margin-bottom:10px"><b>Lần quét "' + esc(j.title || '') + '" bị lỗi:</b> ' + esc(j.error || 'không rõ') + '<div class="muted">Copy dòng này hỏi Claude để sửa, rồi gửi lại yêu cầu quét.</div></div>').join('');
+    const dayAgo = Date.now() - 86400000;
+    const jlist = (JOBS || []).filter(j => j.kind === 'kalo' && jm(j) === KMODE && (j.status === 'pending' || j.status === 'running' || (j.status === 'error' && Date.now() - (j.finishedAt || 0) < 2 * 86400000) || (j.status === 'done' && j.kalo && j.kalo.type === 'discover' && (j.finishedAt || 0) > dayAgo))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 4);
+    const pend = jlist.map(kJobCard).join(''), errJobs = '';
     const isBV = k => k.kind === 'brandvideo';
     const bv = KALO.filter(isBV), other = KALO.filter(k => !isBV(k) && k.kind === KMODE);
     if (KOPEN && KMODE !== 'brandvideo'){ setKMode('brandvideo'); } else if (document.querySelectorAll('[data-kmode]').length) { document.querySelectorAll('[data-kmode]').forEach(t => { const n = t.querySelector('.n'); if (n) n.textContent = KMODE_N(t.dataset.kmode, KALO); }); }
@@ -626,6 +646,7 @@ async function loadKalo(){
     document.querySelectorAll('[data-kd]').forEach(b => b.onclick = async () => { if (confirm('Xóa?')) { await api('kalo_del', {id: b.dataset.kd}); KOPEN = (KALO.find(x => x.id === b.dataset.kd) || {}).parent || ''; loadKalo(); } });
     document.querySelectorAll('[data-kdet]').forEach(b => b.onclick = () => { const [id, i] = b.dataset.kdet.split('|'); showDet(id, +i); });
     document.querySelectorAll('[data-krun]').forEach(b => b.onclick = () => kRun(b.dataset.krun, b.dataset.kid));
+    document.querySelectorAll('[data-krerun]').forEach(b => b.onclick = () => kRerun(b.dataset.krerun));
     document.querySelectorAll('[data-kcopy]').forEach(b => b.onclick = () => { const k = KALO.find(x => x.id === b.dataset.kcopy) || {}; const t = 'Phân tích thư mục "' + (k.title || k.id) + '" (id: ' + k.id + ') trên trang quet theo skill lightsoul-kalo-brand-scan: đọc lời thoại đã chép (nếu có), viết phân tích từng video, lưu Kho ad, rồi viết bản chiến lược 5 phần.'; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = 'Đã copy, dán cho Claude'; }).catch(() => prompt('Copy lệnh này:', t)); });
     const m = /#kd=([^|&]+)\|(\d+)/.exec(location.hash); if (m && !KDONE){ KDONE = true; KOPEN = decodeURIComponent(m[1]); showDet(KOPEN, +m[2]); }
     else { const f = /#kalo=([^&|]+)/.exec(location.hash); if (f && !KDONE){ KDONE = true; KOPEN = decodeURIComponent(f[1]); loadKalo(); } }
