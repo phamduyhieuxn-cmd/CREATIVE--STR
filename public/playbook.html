@@ -351,6 +351,7 @@ async function autoRender(){
 function hashGo(){
   const h = location.hash || ''; let m;
   if ((m = /item=([\w]+)/.exec(h))){ const it = (D.items || []).find(x => x.id === m[1]); if (it){ TAB = it.status; TOPIC = ''; render(); const el = $('it-' + it.id); if (el){ let p = el.parentElement; while (p){ if (p.tagName === 'DETAILS') p.open = true; p = p.parentElement; } el.scrollIntoView({block: 'center'}); el.style.outline = '3px solid var(--acc2, #6B5BC9)'; } } }
+  else if ((m = /video=([\w-]{11})/.exec(h))){ TAB = 'videos'; VID = m[1]; TOPIC = ''; render(); window.scrollTo(0, 0); }
   else if ((m = /tab=(\w+)/.exec(h))){ TAB = m[1]; TOPIC = ''; render(); }
 }
 let HASHDONE = false;
