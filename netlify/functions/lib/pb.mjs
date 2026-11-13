@@ -60,23 +60,67 @@ export async function gemini(parts, opt) {
   }
   throw new Error("Gemini lỗi (" + last.slice(0, 200) + ")");
 }
-// ---------- Claude kiểm lại bản Gemini viết ----------
-export async function claudeReview(src, tomTat, items) {
+// ---------- Firecrawl: lấy phụ đề YouTube ----------
+const mmss = (ms) => { const t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(sec).padStart(2, "0"); };
+function stampText(segs) {
+  const out = []; let cur = "", t0 = 0;
+  for (const g of segs) {
+    if (!cur) t0 = g.start_ms || 0;
+    cur += " " + String(g.text || "").replace(/\s+/g, " ").trim();
+    if ((g.start_ms || 0) - t0 >= 30000) { out.push("[" + mmss(t0) + "] " + cur.trim()); cur = ""; }
+  }
+  if (cur.trim()) out.push("[" + mmss(t0) + "] " + cur.trim());
+  return out.join("\n");
+}
+export async function fcTranscript(id) {
+  const key = process.env.FIRECRAWL_API_KEY;
+  if (!key) return { ok: false, why: "Chưa có FIRECRAWL_API_KEY" };
+  try {
+    const r = await fetch("https://api.firecrawl.dev/v2/scrape", {
+      method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({ alexandria: { provider: "youtube-com", capability: "videos/video_transcript", options: { video_id: id } } }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.success === false) return { ok: false, why: S((j.error && (j.error.message || j.error)) || j.message || "HTTP " + r.status, 200) };
+    const a = (((j.data || {}).alexandria) || [])[0] || {};
+    if (a.error) return { ok: false, why: S(a.error.message || a.error.code || JSON.stringify(a.error), 200) };
+    const d = a.data || {};
+    const segs = Array.isArray(d.segments) ? d.segments : [];
+    if (!d.has_transcript || !segs.length) return { ok: false, why: "Video không có phụ đề" };
+    const last = segs[segs.length - 1];
+    return { ok: true, lang: d.language_code || "", kind: d.kind || "", title: d.title || "", text: stampText(segs), chars: S(d.full_text, 1e7).length, durMs: (last.start_ms || 0) + (last.duration_ms || 0) };
+  } catch (e) { return { ok: false, why: S(e.message, 200) }; }
+}
+async function claudeCall(prompt, maxTokens) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return { ok: false, why: "Chưa có ANTHROPIC_API_KEY" };
-  const prompt = "Bạn là biên tập viên kiểm bài cho Playbook quảng cáo Meta của thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Một AI khác (Gemini) đã xem video và viết các mục kiến thức dưới đây. Bạn KHÔNG xem được video, chỉ kiểm tính nhất quán và chất lượng. Với mỗi mục: (1) so 'trich' (trích dẫn/diễn đạt lại từ video) với phần tóm tắt, có mục nào khẳng định vượt quá điều trích dẫn cho thấy không; (2) loại số liệu, tên riêng, mốc cụ thể không có trong trích dẫn; (3) sửa chỗ mơ hồ, chung chung; (4) 'applyForLightsoul' phải cụ thể cho LIGHTSOUL, nếu bịa thì viết lại thận trọng; (5) giữ nguyên nếu đã tốt. Không thêm kiến thức ngoài video.\n" +
-    "Trả về JSON đúng dạng {\"items\":[{\"i\":0,\"verdict\":\"ok|sua|nghi_ngo\",\"note\":\"1 câu tiếng Việt nói đã sửa gì hoặc nghi ngờ gì\",\"title\":\"\",\"summary\":\"\",\"points\":[],\"applyForLightsoul\":\"\"}]}. Với verdict ok để trống các trường sửa. Với sua điền bản đã sửa đầy đủ. Với nghi_ngo giữ bản gốc và ghi lý do trong note.\n\nVideo: " + S(src.title, 200) + " (" + S(src.channel, 80) + ")\nTóm tắt Gemini: " + S(tomTat, 500) + "\nCác mục:\n" + JSON.stringify(items.map((x, i) => ({ i, title: x.title, summary: x.summary, points: x.points, applyForLightsoul: x.applyForLightsoul, trich: x.trich || "" })));
   try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", max_tokens: 4000, messages: [{ role: "user", content: prompt }] }),
+      body: JSON.stringify({ model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", max_tokens: maxTokens, messages: [{ role: "user", content: prompt }] }),
     });
     const j = await r.json();
     if (!r.ok) return { ok: false, why: ((j.error && j.error.message) || "HTTP " + r.status).slice(0, 200) };
     const txt = (j.content || []).map((c) => c.text || "").join("");
-    const d = parseJson(txt.slice(txt.indexOf("{")));
-    return { ok: true, items: Array.isArray(d.items) ? d.items : [] };
+    const i = txt.indexOf("{");
+    return { ok: true, data: parseJson(i >= 0 ? txt.slice(i) : txt) };
   } catch (e) { return { ok: false, why: S(e.message, 200) }; }
+}
+// Claude đọc phụ đề gốc và viết bản phân tích sâu theo khung của Playbook
+export async function claudeDeep(v, tr) {
+  const prompt = "Bạn là chuyên gia quảng cáo Meta, đang viết bản phân tích sâu một video cho Playbook của thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Chỉ dựa vào PHỤ ĐỀ GỐC bên dưới (phụ đề tự sinh có thể sai thuật ngữ, hãy hiểu theo ngữ cảnh). Không thêm kiến thức ngoài video, không bịa số liệu. Viết tiếng Việt, cụ thể, có mốc thời gian dạng (mm:ss) khi nêu ý.\n" +
+    "Trả về JSON đúng dạng: {\"tom_tat\":\"4-6 câu: luận điểm chính, video dạy gì\",\"giai_doan\":\"một trong nghien_cuu|chien_luoc|san_xuat|test|scale|chan_doan|nen|offer\",\"giai_doan_phu\":[\"tối đa 3 giai đoạn khác\"],\"cau_truc\":[{\"phan\":\"tên phần (mm:ss-mm:ss)\",\"noi_dung\":\"2-4 câu nói phần này làm gì\"}],\"bai_hoc\":[{\"y\":\"ý ngắn\",\"giai_thich\":\"giải thích\",\"vi_du\":\"ví dụ trong video\"}],\"thuat_ngu\":[{\"ten\":\"\",\"nghia\":\"\"}],\"sai_lam\":[\"sai lầm người nói cảnh báo\"],\"ap_dung\":[\"việc cụ thể làm được cho LIGHTSOUL\"],\"nguoi_noi_ban_gi\":\"người nói bán gì, thiên kiến gì\",\"danh_gia\":\"đánh giá độ đáng tin và độ hợp với LIGHTSOUL, 2-3 câu\"}\n" +
+    "Số lượng: cau_truc 5-10 phần, bai_hoc 5-8, thuat_ngu 3-6, sai_lam 3-6, ap_dung 4-7.\n\nVideo: " + S(v.title, 200) + " (" + S(v.channel, 80) + ")\nPHỤ ĐỀ GỐC (có mốc thời gian):\n" + S(tr.text, 180000);
+  return claudeCall(prompt, 9000);
+}
+
+// ---------- Claude kiểm lại bản Gemini viết ----------
+export async function claudeReview(src, tomTat, items, tr) {
+  const prompt = (tr && tr.ok ? "Bạn là biên tập viên kiểm bài cho Playbook quảng cáo Meta của thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Một AI khác (Gemini) đã đọc PHỤ ĐỀ GỐC của video và viết các mục kiến thức dưới đây. Bạn có chính phụ đề gốc ở cuối, hãy ĐỐI CHIẾU từng mục với phụ đề (phụ đề tự sinh có thể sai thuật ngữ): ý có thật sự được nói không, số liệu và tên riêng có trong phụ đề không, 'trich' có đúng nguyên văn không, 'applyForLightsoul' có bám ý video không. Sửa cho đúng phụ đề; nếu ý không có trong phụ đề thì verdict nghi_ngo và nói rõ. Ghi mốc thời gian (mm:ss) của đoạn làm bằng chứng vào note.\n" : "") + (tr && tr.ok ? "" : "Bạn là biên tập viên kiểm bài cho Playbook quảng cáo Meta của thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Một AI khác (Gemini) đã xem video và viết các mục kiến thức dưới đây. Bạn KHÔNG xem được video, chỉ kiểm tính nhất quán và chất lượng. Với mỗi mục: (1) so 'trich' (trích dẫn/diễn đạt lại từ video) với phần tóm tắt, có mục nào khẳng định vượt quá điều trích dẫn cho thấy không; (2) loại số liệu, tên riêng, mốc cụ thể không có trong trích dẫn; (3) sửa chỗ mơ hồ, chung chung; (4) 'applyForLightsoul' phải cụ thể cho LIGHTSOUL, nếu bịa thì viết lại thận trọng; (5) giữ nguyên nếu đã tốt. Không thêm kiến thức ngoài video.\n") +
+    "Trả về JSON đúng dạng {\"items\":[{\"i\":0,\"verdict\":\"ok|sua|nghi_ngo\",\"note\":\"1 câu tiếng Việt nói đã sửa gì hoặc nghi ngờ gì\",\"title\":\"\",\"summary\":\"\",\"points\":[],\"applyForLightsoul\":\"\"}]}. Với verdict ok để trống các trường sửa. Với sua điền bản đã sửa đầy đủ. Với nghi_ngo giữ bản gốc và ghi lý do trong note.\n\nVideo: " + S(src.title, 200) + " (" + S(src.channel, 80) + ")\nTóm tắt Gemini: " + S(tomTat, 500) + "\nCác mục:\n" + JSON.stringify(items.map((x, i) => ({ i, title: x.title, summary: x.summary, points: x.points, applyForLightsoul: x.applyForLightsoul, trich: x.trich || "" }))) + (tr && tr.ok ? "\n\nPHỤ ĐỀ GỐC (có mốc thời gian):\n" + S(tr.text, 180000) : "");
+  const c = await claudeCall(prompt, 4500);
+  if (!c.ok) return c;
+  return { ok: true, items: Array.isArray(c.data.items) ? c.data.items : [] };
 }
 const parseJson = (t) => { const s = String(t).replace(/^```(?:json)?/i, "").replace(/```\s*$/, "").trim(); return JSON.parse(s); };
 
@@ -157,16 +201,19 @@ export async function learnVideos(videos) {
   for (const v of videos.slice(0, 6)) {
     try {
       const existing = (await readAll(pb, "item/")).filter((i) => ["new", "approved", "duplicate"].includes(i.status)).slice(-150).map((i) => "- " + i.title).join("\n");
+      const tr = await fcTranscript(v.id);
       const prompt = "Bạn là chuyên gia quảng cáo Meta/Facebook và creative cho thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Xem video YouTube này và rút ra KIẾN THỨC ÁP DỤNG ĐƯỢC về quảng cáo, creative, angle, offer, test, scale, đo lường. Bỏ quảng cáo khóa học, chuyện phiếm.\n" +
-        "Trả về JSON đúng dạng {\"tom_tat\":\"2 câu nói video nói về gì\",\"items\":[{\"topic\":\"kỹ năng ngắn gọn 2-4 chữ\",\"title\":\"tên ý một dòng\",\"summary\":\"giải thích 2-3 câu\",\"points\":[\"ý chính 1\",\"ý chính 2\"],\"applyForLightsoul\":\"cách dùng cụ thể cho LIGHTSOUL, hook khẳng định, không bịa số\",\"stage\":\"một trong nghien_cuu|chien_luoc|san_xuat|test|scale|chan_doan|nen|offer\",\"trich\":\"1-2 câu trích hoặc diễn đạt sát lời trong video làm bằng chứng, kèm mốc thời gian nếu nhớ\",\"duplicateOf\":\"tiêu đề mục đã có nếu ý này trùng, nếu không thì chuỗi rỗng\"}]}\n" +
+        "Trả về JSON đúng dạng {\"tom_tat\":\"2 câu nói video nói về gì\",\"items\":[{\"topic\":\"kỹ năng ngắn gọn 2-4 chữ\",\"title\":\"tên ý một dòng\",\"summary\":\"giải thích 2-3 câu\",\"points\":[\"ý chính 1\",\"ý chính 2\"],\"applyForLightsoul\":\"cách dùng cụ thể cho LIGHTSOUL, hook khẳng định, không bịa số\",\"stage\":\"một trong nghien_cuu|chien_luoc|san_xuat|test|scale|chan_doan|nen|offer\",\"trich\":\"1-2 câu trích nguyên văn hoặc sát lời trong video làm bằng chứng, kèm mốc thời gian [mm:ss] nếu có\",\"duplicateOf\":\"tiêu đề mục đã có nếu ý này trùng, nếu không thì chuỗi rỗng\"}]}\n" +
         "Tối đa 6 mục, chỉ lấy mục có giá trị thật. Tiếng Việt. Các mục ĐÃ CÓ (đánh dấu duplicateOf nếu trùng ý):\n" + (existing || "(chưa có)");
-      const g = await gemini([{ fileData: { fileUri: "https://www.youtube.com/watch?v=" + v.id } }, { text: prompt }], { json: true });
+      const g = await gemini(tr.ok
+        ? [{ text: prompt.replace("Xem video YouTube này", "Đọc PHỤ ĐỀ GỐC (có mốc thời gian) của một video YouTube bên dưới") + "\n\nPHỤ ĐỀ GỐC:\n" + S(tr.text, 180000) }]
+        : [{ fileData: { fileUri: "https://www.youtube.com/watch?v=" + v.id } }, { text: prompt }], { json: true });
       const data = parseJson(g.text);
       const items = Array.isArray(data.items) ? data.items.slice(0, 6) : [];
       const src = { title: S(v.title, 200), channel: S(v.channel || v.source, 80), url: "https://www.youtube.com/watch?v=" + v.id, date: S((v.published || "").slice(0, 10), 20) };
       const saved = [];
       const drafts = items.filter((it) => it && it.title);
-      const rv = drafts.length ? await claudeReview(src, data.tom_tat, drafts.map((it) => ({ title: S(it.title, 160), summary: S(it.summary, 1200), points: it.points || [], applyForLightsoul: S(it.applyForLightsoul, 600), trich: S(it.trich, 500) }))) : { ok: false, why: "" };
+      const rv = drafts.length ? await claudeReview(src, data.tom_tat, drafts.map((it) => ({ title: S(it.title, 160), summary: S(it.summary, 1200), points: it.points || [], applyForLightsoul: S(it.applyForLightsoul, 600), trich: S(it.trich, 500) })), tr) : { ok: false, why: "" };
       let ri = -1;
       for (const it of items) {
         if (!it || !it.title) continue;
@@ -181,7 +228,7 @@ export async function learnVideos(videos) {
         const review = rev ? { by: "Claude", verdict: ["ok", "sua", "nghi_ngo"].includes(rev.verdict) ? rev.verdict : "ok", note: S(rev.note, 300), at: Date.now() } : { by: "Gemini", verdict: "chua_kiem", note: rv.ok ? "Claude không trả kết quả cho mục này" : S(rv.why, 200), at: Date.now() };
         const dup = S(it.duplicateOf, 160);
         const item = { id: uid("it_"), topic: S(it.topic, 60) || "Khác", title: S(it.title, 160), summary: S(it.summary, 1200), points: (it.points || []).slice(0, 8).map((p) => S(p, 400)), status: dup ? "duplicate" : "new", trich: S(it.trich, 500),
-          matchSkill: dup ? "Mục đã có trong Playbook" : "", matchNote: dup ? "Trùng ý với: " + dup : "", applyForLightsoul: S(it.applyForLightsoul, 600), source: src, stage: STAGES[it.stage] ? it.stage : "", createdAt: Date.now(), decision: "", auto: true, review };
+          matchSkill: dup ? "Mục đã có trong Playbook" : "", matchNote: dup ? "Trùng ý với: " + dup : "", applyForLightsoul: S(it.applyForLightsoul, 600), source: src, stage: STAGES[it.stage] ? it.stage : "", createdAt: Date.now(), decision: "", auto: true, review, basis: tr.ok ? "phụ đề gốc" : "Gemini xem video" };
         await pb.setJSON("item/" + item.id, item);
         saved.push(item); dup ? dups++ : newItems++;
       }
@@ -189,8 +236,17 @@ export async function learnVideos(videos) {
       await pb.setJSON("seen", [...new Set([...seen, v.id])].slice(-3000));
       const q = (await pb.get("tg/queue", { type: "json" })) || {}; delete q[v.id]; await pb.setJSON("tg/queue", q);
       read++;
+      let deepNote = "";
+      if (tr.ok) {
+        const dp = await claudeDeep(v, tr);
+        if (dp.ok && dp.data && dp.data.tom_tat) {
+          const d = dp.data;
+          await pb.setJSON("vid/" + v.id, Object.assign({}, d, { id: v.id, tieu_de: S(v.title, 200), kenh: S(v.channel || v.source, 80), ngay: S((v.published || "").slice(0, 10), 20), do_dai: Math.max(1, Math.round(tr.durMs / 60000)) + " phút", giai_doan: STAGES[d.giai_doan] ? d.giai_doan : "", lien_ket: [], auto: true, by: "Claude (từ phụ đề Firecrawl)", updatedAt: Date.now() }));
+          deepNote = "\n📘 Claude đã viết bản phân tích sâu: " + (Array.isArray(d.bai_hoc) ? d.bai_hoc.length : 0) + " bài học. Xem ở Playbook, thẻ Theo video.";
+        } else deepNote = "\n⚠️ Claude chưa viết được bản phân tích sâu: " + esc(S(dp.why || "kết quả rỗng", 150));
+      }
       const fresh = saved.filter((x) => x.status === "new");
-      await sendTg("🎬 <b>" + esc(v.title) + "</b> <i>(" + esc(src.channel) + ")</i>\n" + esc(S(data.tom_tat, 400)) + "\n→ " + fresh.length + " kiến thức mới" + (saved.length - fresh.length ? ", " + (saved.length - fresh.length) + " trùng" : "") + (fresh.length ? ". Duyệt từng mục bên dưới:" : "."));
+      await sendTg("🎬 <b>" + esc(v.title) + "</b> <i>(" + esc(src.channel) + ")</i>\n" + esc(S(data.tom_tat, 400)) + "\n" + (tr.ok ? "📄 Có phụ đề gốc (" + esc(tr.lang) + (tr.kind === "asr" ? ", tự sinh" : "") + ", ~" + Math.round(tr.durMs / 60000) + " phút), Claude đã đối chiếu." : "⚠️ Không lấy được phụ đề (" + esc(S(tr.why, 100)) + "): Gemini xem video, chưa có bằng chứng gốc.") + deepNote + "\n→ " + fresh.length + " kiến thức mới" + (saved.length - fresh.length ? ", " + (saved.length - fresh.length) + " trùng" : "") + (fresh.length ? ". Duyệt từng mục bên dưới:" : "."));
       for (const x of fresh) {
         await sendTg("<b>" + esc(x.title) + "</b>\n<i>" + esc(x.topic) + (x.stage ? " · " + esc(STAGES[x.stage]) : "") + "</i>\n" + ({ ok: "✅ Claude đã kiểm: khớp", sua: "✏️ Claude đã sửa: " + esc(S(x.review.note, 160)), nghi_ngo: "⚠️ Claude nghi ngờ: " + esc(S(x.review.note, 160)), chua_kiem: "⏳ Gemini viết, chưa được Claude kiểm" }[x.review.verdict] || "") + "\n" + esc(S(x.summary, 500)) + (x.applyForLightsoul ? "\n\n<b>Áp dụng:</b> " + esc(S(x.applyForLightsoul, 300)) : "") + "\n\n<a href=\"" + BASE() + "/playbook.html#item=" + x.id + "\">Mở trong Playbook</a>",
           [[{ text: "✅ Duyệt", callback_data: "ap:" + x.id }, { text: "🗑 Bỏ", callback_data: "rj:" + x.id }]]);
