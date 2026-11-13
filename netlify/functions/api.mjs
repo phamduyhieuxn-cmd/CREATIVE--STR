@@ -1,5 +1,5 @@
 import { getStore } from "@netlify/blobs";
-import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem } from "./lib/pb.mjs";
+import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem, backfillEvidence } from "./lib/pb.mjs";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
@@ -448,6 +448,7 @@ export default async (req) => {
         return json({ ok: true });
       }
       if (b.action === "playbook_system_rebuild") { await triggerSysRebuild(); const lst = await pb.get("sys/last", { type: "json" }); return json({ ok: true, started: true, last: lst || null }); }
+      if (b.action === "playbook_evidence_backfill") { const r = await backfillEvidence(); return json({ ok: true, ...r }); }
       if (b.action === "playbook_del") { await pb.delete("item/" + S(b.id, 80)); return json({ ok: true }); }
       if (b.action === "playbook_run_del") { await pb.delete("run/" + S(b.id, 80)); return json({ ok: true }); }
       if (b.action === "playbook_run_put") {
