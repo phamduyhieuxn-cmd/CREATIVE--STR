@@ -356,6 +356,57 @@ export async function proposeSystem(stamp) {
   if (added) await sendTg("🧩 <b>Hệ thống đề xuất " + added + " bổ sung</b> cho Bản đồ từ kiến thức bạn vừa duyệt (nguyên lý, cách làm, mâu thuẫn...). Duyệt để ghi vào Bản đồ:\n" + BASE() + "/playbook.html#tab=system");
   return { ok: true, proposed: added };
 }
+// ---------- Quy trình làm chi tiết cho từng giai đoạn ----------
+// Claude soạn từ ý đã duyệt + phân tích sâu các video của giai đoạn. Lần đầu ghi thẳng vào proc/<key>;
+// các lần sau chỉ ghi vào proc_draft/<key> (bản đề xuất) để bạn duyệt mới thay bản đang dùng.
+export async function buildProcess(keys, opt) {
+  const o = opt || {};
+  const pb = pbStore();
+  const sys = await pb.get("system", { type: "json" });
+  if (!sys) return { skipped: "chưa có bản đồ hệ thống" };
+  const nodes = (sys.giai_doan || []).concat(sys.lop_nen || []).filter((g) => !keys || !keys.length || keys.includes(g.key));
+  const items = (await readAll(pb, "item/")).filter((i) => i.status === "approved");
+  const vids = await readAll(pb, "vid/");
+  const out = { made: [], drafted: [], failed: [] };
+  const one = async (g) => {
+    const its = items.filter((i) => i.stage === g.key).slice(0, 25);
+    const vs = vids.filter((v) => v.giai_doan === g.key || (v.giai_doan_phu || []).includes(g.key)).slice(0, 6);
+    const cur = await pb.get("proc/" + g.key, { type: "json" });
+    const src = "Giai đoạn: " + g.ten + (g.cau_hoi ? " (câu hỏi: " + g.cau_hoi + ")" : "") + "\nTóm tắt: " + S(g.tom_tat, 800) + "\nPhân tích hiện có: " + S(JSON.stringify(g.phan_tich || {}), 3500) +
+      "\n\nÝ ĐÃ DUYỆT:\n" + its.map((i) => "- " + S(i.title, 120) + ": " + S(i.summary, 300) + (i.applyForLightsoul ? " | Áp dụng: " + S(i.applyForLightsoul, 200) : "") + " [" + S(i.source && i.source.title, 70) + "]").join("\n") +
+      "\n\nPHÂN TÍCH SÂU VIDEO:\n" + vs.map((v) => "# " + S(v.tieu_de, 100) + " (" + S(v.kenh, 40) + "): " + S(JSON.stringify({ bai_hoc: (v.bai_hoc || []).slice(0, 6).map((b) => b.y + ": " + b.giai_thich), sai_lam: v.sai_lam, ap_dung: v.ap_dung }), 1800)).join("\n");
+    const prompt = "Bạn viết QUY TRÌNH LÀM chi tiết, dùng được ngay, cho thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp) ở giai đoạn này của hệ thống creative Meta Ads. Chỉ dựa vào tài liệu bên dưới; không thêm kiến thức ngoài, không bịa số liệu. Con số ngưỡng (CTR, tần suất, ngân sách...) chỉ được đưa vào khi tài liệu có, và phải ghi nguồn; nếu cần con số mà tài liệu không có, ghi [lấy số LIGHTSOUL] và đưa vào can_so_lieu_lightsoul. Mỗi bước phải cụ thể đến mức người mới đọc xong làm được: ai làm gì, làm thế nào, xong thì ra cái gì. Viết tiếng Việt, không emoji.\n" +
+      "Trả về JSON đúng dạng: {\"muc_tieu\":\"1-2 câu\",\"khi_nao\":\"khi nào chạy quy trình này, bao lâu một lần\",\"dau_vao\":[\"cần có gì trước khi bắt đầu\"],\"buoc\":[{\"ten\":\"tên bước\",\"lam_gi\":\"2-4 câu cụ thể\",\"ket_qua\":\"đầu ra của bước\",\"nguon\":\"tên video hoặc ý làm căn cứ\"}],\"quy_tac_quyet_dinh\":[{\"neu\":\"điều kiện\",\"thi\":\"việc làm\",\"nguon\":\"\"}],\"mau\":[{\"ten\":\"tên biểu mẫu\",\"noi_dung\":\"khung điền sẵn, chỗ cần điền ghi [..]\"}],\"dau_ra\":[\"sản phẩm cuối của giai đoạn\"],\"kiem_tra\":[\"câu tự kiểm sau khi làm xong\"],\"can_so_lieu_lightsoul\":[\"số cần lấy từ dữ liệu LIGHTSOUL thay vì số của diễn giả\"],\"ghi_chu_do_tin_cay\":\"chỗ nào chỉ là lời một diễn giả, cần kiểm chứng\"}\n" +
+      "Số lượng: buoc 5-9, quy_tac_quyet_dinh 3-7, mau 1-3 (ngắn).\n" + (cur ? "\nĐÂY LÀ BẢN CẬP NHẬT: bản đang dùng là " + S(JSON.stringify(cur), 5000) + "\nGiữ nguyên phần còn đúng, chỉ sửa và thêm theo ý mới.\n" : "") + "\n" + src;
+    const c = await claudeCall(prompt, 14000);
+    if (!c.ok || !c.data || !Array.isArray(c.data.buoc) || !c.data.buoc.length) { out.failed.push(g.key + ": " + (c.why || "kết quả không đúng dạng")); return; }
+    const d = Object.assign({}, c.data, { at: Date.now(), tu: its.length + " ý đã duyệt, " + vs.length + " video" });
+    if (cur && !o.force) { await pb.setJSON("proc_draft/" + g.key, d); out.drafted.push(g.key); }
+    else { await pb.setJSON("proc/" + g.key, d); out.made.push(g.key); }
+  };
+  for (let i = 0; i < nodes.length; i += 4) await Promise.all(nodes.slice(i, i + 4).map((g) => one(g).catch((e) => out.failed.push(g.key + ": " + S(e.message, 120)))));
+  await pb.setJSON("proc/last", { at: Date.now(), made: out.made.length, drafted: out.drafted.length, failed: out.failed.slice(0, 4) });
+  const touched = new Set([...out.made, ...out.drafted]);
+  if (touched.size) { const seen = (await pb.get("sys/procseen", { type: "json" })) || []; await pb.setJSON("sys/procseen", [...new Set([...seen, ...items.filter((i) => touched.has(i.stage)).map((i) => i.id)])].slice(-1500)); }
+  if (out.made.length || out.drafted.length) await sendTg("🛠 <b>Quy trình làm đã " + (out.drafted.length ? "có bản cập nhật chờ bạn duyệt" : "được soạn") + "</b> cho " + (out.made.length + out.drafted.length) + " giai đoạn.\n" + BASE() + "/playbook.html#tab=system");
+  return out;
+}
+// tự soạn lại quy trình của giai đoạn nào có từ 3 ý đã duyệt mới kể từ lần soạn trước
+export async function autoProcess(stamp) {
+  const pb = pbStore();
+  const dirty = await pb.get("sys/dirty", { type: "json" });
+  if (stamp && dirty && dirty.at !== stamp) return { skipped: "có lần duyệt mới hơn" };
+  const seen = new Set((await pb.get("sys/procseen", { type: "json" })) || []);
+  const items = (await readAll(pb, "item/")).filter((i) => i.status === "approved" && i.stage && !seen.has(i.id));
+  const cnt = {};
+  for (const i of items) cnt[i.stage] = (cnt[i.stage] || 0) + 1;
+  const keys = Object.keys(cnt).filter((k) => cnt[k] >= 3);
+  if (!keys.length) return { ok: true, keys: [] };
+  const r = await buildProcess(keys, {});
+  const done = new Set(keys);
+  await pb.setJSON("sys/procseen", [...seen, ...items.filter((i) => done.has(i.stage)).map((i) => i.id)].slice(-1500));
+  return r;
+}
 const ytId = (u) => { const m = String(u || "").match(/(?:v=|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ""; };
 export async function rebuildSystem(stamp) {
   const pb = pbStore();
@@ -461,6 +512,8 @@ export async function buildDigest(opt) {
     body += sec("📊", "Chỉ số cần theo dõi", P.chi_bao, 5, 140, false);
     body += sec("💡", "Áp dụng cho LIGHTSOUL", P.lightsoul, 5, 260, false);
     body += sec("🔎", "Lưu ý, cần kiểm chứng", P.luu_y, 3, 220, false);
+    const PR = await pb.get("proc/" + g.key, { type: "json" });
+    if (PR && Array.isArray(PR.buoc) && PR.buoc.length) body += "\n\n🛠 <b>Quy trình làm:</b> " + PR.buoc.slice(0, 9).map((b) => esc(S(b.ten, 50))).join(" → ") + "\n<a href=\"" + BASE() + "/playbook.html#tab=system\">Xem từng bước chi tiết</a>";
     if (g.dau_ra) body += "\n\n📤 <b>Đầu ra của giai đoạn:</b> " + esc(S(g.dau_ra, 220));
     if (P.cach_lam && P.cach_lam.length) body += "\n\n🎯 <b>Việc làm thử hôm nay:</b> " + esc(S(P.cach_lam[0], 300));
     if (pick.length) body += "\n\n📚 <b>Kiến thức bạn đã duyệt cho giai đoạn này</b>\n" + pick.map((i, k) => (k + 1) + ". 📍 <a href=\"" + itemLink(i) + "\">" + esc(i.title) + "</a>").join("\n");
