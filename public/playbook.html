@@ -172,6 +172,52 @@ function copyApproved(){
 const DAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 let KQ = '', KCH = '', KST = '', KT = '', KN = 30;
 function stageNodes(){ const S = D.system || {}; return (S.giai_doan || []).concat(S.lop_nen || []); }
+// ---------- Bảng tiến độ tuần: ✓ tự động (hệ thống làm xong) và ô tick tay (bạn đã đọc/duyệt) ----------
+function weekHtml(){
+  const W = D.weekLog || {ticks:{}, morning:[], evening:[]}, T = W.ticks || {};
+  const pad = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const now = new Date(), todayK = ymd(now), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const hm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  let done = 0, total = 0;
+  const auto = (ok, yes, no) => { total++; if (ok) done++; return ok ? '<span style="color:#1a7f37;font-weight:700">✓ ' + yes + '</span>' : '<span class="muted">○ ' + no + '</span>'; };
+  const man = (key, label) => { total++; const on = !!T[key]; if (on) done++; return '<label style="cursor:pointer;white-space:nowrap"><input type="checkbox" data-tick="' + esc(key) + '" ' + (on ? 'checked' : '') + '> ' + label + '</label>'; };
+  const ls = W.lastscan, scanOk = ls && ls.at >= mon.getTime();
+  const ready = (D.ready || []).filter(r => r.at >= mon.getTime());
+  const vrows = ready.map((r, n) => {
+    const deep = D.deep && D.deep[r.vid], its = D.items.filter(i => i.source && String(i.source.url || '').indexOf(r.vid) >= 0 && i.status !== 'duplicate');
+    const ap = its.filter(i => i.status === 'approved').length, nw = its.filter(i => i.status === 'new').length;
+    return '<tr><td>' + (n + 1) + '</td><td><a href="#video=' + esc(r.vid) + '"><b>' + esc(String(r.title).slice(0, 70)) + '</b></a><div class="muted">' + esc(r.channel) + '</div></td>' +
+      '<td>' + auto(!!(deep && deep.tom_tat), 'Claude đã phân tích', 'chưa có bản Claude') + '</td>' +
+      '<td>' + (r.skipped ? '<span class="muted">bỏ qua: thiếu phụ đề</span>' : auto(!!r.sent, 'đã gửi ' + (r.sentAt ? hm(r.sentAt) + ' ' + ymd(new Date(r.sentAt)).slice(5) : ''), 'chưa gửi (chờ sáng)')) + '</td>' +
+      '<td>' + man('v:' + r.stamp, 'tôi đã xem') + '</td>' +
+      '<td>' + (its.length ? (nw ? '<span class="muted">' + nw + ' chờ duyệt</span>' : '') + (ap ? ' <span style="color:#1a7f37">' + ap + ' đã duyệt</span>' : '') : '<span class="muted">-</span>') + '</td></tr>';
+  }).join('');
+  const G = (D.system || {}).giai_doan || [];
+  const DN = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  const drows = [1, 2, 3, 4, 5, 6, 0].map((dw, k) => {
+    const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k), key = ymd(d), isToday = key === todayK, future = key > todayK;
+    const m = (W.morning || []).find(x => x.date === key), e = (W.evening || []).find(x => x.date === key);
+    let am, pm;
+    if (dw === 0) {
+      const pend = D.items.filter(i => i.status === 'new').length;
+      am = auto(!!m, 'đã nhắc duyệt ' + (m ? hm(m.at) : ''), future ? 'nhắc lúc 8:30' : 'chưa nhắc') + ' · ' + man('d:' + key, 'tôi đã duyệt xong') + ' <span class="muted">(còn ' + pend + ' ý chờ)</span>';
+      pm = auto(!!e, 'đã gửi ôn tuần ' + (e ? hm(e.at) : ''), future ? 'gửi lúc 20:00' : 'chưa gửi') + ' · ' + man('e:' + key, 'tôi đã ôn');
+    } else {
+      const g = G[dw - 1];
+      am = (m && m.empty) ? '<span class="muted">○ không có video hôm đó</span>' : auto(!!(m && m.stamp), 'đã gửi ' + (m ? hm(m.at) : '') + (m && m.title ? ': ' + esc(String(m.title).slice(0, 38)) : ''), future ? 'gửi lúc 8:30' : 'chưa gửi') + (m && m.stamp ? ' · ' + man('m:' + key, 'tôi đã đọc') : '');
+      pm = auto(!!e, 'đã gửi ' + (e ? hm(e.at) : '') + (g ? ' · GĐ ' + (g.so || dw) + ' ' + esc(String(g.ten).slice(0, 26)) : ''), future ? 'gửi lúc 20:00' : 'chưa gửi') + (e ? ' · ' + man('e:' + key, 'tôi đã đọc') : '');
+    }
+    return '<tr' + (isToday ? ' style="background:#f3efff"' : '') + '><td><b>' + DN[dw] + '</b><div class="muted">' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + (isToday ? ' · hôm nay' : '') + '</div></td><td>' + am + '</td><td>' + pm + '</td></tr>';
+  }).join('');
+  const candN = (D.cands || []).length;
+  const head = '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px"><div>' + auto(!!scanOk, 'Thứ Hai đã quét kênh ' + (scanOk ? hm(ls.at) + ' · chọn ' + ls.picked + ' video' : ''), 'chưa quét tuần này') + '</div><div>' + (candN ? '<a href="#" data-go2="sources">Có ' + candN + ' kênh gợi ý chờ bạn Thêm/Bỏ</a>' : '<span class="muted">Không có kênh gợi ý chờ quyết định</span>') + '</div></div>';
+  const pct = total ? Math.round(done * 100 / total) : 0;
+  return '<div class="card"><h2>Tiến độ tuần này (' + pad(mon.getDate()) + '/' + pad(mon.getMonth() + 1) + ' đến Chủ nhật) <span class="muted" style="font-size:13px;font-weight:400">· ' + done + '/' + total + ' bước · ' + pct + '%</span></h2>' +
+    '<div style="height:8px;background:#e8e4f3;border-radius:4px;margin:6px 0 12px"><div style="height:8px;width:' + pct + '%;background:#4b3f9a;border-radius:4px"></div></div>' + head +
+    '<div class="muted" style="margin-bottom:4px">✓ xanh: hệ thống tự đánh dấu khi đã làm xong · ô vuông: bạn tự tick khi đã đọc/duyệt</div>' +
+    (vrows ? '<h3 style="margin:12px 0 4px;font-size:14px">Video của tuần (' + ready.length + ')</h3><div style="overflow-x:auto"><table><tr><th>#</th><th>Video</th><th>① Phân tích</th><th>② Telegram</th><th>③ Bạn</th><th>④ Ý rút ra</th></tr>' + vrows + '</table></div>' : '<p class="muted">Chưa có video nào được chọn cho tuần này. Thứ Hai 8:00 hệ thống sẽ quét và chọn.</p>') +
+    '<h3 style="margin:14px 0 4px;font-size:14px">Từng ngày trong tuần</h3><div style="overflow-x:auto"><table><tr><th>Ngày</th><th>🌅 Sáng 8:30 (phân tích 1 video)</th><th>🌙 Tối 20:00 (kiến thức 1 giai đoạn)</th></tr>' + drows + '</table></div></div>';
+}
 function todayHtml(){
   const S = D.system || {}, G = S.giai_doan || [], dow = new Date().getDay();
   const nNew = cnt('new'), pendSync = D.items.filter(i => i.status === 'approved' && !i.skillSync).length, pendSg = (D.suggest || []).filter(x => x.status === 'pending').length;
@@ -198,7 +244,7 @@ function todayHtml(){
       (d.add.length ? '<div>Thêm <b>' + d.add.length + '</b> ý mới' + (ch.length ? ' từ ' + esc(ch.join(', ')) : '') + ' <span class="muted">(' + d.add.filter(i => i.status === 'new').length + ' chờ duyệt · ' + d.add.filter(i => i.status === 'approved').length + ' đã duyệt · ' + d.add.filter(i => i.status === 'duplicate').length + ' trùng skill)</span></div>' : '') +
       (d.ap.length ? '<div>Đã duyệt <b>' + d.ap.length + '</b> ý:</div><ul style="margin:4px 0 0 18px;padding:0">' + d.ap.slice(0, 6).map(li).join('') + (d.ap.length > 6 ? '<li class="muted">và ' + (d.ap.length - 6) + ' ý nữa</li>' : '') + '</ul>' : '') + '</div>'; }).join('');
   const sysAt = S.autoUpdatedAt || S.updatedAt, last = D.runs[0];
-  return '<div class="card"><h2>Việc cần làm hôm nay</h2>' + (tasks || '<p class="muted">Không có việc tồn. Playbook đang cập nhật.</p>') + '</div>' + lesson +
+  return weekHtml() + '<div class="card"><h2>Việc cần làm hôm nay</h2>' + (tasks || '<p class="muted">Không có việc tồn. Playbook đang cập nhật.</p>') + '</div>' + lesson +
     '<div class="card"><h2>Mới cập nhật</h2><div class="muted" style="margin-bottom:8px">' + (sysAt ? 'Bản đồ hệ thống cập nhật lần cuối: <b>' + when(sysAt) + '</b>' + (S.autoNote ? ' · ' + esc(S.autoNote.slice(0, 160)) : '') : '') + (last ? '<br>Lần quét kênh gần nhất: <b>' + when(last.at) + '</b>' : '') + (D.proposeLast ? '<br>Hệ thống kiểm tra bổ sung cho Bản đồ lần cuối: <b>' + when(D.proposeLast.at) + '</b> · ' + (D.proposeLast.ok ? (D.proposeLast.added ? 'đề xuất ' + D.proposeLast.added + ' bổ sung' : 'không có gì mới cần thêm') : 'lỗi: ' + esc(D.proposeLast.why || '')) : '') + '</div>' +
     (tl ? '<div class="tl">' + tl + '</div>' : '<p class="muted">Chưa có hoạt động.</p>') + '</div>';
 }
@@ -280,7 +326,8 @@ function renderBody(){
   const v = $('view');
   if (TAB === 'today'){
     v.innerHTML = todayHtml();
-    document.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => { TAB = b.dataset.go2; render(); window.scrollTo(0, 0); });
+    document.querySelectorAll('[data-go2]').forEach(b => b.onclick = (ev) => { ev.preventDefault(); TAB = b.dataset.go2; render(); window.scrollTo(0, 0); });
+    document.querySelectorAll('[data-tick]').forEach(c => c.onchange = async () => { c.disabled = true; try{ const r = await api('playbook_tick', {key: c.dataset.tick, done: c.checked, by: NAME}); D.weekLog = D.weekLog || {}; D.weekLog.ticks = r.ticks; render(); }catch(e){ alert(e.message); c.checked = !c.checked; c.disabled = false; } });
   } else if (TAB === 'kho'){
     v.innerHTML = khoHtml(); bindKho();
   } else if (TAB === 'note'){
