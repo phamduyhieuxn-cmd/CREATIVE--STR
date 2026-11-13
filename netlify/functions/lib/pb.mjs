@@ -185,35 +185,56 @@ export async function decideItem(id, status) {
   return it;
 }
 
-// ---------- tóm tắt hằng ngày ----------
+// ---------- lộ trình học hằng ngày: vòng 6 ngày theo 6 giai đoạn, Chủ nhật ôn lại ----------
+const DAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+const itemLink = (i) => BASE() + "/playbook.html#item=" + i.id;
+const vidTitle = async (pb, id) => { const v = await pb.get("vid/" + id, { type: "json" }); return (v && v.tieu_de) || ""; };
+async function aiLines(prompt) { try { return (await gemini([{ text: prompt }])).text.trim(); } catch (e) { return ""; } }
 export async function buildDigest(opt) {
+  const o = opt || {};
   const pb = pbStore();
+  const sys = (await pb.get("system", { type: "json" })) || {};
+  const gd = Array.isArray(sys.giai_doan) && sys.giai_doan.length ? sys.giai_doan : Object.keys(STAGES).slice(0, 6).map((k, n) => ({ key: k, so: n + 1, ten: STAGES[k] }));
+  const vn = new Date(Date.now() + 7 * 3600 * 1000);
+  const dow = o.dow != null ? o.dow : vn.getUTCDay();
   const items = await readAll(pb, "item/");
-  const approved = items.filter((i) => i.status === "approved").sort((a, b) => (a.decidedAt || a.createdAt || 0) - (b.decidedAt || b.createdAt || 0));
+  const approved = items.filter((i) => i.status === "approved");
   const pending = items.filter((i) => i.status === "new");
-  let ledger = (await pb.get("tg/learned", { type: "json" })) || [];
-  let pool = approved.filter((i) => !ledger.includes(i.id));
-  if (!pool.length && approved.length) { ledger = []; pool = approved; }
-  const topics = new Set(), pick = [];
-  for (const i of pool) { if (pick.length >= 3) break; if (topics.has(i.topic) && pool.length > 6) continue; topics.add(i.topic); pick.push(i); }
-  for (const i of pool) { if (pick.length >= 3) break; if (!pick.includes(i)) pick.push(i); }
-  const stageName = (i) => (i.stage && STAGES[i.stage]) || "";
-  const where = (i) => "📍 <a href=\"" + BASE() + "/playbook.html#item=" + i.id + "\">Playbook → Playbook đã duyệt → " + esc(i.topic || "Khác") + (stageName(i) ? " (giai đoạn: " + esc(stageName(i)) + ")" : "") + "</a>";
+  let log = (await pb.get("tg/log", { type: "json" })) || [];
   let body = "";
-  if (pick.length) {
-    let ai = "";
-    try {
-      const g = await gemini([{ text: "Viết bản tóm tắt học hằng ngày bằng tiếng Việt, ngắn gọn (tối đa 900 ký tự), giọng thân thiện, cho chủ shop đèn trang trí LIGHTSOUL. Với MỖI mục dưới đây viết 1 dòng 'vì sao đáng nhớ' và 1 việc nhỏ làm được trong hôm nay. Không dùng markdown, không bịa số liệu. Đánh số 1., 2., 3. đúng thứ tự mục.\n" + JSON.stringify(pick.map((i) => ({ tieu_de: i.title, tom_tat: i.summary, diem: i.points, ap_dung: i.applyForLightsoul }))) }]);
-      ai = g.text.trim();
-    } catch (e) { ai = ""; }
-    if (!ai) ai = pick.map((i, k) => (k + 1) + ". " + i.title + ": " + S(i.summary, 200)).join("\n");
-    body = "☀️ <b>Hôm nay học " + pick.length + " điều</b>\n\n" + esc(ai) + "\n\n<b>Xem ở đâu:</b>\n" + pick.map((i, k) => (k + 1) + ". " + where(i)).join("\n");
-    ledger = [...ledger, ...pick.map((i) => i.id)];
-    if (!opt || !opt.dry) await pb.setJSON("tg/learned", ledger.slice(-500));
+  if (dow === 0) {
+    const since = Date.now() - 7 * 864e5, ids = [...new Set(log.filter((l) => l.at >= since).map((l) => l.id))];
+    const week = approved.filter((i) => ids.includes(i.id)).slice(0, 4);
+    const prin = Array.isArray(sys.nguyen_ly) && sys.nguyen_ly.length ? sys.nguyen_ly[Math.floor(Date.now() / 6048e5) % sys.nguyen_ly.length] : null;
+    if (week.length) {
+      const qs = await aiLines("Viết đúng 3 câu hỏi tự kiểm tra ngắn bằng tiếng Việt (mỗi câu một dòng, đánh số 1. 2. 3., không kèm đáp án) để chủ shop LIGHTSOUL ôn lại các kiến thức sau:\n" + JSON.stringify(week.map((i) => ({ tieu_de: i.title, tom_tat: i.summary }))));
+      body = "🔁 <b>Chủ nhật: ôn lại tuần này</b>\n\n" + week.map((i, k) => (k + 1) + ". <a href=\"" + itemLink(i) + "\">" + esc(i.title) + "</a>" + (i.stage && STAGES[i.stage] ? " <i>(" + esc(STAGES[i.stage]) + ")</i>" : "")).join("\n") + (qs ? "\n\n❓ <b>Tự kiểm tra:</b>\n" + esc(qs) : "");
+    } else body = "🔁 <b>Chủ nhật: ôn lại tuần này</b>\n\nTuần này chưa có kiến thức nào được gửi để ôn. Duyệt thêm kiến thức, từ thứ Hai bài học sẽ chạy lại.";
+    if (prin) body += "\n\n💡 <b>Nguyên lý nền tảng của tuần:</b> " + esc(prin.ten) + ". " + esc(S(prin.y, 300));
   } else {
-    body = "☀️ <b>Chưa có kiến thức đã duyệt để ôn hôm nay.</b>" + (pending.length ? "\nCó " + pending.length + " mục đang chờ bạn duyệt." : "");
+    const idx = Math.min(dow - 1, gd.length - 1), g = gd[idx];
+    const last = {}; for (const l of log) if (l.stage === g.key) last[l.id] = l.at;
+    const pool = approved.filter((i) => i.stage === g.key).sort((a, b) => (last[a.id] || 0) - (last[b.id] || 0));
+    const pick = pool.slice(0, 3);
+    const dots = gd.map((x, n) => (n < idx ? "●" : n === idx ? "◉" : "○")).join(" ");
+    let lines = "", task = "";
+    if (pick.length) {
+      const t = await aiLines("Bạn viết bài học hằng ngày bằng tiếng Việt cho chủ shop đèn trang trí LIGHTSOUL, giọng thân thiện, không markdown, không bịa số liệu. Giai đoạn hôm nay: " + g.ten + " (" + S(g.cau_hoi, 200) + "). Với MỖI kiến thức dưới đây viết đúng 1 dòng bắt đầu bằng số thứ tự (1., 2., 3.) nói vì sao đáng nhớ. Sau đó viết 1 dòng bắt đầu bằng 'VIỆC HÔM NAY:' là một việc nhỏ làm được trong hôm nay cho LIGHTSOUL (Đèn Mây Xoay, Spacelamp).\n" + JSON.stringify(pick.map((i) => ({ tieu_de: i.title, tom_tat: i.summary, ap_dung: i.applyForLightsoul }))));
+      const m = /VIỆC HÔM NAY:\s*([\s\S]*)$/i.exec(t);
+      task = m ? m[1].trim() : ""; lines = (m ? t.slice(0, m.index) : t).trim();
+    }
+    const vids = []; for (const id of (g.video || []).slice(0, 2)) vids.push({ id, t: (await vidTitle(pb, id)) || "Video " + id });
+    body = "☀️ <b>" + DAYS[dow] + " · Giai đoạn " + (g.so || idx + 1) + "/6: " + esc(g.ten) + "</b>\n" + dots + "\n<i>Câu hỏi cốt lõi: " + esc(S(g.cau_hoi, 200)) + "</i>\n\n" + esc(S(g.tom_tat, 450)) + (g.dau_ra ? "\n📤 <b>Đầu ra:</b> " + esc(S(g.dau_ra, 200)) : "") + "\n\n";
+    if (pick.length) {
+      body += "📚 <b>Kiến thức đã duyệt cho giai đoạn này</b>\n" + (lines ? esc(lines) + "\n" : "") + pick.map((i, k) => (k + 1) + ". 📍 <a href=\"" + itemLink(i) + "\">" + esc(i.title) + "</a>").join("\n");
+      if (task) body += "\n\n🎯 <b>Việc làm thử hôm nay:</b> " + esc(S(task, 400));
+    } else body += "📚 Chưa có kiến thức nào được duyệt cho giai đoạn này. Vào Playbook duyệt thêm hoặc xem video bên dưới.";
+    if (vids.length) body += "\n\n🎬 <b>Video nên xem:</b>\n" + vids.map((v) => "• <a href=\"https://www.youtube.com/watch?v=" + v.id + "\">" + esc(S(v.t, 100)) + "</a>").join("\n");
+    if ((g.skills || []).length) body += "\n🧩 <b>Skill liên quan:</b> " + g.skills.map(esc).join(", ");
+    body += "\n🗺 <a href=\"" + BASE() + "/playbook.html#tab=system\">Mở Bản đồ hệ thống</a>";
+    if (!o.dry) { log = [...log, ...pick.map((i) => ({ id: i.id, at: Date.now(), stage: g.key }))].slice(-400); await pb.setJSON("tg/log", log); }
   }
-  if (pending.length && pick.length) body += "\n\n📥 Còn " + pending.length + " mục đang chờ bạn duyệt: <a href=\"" + BASE() + "/playbook.html#tab=new\">mở danh sách</a>";
+  if (pending.length) body += "\n\n📥 Còn " + pending.length + " mục chờ bạn duyệt: <a href=\"" + BASE() + "/playbook.html#tab=new\">mở danh sách</a>";
   return body;
 }
 export async function sendDigest(opt) {
