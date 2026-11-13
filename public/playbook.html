@@ -147,7 +147,7 @@ function itemCard(i, mode){
     '<h3>' + esc(i.title) + '</h3><div>' + esc(i.summary) + '</div>' +
     ((i.points || []).length ? '<ul>' + i.points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' : '') +
     (i.applyForLightsoul ? '<div class="apply"><b>Áp dụng cho LIGHTSOUL:</b> ' + esc(i.applyForLightsoul) + '</div>' : '') +
-    (i.review ? '<div class="muted">' + ({ok:'✅ Claude đã kiểm: khớp', sua:'✏️ Claude đã sửa: ', nghi_ngo:'⚠️ Claude nghi ngờ: ', chua_kiem:'⏳ Gemini viết, chưa được Claude kiểm'}[i.review.verdict] || '') + (i.review.verdict === 'ok' ? '' : esc(i.review.note || '')) + '</div>' : '') +
+    (i.review ? '<div class="muted">' + ({ok:'✅ Claude đã kiểm: khớp', sua:'✏️ Claude đã sửa: ', nghi_ngo:'⚠️ Claude nghi ngờ: ', chua_kiem:'⏳ Gemini viết, chưa được Claude kiểm (lần kiểm bị lỗi, sẽ kiểm lại)'}[i.review.verdict] || '') + (i.review.verdict === 'ok' || i.review.verdict === 'chua_kiem' ? '' : esc(i.review.note || '')) + '</div>' : '') +
     (i.skillSync ? '<div class="muted">Skill: ' + ({applied:'đã thêm vào ',duplicate:'trùng, đã có trong ',conflict:'cần bạn quyết định, ngược với '}[i.skillSync.state] || '') + esc(i.skillSync.skill || '') + (i.skillSync.note ? ' · ' + esc(i.skillSync.note) : '') + '</div>' : (i.status === 'approved' ? '<div class="muted">Skill: chờ đồng bộ (chạy mỗi thứ Hai)</div>' : '')) +
     (i.matchNote ? '<div class="muted">So với skill: ' + esc(i.matchNote) + '</div>' : '') +
     evHtml(i) +
