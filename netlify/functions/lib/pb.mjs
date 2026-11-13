@@ -306,7 +306,57 @@ export async function decideItem(id, status) {
   if (!it) return null;
   it.status = status; it.decision = "Telegram"; it.decidedAt = Date.now();
   await pb.setJSON("item/" + it.id, it);
+  if (status === "approved") await triggerSysRebuild();
   return it;
+}
+
+// ---------- tự viết lại phần chữ tổng hợp của Bản đồ hệ thống sau khi bạn duyệt ----------
+// Đánh dấu "cần cập nhật" rồi gọi hàm nền; hàm nền đợi 90 giây (gom nhiều lần duyệt liên tiếp) rồi mới chạy một lần.
+export async function triggerSysRebuild() {
+  try {
+    const stamp = Date.now();
+    await pbStore().setJSON("sys/dirty", { at: stamp });
+    const url = (process.env.URL || BASE()) + "/.netlify/functions/pb-system-background";
+    await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: JSON.stringify({ stamp }) }).catch(() => null);
+  } catch (e) { /* không chặn việc duyệt */ }
+}
+const ytId = (u) => { const m = String(u || "").match(/(?:v=|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ""; };
+export async function rebuildSystem(stamp) {
+  const pb = pbStore();
+  const dirty = await pb.get("sys/dirty", { type: "json" });
+  if (stamp && dirty && dirty.at !== stamp) return { skipped: "có lần duyệt mới hơn, lần đó sẽ cập nhật" };
+  const sys = await pb.get("system", { type: "json" });
+  if (!sys) return { skipped: "chưa có bản đồ hệ thống" };
+  const items = await readAll(pb, "item/");
+  const vids = await readAll(pb, "vid/");
+  const ids = new Set(), chans = new Set();
+  for (const v of vids) { if (v.id) ids.add(v.id); if (v.kenh) chans.add(v.kenh); }
+  for (const i of items) { const id = ytId(i.source && i.source.url); if (id) ids.add(id); if (i.source && i.source.channel) chans.add(i.source.channel); }
+  const ap = items.filter((i) => i.status === "approved");
+  const nodes = (sys.giai_doan || []).concat(sys.lop_nen || []);
+  const byStage = {};
+  for (const i of ap) (byStage[i.stage || "khac"] = byStage[i.stage || "khac"] || []).push("- " + S(i.title, 120) + ": " + S(i.summary, 220));
+  const cur = { tieu_de: sys.tieu_de, mo_ta: sys.mo_ta, cong_thuc_giai_thich: sys.cong_thuc_giai_thich, giai_doan: (sys.giai_doan || []).map((g) => ({ key: g.key, ten: g.ten, tom_tat: g.tom_tat })), lop_nen: (sys.lop_nen || []).map((g) => ({ key: g.key, ten: g.ten, tom_tat: g.tom_tat })) };
+  const prompt = "Bạn đang cập nhật phần chữ tổng hợp của 'Bản đồ hệ thống' trong Playbook quảng cáo Meta của thương hiệu đèn trang trí LIGHTSOUL. Dưới đây là bản hiện tại và toàn bộ kiến thức ĐÃ DUYỆT theo giai đoạn. Viết lại để phản ánh đúng kiến thức đã duyệt, đặc biệt phần mới thêm. Quy tắc: (1) chỉ dựa vào kiến thức đã duyệt và bản hiện tại, không thêm kiến thức ngoài, không bịa số liệu; (2) giữ văn phong, độ dài và cấu trúc câu của bản hiện tại, chỉ sửa chỗ cần; nếu một trường không cần đổi thì chép lại y nguyên; (3) trong tieu_de dùng ĐÚNG số liệu này: " + ids.size + " video của " + chans.size + " kênh (" + [...chans].join(", ") + "); (4) tiếng Việt, không emoji.\n" +
+    "Trả về JSON đúng dạng {\"tieu_de\":\"\",\"mo_ta\":\"\",\"cong_thuc_giai_thich\":\"\",\"giai_doan\":[{\"key\":\"\",\"tom_tat\":\"\"}],\"lop_nen\":[{\"key\":\"\",\"tom_tat\":\"\"}],\"thay_doi\":\"1-2 câu nói đã đổi gì\"} với đủ các key giai đoạn như bản hiện tại.\n\nBẢN HIỆN TẠI:\n" + JSON.stringify(cur) + "\n\nKIẾN THỨC ĐÃ DUYỆT (" + ap.length + " mục) THEO GIAI ĐOẠN:\n" + nodes.map((g) => "## " + g.key + " - " + g.ten + "\n" + (byStage[g.key] || ["(chưa có)"]).slice(0, 40).join("\n")).join("\n\n");
+  const c = await claudeCall(prompt, 8000);
+  if (!c.ok) { await pb.setJSON("sys/last", { at: Date.now(), ok: false, why: c.why }); return { ok: false, why: c.why }; }
+  const d = c.data || {};
+  const ok = (s, old) => typeof s === "string" && s.trim().length > 20 && s.length < 2500 && s.length < (String(old || "").length || 400) * 2.5 + 200;
+  const next = JSON.parse(JSON.stringify(sys));
+  let changed = 0;
+  for (const k of ["tieu_de", "mo_ta", "cong_thuc_giai_thich"]) if (ok(d[k], sys[k]) && d[k].trim() !== String(sys[k] || "").trim()) { next[k] = d[k].trim(); changed++; }
+  for (const lst of ["giai_doan", "lop_nen"]) for (const g of (d[lst] || [])) {
+    const n = (next[lst] || []).find((x) => x.key === g.key);
+    if (n && ok(g.tom_tat, n.tom_tat) && g.tom_tat.trim() !== String(n.tom_tat || "").trim()) { n.tom_tat = g.tom_tat.trim(); changed++; }
+  }
+  if (!changed) { await pb.setJSON("sys/last", { at: Date.now(), ok: true, changed: 0 }); return { ok: true, changed: 0 }; }
+  await pb.setJSON("system_prev", sys); // bản trước, để khôi phục được
+  next.updatedAt = Date.now(); next.autoUpdatedAt = Date.now(); next.autoNote = S(d.thay_doi, 300);
+  await pb.setJSON("system", next);
+  await pb.setJSON("sys/last", { at: Date.now(), ok: true, changed, note: next.autoNote });
+  await sendTg("🗺 <b>Bản đồ hệ thống đã cập nhật</b> theo kiến thức bạn vừa duyệt (" + changed + " đoạn chữ).\n" + esc(next.autoNote) + "\n" + BASE() + "/playbook.html");
+  return { ok: true, changed };
 }
 
 // ---------- lộ trình học hằng ngày: vòng 6 ngày theo 6 giai đoạn, Chủ nhật ôn lại ----------
