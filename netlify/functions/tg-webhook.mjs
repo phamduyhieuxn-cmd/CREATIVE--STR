@@ -6,10 +6,25 @@ export default async (req) => {
   const u = await req.json().catch(() => ({}));
   const pb = pbStore();
   const chat = await pb.get("tg/chat", { type: "json" });
-  const mine = (id) => process.env.TELEGRAM_CHAT_ID ? String(id) === String(process.env.TELEGRAM_CHAT_ID) : !!(chat && String(chat.id) === String(id));
+  const dchat = await pb.get("tg/dailychat", { type: "json" });
+  const mainId = process.env.TELEGRAM_CHAT_ID ? String(process.env.TELEGRAM_CHAT_ID) : (chat && chat.id ? String(chat.id) : "");
+  const mine = (id) => String(id) === mainId || !!(dchat && String(dchat.id) === String(id));
   try {
     if (u.message && u.message.text) {
       const m = u.message, cid = m.chat.id, txt = String(m.text).trim();
+      if (/^\/daily(@\w+)?$/i.test(txt)) {
+        // chỉ chủ bot (người đã kết nối ở chat riêng) được đăng ký nhóm nhận tin hằng ngày
+        if (m.chat.type !== "private" && mainId && String(m.from && m.from.id) === mainId) {
+          await pb.setJSON("tg/dailychat", { id: cid, title: m.chat.title || "", at: Date.now() });
+          await tg("sendMessage", { chat_id: cid, text: "✅ Nhóm này sẽ nhận tin hằng ngày: 8:30 sáng (video phân tích) và 20:00 tối (kiến thức giai đoạn). Các thông báo khác vẫn ở chat riêng." });
+        } else await tg("sendMessage", { chat_id: cid, text: "Gõ /daily trong một nhóm có bot, bằng tài khoản đã kết nối Playbook." });
+        return new Response("ok");
+      }
+      if (/^\/dailyoff(@\w+)?$/i.test(txt) && mine(cid) && mainId && String(m.from && m.from.id) === mainId) {
+        await pb.delete("tg/dailychat");
+        await tg("sendMessage", { chat_id: cid, text: "Đã tắt nhóm tin hằng ngày. Tin sáng/tối quay về chat riêng." });
+        return new Response("ok");
+      }
       const st = /^\/start\s+([0-9a-f]{8})$/i.exec(txt);
       if (st) {
         const c = await pb.get("tg/code", { type: "json" });
