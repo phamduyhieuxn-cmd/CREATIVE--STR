@@ -406,7 +406,7 @@ export default async (req) => {
         if (b.status === "approved") await triggerSysRebuild();
         return json({ ok: true, item: it });
       }
-      if (b.action === "playbook_system_rebuild") { try { return json(await rebuildSystem(0)); } catch (e) { return json({ error: e.message }, 500); } }
+      if (b.action === "playbook_system_rebuild") { await triggerSysRebuild(); const lst = await pb.get("sys/last", { type: "json" }); return json({ ok: true, started: true, last: lst || null }); }
       if (b.action === "playbook_del") { await pb.delete("item/" + S(b.id, 80)); return json({ ok: true }); }
       if (b.action === "playbook_run_del") { await pb.delete("run/" + S(b.id, 80)); return json({ ok: true }); }
       if (b.action === "playbook_run_put") {
