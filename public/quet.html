@@ -168,7 +168,7 @@ main{max-width:none}
     <div style="display:none"><select id="kk"><option value="brandvideo"></option><option value="product"></option><option value="video"></option><option value="creator"></option><option value="shop"></option></select></div>
     <label>Thị trường</label><select id="km"><option>VN</option><option>US</option><option>TH</option><option>GB</option></select>
     <label id="kql" style="margin-top:10px">Tên thương hiệu / shop (bắt buộc)</label><input type="text" id="kq" placeholder="Hyamin, Grüns, IM8...">
-    <label style="margin-top:10px">Số dòng</label><input type="number" id="kn" value="10" min="5" max="60">
+    <label id="knl" style="margin-top:10px">Số dòng</label><input type="number" id="kn" value="10" min="5" max="60">
     <div style="margin-top:14px"><button class="pri" id="kgo" style="width:100%">Gửi yêu cầu quét Kalodata</button></div>
     <div id="kmsg" class="muted" style="margin-top:8px"></div><div id="kkhint" class="muted" style="margin-top:6px;font-size:12px"></div>
     <details style="margin-top:14px"><summary class="muted" style="cursor:pointer">Dán kết quả thủ công (JSON)</summary>
@@ -386,8 +386,8 @@ let KALO = [], KOPEN = '', KDONE = false;
 const KMODES = [
   ['brandvideo', 'Thương hiệu', '&#128193;', 'Phân tích sâu 1 thương hiệu',
    '<b>Chỉ cần nhập tên thương hiệu rồi bấm "Gửi yêu cầu quét".</b> Tiện ích Chrome tự làm: quét top 10 video của thương hiệu và của 2 sản phẩm mạnh nhất → tạo mục trong Kho ad → gắn video gốc → chép lời bằng Gemini. Cuối cùng nhắn Claude "phân tích thư mục [tên thương hiệu]" để Claude phân tích từng video và viết chiến lược. Chrome chính đã đăng nhập Kalodata phải đang mở. Kết quả là thư mục thương hiệu ngay bên dưới.'],
-  ['shop', 'Cửa hàng', '&#127978;', 'Tìm thương hiệu đáng soi',
-   'Bảng xếp hạng cửa hàng/thương hiệu bán mạnh trong một ngách (nhập từ khóa, để trống = chung). Đây là bước <b>khám phá</b>: xem ai đang bán tốt, chọn thương hiệu đáng học rồi sang tab Thương hiệu để phân tích sâu.'],
+  ['shop', 'Từ khóa', '&#128269;', 'Từ khóa → 3 thương hiệu mạnh nhất',
+   '<b>Nhập một từ khóa (ví dụ "đèn thiên hà") rồi bấm gửi.</b> Tiện ích lấy 10 sản phẩm doanh thu cao nhất của từ khóa trên Kalodata, xem mỗi sản phẩm do cửa hàng nào bán, cộng doanh thu theo cửa hàng và chọn <b>3 thương hiệu đứng đầu</b>. Mỗi thương hiệu tự có một <b>thư mục riêng</b> (tab Thương hiệu) và được chạy đủ quy trình: top 10 video, 2 sản phẩm mạnh nhất, gắn video gốc, chép lời. Bảng xếp hạng và cách tính hiện ở đây. Chrome chính đã đăng nhập Kalodata phải đang mở.'],
   ['product', 'Sản phẩm', '&#128230;', 'Xem ngách nào đang có cầu',
    'Sản phẩm bán chạy theo từ khóa (đèn thiên hà, đèn ngủ...). Dùng để biết ngách nào đang bán, giá bao nhiêu, ai đang dẫn đầu, và chọn sản phẩm để so với Mây Xoay, Spacelamp.'],
   ['video', 'Video', '&#127916;', 'Lấy ý tưởng hook, format',
@@ -401,13 +401,14 @@ function KMODE_N(t, all){ return all.filter(k => t === 'brandvideo' ? k.kind ===
 function setKMode(m){
   KMODE = m; const md = KMODES.find(x => x[0] === m) || KMODES[0];
   $('kk').value = m;
-  const b = m === 'brandvideo';
-  $('kql').textContent = b ? 'Tên thương hiệu / shop (bắt buộc)' : 'Từ khóa ngách (để trống = bảng xếp hạng chung)';
+  const b = m === 'brandvideo', d = m === 'shop';
+  $('kql').textContent = b ? 'Tên thương hiệu / shop (bắt buộc)' : d ? 'Từ khóa ngách (bắt buộc)' : 'Từ khóa ngách (để trống = bảng xếp hạng chung)';
+  $('knl').textContent = d ? 'Số thương hiệu (mặc định 3, tối đa 5)' : 'Số dòng';
   $('kq').placeholder = b ? 'Hyamin, Grüns, IM8...' : 'đèn thiên hà';
-  $('kn').value = b ? 10 : 20;
-  $('kgo').textContent = b ? 'Gửi yêu cầu quét thương hiệu' : 'Gửi yêu cầu: ' + md[1].toLowerCase();
+  $('kn').value = b ? 10 : d ? 3 : 20;
+  $('kgo').textContent = b ? 'Gửi yêu cầu quét thương hiệu' : d ? 'Tìm 3 thương hiệu và quét luôn' : 'Gửi yêu cầu: ' + md[1].toLowerCase();
   $('kintro').innerHTML = md[4];
-  $('kkhint').textContent = b ? '' : 'Loại này chưa tự chạy bằng tiện ích: sau khi gửi, nhắn Claude "quét Kalodata" để Claude lấy dữ liệu và điền vào tab này.';
+  $('kkhint').textContent = (b || d) ? '' : 'Loại này chưa tự chạy bằng tiện ích: sau khi gửi, nhắn Claude "quét Kalodata" để Claude lấy dữ liệu và điền vào tab này.';
   $('kmsg').textContent = '';
   $('kmodes').innerHTML = KMODES.map(x => '<div class="kmi' + (x[0] === m ? ' on' : '') + '" data-kmode="' + x[0] + '"><span class="ic">' + x[2] + '</span><span class="tx"><b>' + x[1] + '</b><small>' + x[3] + '</small></span><span class="n">' + kModeCount(x[0]) + '</span></div>').join('');
   $('kftitle').textContent = md[3];
@@ -419,8 +420,9 @@ $('kgo').onclick = async () => {
   const k = {type: $('kk').value, market: $('km').value, keyword: $('kq').value.trim(), rows: +$('kn').value};
   const L = {brandvideo:'Top video ra tiền', product:'Sản phẩm', video:'Video', creator:'Creator', shop:'Cửa hàng'};
   if (k.type === 'brandvideo' && !k.keyword){ $('kmsg').textContent = 'Nhập tên thương hiệu cần quét.'; return; }
-  const title = k.type === 'brandvideo' ? 'Kalodata: Top ' + k.rows + ' video ra tiền của "' + k.keyword + '" (' + k.market + ')' : 'Kalodata: ' + L[k.type] + (k.keyword ? ' "' + k.keyword + '"' : ' bán chạy') + ' (' + k.market + ')';
-  try{ await api('scan_create', {job: {kind: 'kalo', title, country: k.market, kalo: k, by: NAME}}); $('kmsg').textContent = k.type === 'brandvideo' ? 'Đã gửi. Tiện ích Chrome sẽ tự quét (Chrome chính phải đang mở); thư mục thương hiệu hiện bên dưới.' : 'Đã gửi yêu cầu. Loại này chưa tự chạy: nhắn Claude "quét Kalodata".'; kaloPoll = 12; if (k.type === 'brandvideo') window.postMessage({lsQuet: 'kalo_new'}, '*'); await loadJobs(true); loadKalo(); }catch(e){ $('kmsg').textContent = e.message; }
+  if (k.type === 'shop'){ if (!k.keyword){ $('kmsg').textContent = 'Nhập từ khóa cần tìm thương hiệu.'; return; } k.type = 'discover'; k.rows = Math.max(1, Math.min(k.rows || 3, 5)); }
+  const title = k.type === 'discover' ? 'Kalodata: tìm ' + k.rows + ' thương hiệu mạnh nhất của từ khóa "' + k.keyword + '" (' + k.market + ')' : k.type === 'brandvideo' ? 'Kalodata: Top ' + k.rows + ' video ra tiền của "' + k.keyword + '" (' + k.market + ')' : 'Kalodata: ' + L[k.type] + (k.keyword ? ' "' + k.keyword + '"' : ' bán chạy') + ' (' + k.market + ')';
+  try{ await api('scan_create', {job: {kind: 'kalo', title, country: k.market, kalo: k, by: NAME}}); $('kmsg').textContent = k.type === 'discover' ? 'Đã gửi. Tiện ích sẽ tìm thương hiệu rồi tự tạo thư mục và quét từng thương hiệu (vài phút đến vài chục phút). Thư mục hiện ở tab Thương hiệu.' : k.type === 'brandvideo' ? 'Đã gửi. Tiện ích Chrome sẽ tự quét (Chrome chính phải đang mở); thư mục thương hiệu hiện bên dưới.' : 'Đã gửi yêu cầu. Loại này chưa tự chạy: nhắn Claude "quét Kalodata".'; kaloPoll = 12; if (k.type === 'brandvideo' || k.type === 'discover') window.postMessage({lsQuet: 'kalo_new'}, '*'); await loadJobs(true); loadKalo(); }catch(e){ $('kmsg').textContent = e.message; }
 };
 $('ksave').onclick = async () => {
   try{ let t = $('kjson').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); const item = JSON.parse(t); item.by = NAME; await api('kalo_put', {item}); $('kjson').value = ''; loadKalo(); }catch(e){ alert('JSON không hợp lệ: ' + e.message); }
@@ -580,7 +582,7 @@ function kRun(type, id){
 }
 async function loadKalo(){
   try{ const d = await api('kalo_list'); KALO = d.items || [];
-    const jm = j => (j.kalo && j.kalo.type) || 'brandvideo';
+    const jm = j => { const t = (j.kalo && j.kalo.type) || 'brandvideo'; return t === 'discover' ? 'shop' : t; };
     const pend = (JOBS || []).filter(j => j.kind === 'kalo' && (j.status === 'pending' || j.status === 'running') && jm(j) === KMODE).map(j => '<div class="note" style="margin-bottom:10px"><b>' + esc(j.title) + '</b> · ' + (j.status === 'running' ? 'tiện ích Chrome đang quét...' : 'đang chờ tiện ích Chrome nhận việc (vài giây đến 1 phút, Chrome chính phải đang mở).') + '</div>').join('');
     const errJobs = (JOBS || []).filter(j => j.kind === 'kalo' && j.status === 'error' && jm(j) === KMODE && Date.now() - (j.finishedAt || 0) < 2 * 86400000).slice(0, 3).map(j => '<div class="err" style="margin-bottom:10px"><b>Lần quét "' + esc(j.title || '') + '" bị lỗi:</b> ' + esc(j.error || 'không rõ') + '<div class="muted">Copy dòng này hỏi Claude để sửa, rồi gửi lại yêu cầu quét.</div></div>').join('');
     const isBV = k => k.kind === 'brandvideo';
@@ -616,7 +618,7 @@ async function loadKalo(){
       const empty = KMODE === 'brandvideo' ? (top.length ? '' : '<div class="card"><p class="muted">Chưa có thư mục thương hiệu nào. Nhập tên thương hiệu ở trên rồi bấm quét.</p></div>') : (other.length || pend ? '' : '<div class="card"><p class="muted">Chưa có kết quả "' + esc((KMODES.find(x => x[0] === KMODE) || [])[1]) + '". Nhập từ khóa ở trên, bấm gửi, rồi nhắn Claude "quét Kalodata".</p></div>');
       $('klist').innerHTML = errJobs + pend + (KMODE === 'brandvideo' ? folders : (other.length ? '<h3 style="margin:14px 0 8px">Kết quả đã quét</h3>' : '')) + (KMODE === 'brandvideo' ? '' : '') + other.map(k => { const hasDet = Array.isArray(k.details);
         return '<div class="card"><div class="pb-h"><b>' + esc(k.title) + '</b><span class="pb-chip">' + esc(k.kind) + '</span><span class="pb-chip">' + esc(k.market) + '</span><span class="muted">' + esc(k.period) + ' · ' + when(k.createdAt) + (k.by ? ' · ' + esc(k.by) : '') + '</span><span class="sp"></span><button class="sec del" data-kd="' + esc(k.id) + '">Xóa</button></div>' +
-        (k.kind === 'shop' ? '<div class="muted" style="margin:4px 0">Thấy thương hiệu đáng học? Gõ tên vào tab Thương hiệu để phân tích sâu 10 video và 2 sản phẩm mạnh nhất.</div>' : '') +
+        (k.kind === 'shop' ? '<div class="muted" style="margin:4px 0">Các thương hiệu đứng đầu đã có thư mục riêng ở tab Thương hiệu. Muốn quét thêm thương hiệu khác, gõ tên vào tab Thương hiệu.</div>' : '') +
         (k.notes ? '<div class="keybox">' + nl(k.notes) + '</div>' : '') + '<div style="overflow-x:auto"><table><tr>' + (k.columns || []).map(c => '<th>' + esc(c) + '</th>').join('') + (hasDet ? '<th>Phân tích chi tiết</th>' : '') + '</tr>' +
         (k.rows || []).map((r, i) => '<tr>' + r.map(c => '<td>' + KCELL(c) + '</td>').join('') + (hasDet ? '<td>' + (k.details[i] ? '<button class="sec" data-kdet="' + esc(k.id) + '|' + i + '">Xem phân tích</button>' : '<span class="muted">Chờ phân tích</span>') + '</td>' : '') + '</tr>').join('') + '</table></div></div>'; }).join('') || empty;
     }
