@@ -182,7 +182,7 @@ function todayHtml(){
       (d.ap.length ? '<div>Đã duyệt <b>' + d.ap.length + '</b> ý:</div><ul style="margin:4px 0 0 18px;padding:0">' + d.ap.slice(0, 6).map(li).join('') + (d.ap.length > 6 ? '<li class="muted">và ' + (d.ap.length - 6) + ' ý nữa</li>' : '') + '</ul>' : '') + '</div>'; }).join('');
   const sysAt = S.autoUpdatedAt || S.updatedAt, last = D.runs[0];
   return '<div class="card"><h2>Việc cần làm hôm nay</h2>' + (tasks || '<p class="muted">Không có việc tồn. Playbook đang cập nhật.</p>') + '</div>' + lesson +
-    '<div class="card"><h2>Mới cập nhật</h2><div class="muted" style="margin-bottom:8px">' + (sysAt ? 'Bản đồ hệ thống cập nhật lần cuối: <b>' + when(sysAt) + '</b>' + (S.autoNote ? ' · ' + esc(S.autoNote.slice(0, 160)) : '') : '') + (last ? '<br>Lần quét kênh gần nhất: <b>' + when(last.at) + '</b>' : '') + '</div>' +
+    '<div class="card"><h2>Mới cập nhật</h2><div class="muted" style="margin-bottom:8px">' + (sysAt ? 'Bản đồ hệ thống cập nhật lần cuối: <b>' + when(sysAt) + '</b>' + (S.autoNote ? ' · ' + esc(S.autoNote.slice(0, 160)) : '') : '') + (last ? '<br>Lần quét kênh gần nhất: <b>' + when(last.at) + '</b>' : '') + (D.proposeLast ? '<br>Hệ thống kiểm tra bổ sung cho Bản đồ lần cuối: <b>' + when(D.proposeLast.at) + '</b> · ' + (D.proposeLast.ok ? (D.proposeLast.added ? 'đề xuất ' + D.proposeLast.added + ' bổ sung' : 'không có gì mới cần thêm') : 'lỗi: ' + esc(D.proposeLast.why || '')) : '') + '</div>' +
     (tl ? '<div class="tl">' + tl + '</div>' : '<p class="muted">Chưa có hoạt động.</p>') + '</div>';
 }
 function khoFiltered(){
