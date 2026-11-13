@@ -276,7 +276,15 @@ export default async (req) => {
         return json({ ok: true, replaced });
       }
       if (b.action === "playbook_scan_now") { try { return json(await scanSources({ quiet: !!b.quiet, max: Number(b.max) > 0 ? Math.min(Number(b.max), 5) : undefined })); } catch (e) { return json({ error: e.message }, 500); } }
-      if (b.action === "playbook_digest_now") { const dw = Number.isInteger(b.dow) && b.dow >= 0 && b.dow <= 6 ? b.dow : undefined; const r = await sendDigest(dw != null ? { dow: dw, dry: true } : {}); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
+      if (b.action === "playbook_digest_now") {
+        // soạn ở hàm nền vì có Claude ra câu hỏi ôn (hơn 26 giây); bản tin về Telegram sau khoảng 30-60 giây
+        const dw = Number.isInteger(b.dow) && b.dow >= 0 && b.dow <= 6 ? b.dow : undefined;
+        try {
+          const r = await fetch((process.env.URL || "https://creativestr.netlify.app") + "/.netlify/functions/pb-digest-background", { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: JSON.stringify(dw != null ? { dow: dw } : {}) });
+          if (!(r.status === 202 || r.ok)) return json({ error: "Không gọi được hàm soạn bản tin (mã " + r.status + ")" }, 500);
+        } catch (e) { return json({ error: e.message }, 500); }
+        return json({ ok: true, started: true });
+      }
       if (b.action === "playbook_tg_setup") { const r = await tgSetup(); return json(r, r.error ? 400 : 200); }
       if (b.action === "playbook_tg_test") { const r = await sendTg("✅ Kết nối Telegram hoạt động. Bạn sẽ nhận kiến thức mới và bản tóm tắt tại đây."); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
       if (b.action === "playbook_list") {
@@ -306,7 +314,7 @@ export default async (req) => {
       if (b.action === "playbook_suggest_put") {
         const arr = (await pb.get("suggest", { type: "json" })) || [];
         for (const it of (Array.isArray(b.items) ? b.items.slice(0, 20) : [])) {
-          const loai = ["nguyen_ly", "sai_lam", "luu_y", "mau_thuan"].includes(it.loai) ? it.loai : "nguyen_ly";
+          const loai = ["nguyen_ly", "cach_lam", "sai_lam", "chi_bao", "lightsoul", "luu_y", "mau_thuan"].includes(it.loai) ? it.loai : "nguyen_ly";
           const id = S(it.id, 60) || uid("sg_");
           if (arr.some((x) => x.id === id)) continue;
           arr.push({ id, stage: S(it.stage, 20), loai, ten: S(it.ten, 160), y: S(it.y, 700), ben_a: S(it.ben_a, 400), ben_b: S(it.ben_b, 400), goi_y: S(it.goi_y, 500), video: S(it.video, 160), status: "pending", at: now });
