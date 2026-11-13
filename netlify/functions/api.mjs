@@ -158,7 +158,7 @@ export default async (req) => {
           brand: String(k.brand || "").slice(0, 80), status: String(k.status || "").slice(0, 20), jobId: String(k.jobId || "").slice(0, 60), shopId: String(k.shopId || "").slice(0, 40), vids: Array.isArray(k.vids) ? k.vids.slice(0, 60).map((v) => String(v || "").slice(0, 30)) : undefined, frames: Array.isArray(k.frames) ? k.frames.slice(0, 60).map((n) => Number(n) || 0) : undefined };
         // thư mục sản phẩm nằm trong thư mục thương hiệu: parent = mã thư mục thương hiệu
         if (k.parent) { item.parent = String(k.parent).slice(0, 80); item.productName = String(k.productName || "").slice(0, 300); item.productRank = Number(k.productRank) || 0; item.productStats = k.productStats && typeof k.productStats === "object" ? { rev: String(k.productStats.rev || "").slice(0, 30), sold: String(k.productStats.sold || "").slice(0, 30), aov: String(k.productStats.aov || "").slice(0, 30) } : undefined; }
-        if (k.id) { const old = await scans.get("kalo/" + String(k.id), { type: "json" }); if (old) { item.createdAt = old.createdAt || item.createdAt; if (item.vids === undefined) item.vids = old.vids; if (item.frames === undefined) item.frames = old.frames; if (!Array.isArray(k.details)) k.details = old.details; if (!k.notes && old.notes) item.notes = old.notes; } }
+        if (k.id) { const old = await scans.get("kalo/" + String(k.id), { type: "json" }); if (old) { item.createdAt = old.createdAt || item.createdAt; if (item.vids === undefined) item.vids = old.vids; if (item.frames === undefined) item.frames = old.frames; if (!Array.isArray(k.details)) k.details = old.details; if (!k.notes && old.notes) item.notes = old.notes; if (old.pipe) item.pipe = old.pipe; } }
         // phân tích chi tiết từng dòng (mảng cùng độ dài rows, phần tử null = chưa có)
         if (Array.isArray(k.details) && JSON.stringify(k.details).length < 900000) item.details = k.details.slice(0, 60);
         await scans.setJSON("kalo/" + item.id, item);
@@ -174,6 +174,15 @@ export default async (req) => {
         det[idx] = b.detail ? JSON.parse(JSON.stringify(b.detail)) : null;
         if (JSON.stringify(det).length > 900000) return json({ error: "Dữ liệu quá lớn" }, 400);
         cur.details = det;
+        await scans.setJSON("kalo/" + cur.id, cur);
+        return json({ ok: true });
+      }
+      // trạng thái quy trình tự động (quét → gắn video → chép lời → chờ Claude) và lỗi, để hiện trên web
+      if (b.action === "kalo_pipe") {
+        const cur = await scans.get("kalo/" + String(b.id), { type: "json" });
+        if (!cur) return json({ error: "Không tìm thấy" }, 404);
+        const p = b.pipe || {};
+        cur.pipe = { step: String(p.step || "").slice(0, 20), state: String(p.state || "").slice(0, 20), msg: String(p.msg || "").slice(0, 300), errors: Array.isArray(p.errors) ? p.errors.slice(-15).map((x) => String(x).slice(0, 300)) : [], at: now };
         await scans.setJSON("kalo/" + cur.id, cur);
         return json({ ok: true });
       }
