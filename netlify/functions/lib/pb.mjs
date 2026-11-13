@@ -32,6 +32,7 @@ export async function chatId() {
   return c && c.id ? String(c.id) : "";
 }
 // Nhóm riêng cho tin hằng ngày (sáng/tối). Chưa đăng ký thì gửi về chat chính như cũ.
+const GREET = "👋 <b>CHÀO SẾP BUN</b>\n\n";
 export async function dailyChatId() {
   try { const c = await pbStore().get("tg/dailychat", { type: "json" }); if (c && c.id) return String(c.id); } catch {}
   return "";
@@ -699,7 +700,7 @@ export async function sendMorning(opt) {
     pend.sort((a, b) => rank[evidenceLevel(b).level] - rank[evidenceLevel(a).level] || (b.createdAt || 0) - (a.createdAt || 0));
     const LV = { kiem_chung: "🔬", cung_co: "🟡", mot_nguon: "⚪" };
     const top = pend.slice(0, 10);
-    const t = "📝 <b>Chủ nhật: ngày duyệt kiến thức tuần này</b>\nCó " + pend.length + " ý đang chờ. Xếp theo mức kiểm chứng (🔬 ≥3 kênh · 🟡 2 kênh · ⚪ 1 nguồn), ý chắc nhất ở trên:\n\n" +
+    const t = GREET + "📝 <b>Chủ nhật: ngày duyệt kiến thức tuần này</b>\nCó " + pend.length + " ý đang chờ. Xếp theo mức kiểm chứng (🔬 ≥3 kênh · 🟡 2 kênh · ⚪ 1 nguồn), ý chắc nhất ở trên:\n\n" +
       (top.length ? top.map((i, k) => (k + 1) + ". " + LV[evidenceLevel(i).level] + " <a href=\"" + itemLink(i) + "\">" + esc(S(i.title, 90)) + "</a>" + (i.stage && STAGES[i.stage] ? " <i>(" + esc(STAGES[i.stage]) + ")</i>" : "")).join("\n") : "Không có ý nào chờ duyệt.") +
       "\n\n👉 <a href=\"" + BASE() + "/playbook.html#tab=new\">Mở màn hình duyệt</a>. Duyệt xong, hệ thống tự cập nhật Bản đồ hệ thống; muốn đưa vào skill thì nói \"đồng bộ skill Playbook\".";
     if (!o.dry || o.send) await sendDaily("🧪 <i>[Chạy thử, không ghi nhật ký]</i>\n\n".slice(0, o.dry ? 100 : 0) + t);
@@ -715,11 +716,11 @@ export async function sendMorning(opt) {
     if (Date.now() - (r.at || 0) > 6 * 3600 * 1000) { if (!o.dry) { r.sent = true; r.skipped = "Không có bản phân tích của Claude (thiếu phụ đề)"; await pb.setJSON("week/ready/" + r.stamp, r); } }
   }
   const mdate = vn.toISOString().slice(0, 10);
-  if (!next) { if (!o.dry || o.send) { await sendDaily("🌅 Hôm nay chưa có video mới để phân tích (hàng đợi trống hoặc đang chờ Claude phân tích). Tối nay vẫn có kiến thức của giai đoạn hôm nay."); if (!o.dry) await pb.setJSON("week/morning/" + mdate, { date: mdate, at: Date.now(), dow, empty: true }); } return { ok: true, empty: true }; }
+  if (!next) { if (!o.dry || o.send) { await sendDaily(GREET + "🌅 Hôm nay chưa có video mới để phân tích (hàng đợi trống hoặc đang chờ Claude phân tích). Tối nay vẫn có kiến thức của giai đoạn hôm nay."); if (!o.dry) await pb.setJSON("week/morning/" + mdate, { date: mdate, at: Date.now(), dow, empty: true }); } return { ok: true, empty: true }; }
   const card = await pb.get("tg/card/" + next.stamp, { type: "json" });
   const d = await pb.get("vid/" + next.vid, { type: "json" });
   const ls = (arr, n, f) => (Array.isArray(arr) ? arr.slice(0, n).map(f).join("\n") : "");
-  let t = "🌅 <b>Video sáng nay (" + (rd.filter((r) => r.sent).length + 1) + "/" + rd.length + " của tuần)</b>\n🎬 <b>" + esc(next.title) + "</b> <i>(" + esc(next.channel) + ")</i>\n<a href=\"https://www.youtube.com/watch?v=" + next.vid + "\">Xem video gốc</a>";
+  let t = GREET + "🌅 <b>Video sáng nay (" + (rd.filter((r) => r.sent).length + 1) + "/" + rd.length + " của tuần)</b>\n🎬 <b>" + esc(next.title) + "</b> <i>(" + esc(next.channel) + ")</i>\n<a href=\"https://www.youtube.com/watch?v=" + next.vid + "\">Xem video gốc</a>";
   if (d && d.tom_tat) {
     t += "\n🧠 <i>Claude phân tích từ phụ đề gốc</i>\n\n<b>Video nói về gì</b>\n" + esc(S(d.tom_tat, 700));
     if (d.giai_doan && STAGES[d.giai_doan]) t += "\n<i>Thuộc giai đoạn: " + esc(STAGES[d.giai_doan]) + "</i>";
@@ -818,7 +819,7 @@ export async function sendDigest(opt) {
   if (opt && opt.part === "morning") return sendMorning(opt);
   const op = opt || {};
   const text = await buildDigest(op);
-  const parts = splitMsg(text, 3700);
+  const parts = splitMsg(GREET + text, 3700);
   let r = null;
   for (const p of parts) { r = await sendDaily(p); if (!r || !r.ok) return r; }
   if (!op.dry) {
