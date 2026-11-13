@@ -247,6 +247,22 @@ export default async (req) => {
       const S = (v, n) => String(v == null ? "" : v).slice(0, n);
       const STATUS = ["new", "duplicate", "approved", "rejected"];
       if (b.action === "playbook_auto_status") return json(await autoStatus());
+      if (b.action === "playbook_relearn") {
+        const v = b.video || {};
+        if (!/^[\w-]{11}$/.test(String(v.id || ""))) return json({ error: "Thiếu mã video" }, 400);
+        // mục tự động chưa duyệt của video này được đánh dấu "bỏ" (khôi phục được), mục đã duyệt giữ nguyên
+        let replaced = 0;
+        for (const i of await readAll("item/")) {
+          if (i && i.auto && ["new", "duplicate"].includes(i.status) && String((i.source && i.source.url) || "").includes(v.id)) {
+            i.status = "rejected"; i.decision = "Thay bằng bản chạy lại có phụ đề gốc"; await pb.setJSON("item/" + i.id, i); replaced++;
+          }
+        }
+        try {
+          const r = await fetch((process.env.URL || "https://creativestr.netlify.app") + "/.netlify/functions/pb-learn-background", { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: JSON.stringify({ videos: [{ id: v.id, title: String(v.title || "").slice(0, 200), channel: String(v.channel || "").slice(0, 80), published: String(v.published || "") }] }) });
+          if (!(r.status === 202 || r.ok)) return json({ error: "Không gọi được hàm học nền (mã " + r.status + ")" }, 500);
+        } catch (e) { return json({ error: e.message }, 500); }
+        return json({ ok: true, replaced });
+      }
       if (b.action === "playbook_scan_now") { try { return json(await scanSources({ quiet: !!b.quiet, max: Number(b.max) > 0 ? Math.min(Number(b.max), 5) : undefined })); } catch (e) { return json({ error: e.message }, 500); } }
       if (b.action === "playbook_digest_now") { const r = await sendDigest({}); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
       if (b.action === "playbook_tg_setup") { const r = await tgSetup(); return json(r, r.error ? 400 : 200); }
