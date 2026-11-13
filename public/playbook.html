@@ -331,7 +331,7 @@ async function loadChecks(){ const wk = weekOf(WOFF); try{ const r = await api('
 async function autoRender(){
   const el = $('autost'); if (!el) return;
   try{
-    const s = await api('pb_auto_status');
+    const s = await api('playbook_auto_status');
     const chip = (b, t) => '<span class="chip ' + (b ? 'ok' : 'dup') + '">' + (b ? '✓ ' : '✗ ') + t + '</span>';
     const ls = s.lastScan;
     el.innerHTML = '<div>' + chip(s.telegramToken, 'Bot Telegram (token trên Netlify)') + chip(s.gemini, 'Khóa Gemini') + chip(s.chat, 'Đã kết nối điện thoại' + (s.chatName ? ': ' + esc(s.chatName) : '')) + '</div>' +
@@ -340,10 +340,10 @@ async function autoRender(){
     const guide = !s.telegramToken ? '<div class="note" style="margin:12px 0"><b>Cài đặt lần đầu:</b> 1) Trên Telegram mở @BotFather, gõ /newbot, đặt tên, nhận token. 2) Vào Netlify → Site configuration → Environment variables, thêm TELEGRAM_BOT_TOKEN = token đó (không gửi token cho ai). 3) Đăng lại trang (Deploys → Trigger deploy) rồi quay lại đây bấm "Kết nối Telegram".</div>' : '';
     $('autoact').innerHTML = '<div class="card">' + guide + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="atg">Kết nối Telegram</button><button class="sec" id="atest">Gửi tin thử</button><button class="sec" id="ascan">Quét kênh ngay</button><button class="sec" id="adig">Gửi tóm tắt ngay</button></div><div id="amsg" class="muted" style="margin-top:10px"></div></div>';
     const go = (id, act, okMsg) => { $(id).onclick = async () => { $(id).disabled = true; $('amsg').textContent = 'Đang chạy...'; try{ const r = await api(act, {}); $('amsg').innerHTML = okMsg(r); }catch(e){ $('amsg').innerHTML = '<span style="color:#b3261e">' + esc(e.message) + '</span>'; } $(id).disabled = false; }; };
-    go('atg', 'tg_setup', r => 'Mở link này trên điện thoại rồi bấm Start (mã hết hạn sau 20 phút): <a href="' + esc(r.link) + '" target="_blank" rel="noopener">' + esc(r.link) + '</a><br>Hoặc gửi tin <b>/start ' + esc(r.code) + '</b> cho bot @' + esc(r.bot) + '. Xong bấm "Gửi tin thử".');
-    go('atest', 'tg_test', () => 'Đã gửi tin thử, kiểm tra điện thoại.');
-    go('ascan', 'pb_scan_now', r => 'Đã quét ' + r.sources + ' nguồn: ' + r.found + ' video mới, ' + (r.picked || []).length + ' video đang được học' + (r.picked && r.picked.length ? ' (kết quả gửi về Telegram trong vài phút)' : '') + (r.errors && r.errors.length ? '<br>Lỗi: ' + r.errors.map(esc).join('; ') : '') + '.');
-    go('adig', 'pb_digest_now', () => 'Đã gửi bản tóm tắt, kiểm tra điện thoại.');
+    go('atg', 'playbook_tg_setup', r => 'Mở link này trên điện thoại rồi bấm Start (mã hết hạn sau 20 phút): <a href="' + esc(r.link) + '" target="_blank" rel="noopener">' + esc(r.link) + '</a><br>Hoặc gửi tin <b>/start ' + esc(r.code) + '</b> cho bot @' + esc(r.bot) + '. Xong bấm "Gửi tin thử".');
+    go('atest', 'playbook_tg_test', () => 'Đã gửi tin thử, kiểm tra điện thoại.');
+    go('ascan', 'playbook_scan_now', r => 'Đã quét ' + r.sources + ' nguồn: ' + r.found + ' video mới, ' + (r.picked || []).length + ' video đang được học' + (r.picked && r.picked.length ? ' (kết quả gửi về Telegram trong vài phút)' : '') + (r.errors && r.errors.length ? '<br>Lỗi: ' + r.errors.map(esc).join('; ') : '') + '.');
+    go('adig', 'playbook_digest_now', () => 'Đã gửi bản tóm tắt, kiểm tra điện thoại.');
   }catch(e){ el.innerHTML = '<span style="color:#b3261e">' + esc(e.message) + '</span>'; }
 }
 function hashGo(){
