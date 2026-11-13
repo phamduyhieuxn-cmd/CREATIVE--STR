@@ -204,6 +204,7 @@ export async function learnVideos(videos) {
     try {
       const existing = (await readAll(pb, "item/")).filter((i) => ["new", "approved", "duplicate"].includes(i.status)).slice(-150).map((i) => "- " + i.title).join("\n");
       const tr = await fcTranscript(v.id);
+      const stamp = v.id + "_" + Date.now().toString(36);
       const prompt = "Bạn là chuyên gia quảng cáo Meta/Facebook và creative cho thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp). Xem video YouTube này và rút ra KIẾN THỨC ÁP DỤNG ĐƯỢC về quảng cáo, creative, angle, offer, test, scale, đo lường. Bỏ quảng cáo khóa học, chuyện phiếm.\n" +
         "Trả về JSON đúng dạng {\"tom_tat\":\"2 câu nói video nói về gì\",\"items\":[{\"topic\":\"kỹ năng ngắn gọn 2-4 chữ\",\"title\":\"tên ý một dòng\",\"summary\":\"giải thích 2-3 câu\",\"points\":[\"ý chính 1\",\"ý chính 2\"],\"applyForLightsoul\":\"cách dùng cụ thể cho LIGHTSOUL, hook khẳng định, không bịa số\",\"stage\":\"một trong nghien_cuu|chien_luoc|san_xuat|test|scale|chan_doan|nen|offer\",\"trich\":\"1-2 câu trích nguyên văn hoặc sát lời trong video làm bằng chứng, kèm mốc thời gian [mm:ss] nếu có\",\"duplicateOf\":\"tiêu đề mục đã có nếu ý này trùng, nếu không thì chuỗi rỗng\"}]}\n" +
         "Tối đa 6 mục, chỉ lấy mục có giá trị thật. Tiếng Việt. Các mục ĐÃ CÓ (đánh dấu duplicateOf nếu trùng ý):\n" + (existing || "(chưa có)");
@@ -230,7 +231,7 @@ export async function learnVideos(videos) {
         const review = rev ? { by: "Claude", verdict: ["ok", "sua", "nghi_ngo"].includes(rev.verdict) ? rev.verdict : "ok", note: S(rev.note, 300), at: Date.now() } : { by: "Gemini", verdict: "chua_kiem", note: rv.ok ? "Claude không trả kết quả cho mục này" : S(rv.why, 200), at: Date.now() };
         const dup = S(it.duplicateOf, 160);
         const item = { id: uid("it_"), topic: S(it.topic, 60) || "Khác", title: S(it.title, 160), summary: S(it.summary, 1200), points: (it.points || []).slice(0, 8).map((p) => S(p, 400)), status: dup ? "duplicate" : "new", trich: S(it.trich, 500),
-          matchSkill: dup ? "Mục đã có trong Playbook" : "", matchNote: dup ? "Trùng ý với: " + dup : "", applyForLightsoul: S(it.applyForLightsoul, 600), source: src, stage: STAGES[it.stage] ? it.stage : "", createdAt: Date.now(), decision: "", auto: true, review, basis: tr.ok ? "phụ đề gốc" : "Gemini xem video" };
+          matchSkill: dup ? "Mục đã có trong Playbook" : "", matchNote: dup ? "Trùng ý với: " + dup : "", applyForLightsoul: S(it.applyForLightsoul, 600), source: src, stage: STAGES[it.stage] ? it.stage : "", createdAt: Date.now(), decision: "", auto: true, review, basis: tr.ok ? "phụ đề gốc" : "Gemini xem video", card: stamp, cardN: saved.length };
         await pb.setJSON("item/" + item.id, item);
         saved.push(item); dup ? dups++ : newItems++;
       }
@@ -238,21 +239,21 @@ export async function learnVideos(videos) {
       await pb.setJSON("seen", [...new Set([...seen, v.id])].slice(-3000));
       const q = (await pb.get("tg/queue", { type: "json" })) || {}; delete q[v.id]; await pb.setJSON("tg/queue", q);
       read++;
-      let deepNote = "";
+      let deepNote = "", deepD = null;
       if (tr.ok) {
         const dp = await claudeDeep(v, tr);
         if (dp.ok && dp.data && dp.data.tom_tat) {
-          const d = dp.data;
+          const d = dp.data; deepD = d;
           await pb.setJSON("vid/" + v.id, Object.assign({}, d, { id: v.id, tieu_de: S(v.title, 200), kenh: S(v.channel || v.source, 80), ngay: S((v.published || "").slice(0, 10), 20), do_dai: Math.max(1, Math.round(tr.durMs / 60000)) + " phút", giai_doan: STAGES[d.giai_doan] ? d.giai_doan : "", lien_ket: [], auto: true, by: "Claude (từ phụ đề Firecrawl)", updatedAt: Date.now() }));
           deepNote = "\n📘 Claude đã viết bản phân tích sâu: " + (Array.isArray(d.bai_hoc) ? d.bai_hoc.length : 0) + " bài học. Xem ở Playbook, thẻ Theo video.";
         } else deepNote = "\n⚠️ Claude chưa viết được bản phân tích sâu: " + esc(S(dp.why || "kết quả rỗng", 150));
       }
-      const fresh = saved.filter((x) => x.status === "new");
-      await sendTg("🎬 <b>" + esc(v.title) + "</b> <i>(" + esc(src.channel) + ")</i>\n" + esc(S(data.tom_tat, 400)) + "\n" + (tr.ok ? "📄 Có phụ đề gốc (" + esc(tr.lang) + (tr.kind === "asr" ? ", tự sinh" : "") + ", ~" + Math.round(tr.durMs / 60000) + " phút), Claude đã đối chiếu." : "⚠️ Không lấy được phụ đề (" + esc(S(tr.why, 100)) + "): Gemini xem video, chưa có bằng chứng gốc.") + deepNote + "\n→ " + fresh.length + " kiến thức mới" + (saved.length - fresh.length ? ", " + (saved.length - fresh.length) + " trùng" : "") + (fresh.length ? ". Duyệt từng mục bên dưới:" : "."));
-      for (const x of fresh) {
-        await sendTg("<b>" + esc(x.title) + "</b>\n<i>" + esc(x.topic) + (x.stage ? " · " + esc(STAGES[x.stage]) : "") + "</i>\n" + ({ ok: "✅ Claude đã kiểm: khớp", sua: "✏️ Claude đã sửa: " + esc(S(x.review.note, 160)), nghi_ngo: "⚠️ Claude nghi ngờ: " + esc(S(x.review.note, 160)), chua_kiem: "⏳ Gemini viết, chưa được Claude kiểm" }[x.review.verdict] || "") + "\n" + esc(S(x.summary, 500)) + (x.applyForLightsoul ? "\n\n<b>Áp dụng:</b> " + esc(S(x.applyForLightsoul, 300)) : "") + "\n\n<a href=\"" + BASE() + "/playbook.html#item=" + x.id + "\">Mở trong Playbook</a>",
-          [[{ text: "✅ Duyệt", callback_data: "ap:" + x.id }, { text: "🗑 Bỏ", callback_data: "rj:" + x.id }]]);
-      }
+      const head = (tr.ok ? "📄 Có phụ đề gốc (" + esc(tr.lang) + (tr.kind === "asr" ? ", tự sinh" : "") + ", ~" + Math.round(tr.durMs / 60000) + " phút), Claude đã đối chiếu." : "⚠️ Không lấy được phụ đề (" + esc(S(tr.why, 100)) + "): Gemini xem video, chưa có bằng chứng gốc.");
+      const card = { stamp, vid: v.id, title: S(v.title, 200), channel: S(src.channel, 80), ids: saved.map((x) => x.id), head, tomBy: deepD ? "Claude" : "Gemini", tom: S(deepD ? deepD.tom_tat : data.tom_tat, 500), dg: S(deepD && deepD.danh_gia, 260), deepFail: tr.ok && !deepD ? deepNote : "", createdAt: Date.now() };
+      await pb.setJSON("tg/card/" + stamp, card);
+      const rc = await renderCard(stamp);
+      const sent = await sendTg(rc.text, rc.kb);
+      if (sent && sent.ok && sent.result) { card.messageId = sent.result.message_id; await pb.setJSON("tg/card/" + stamp, card); }
     } catch (e) {
       notes.push(S(v.title, 60) + ": " + e.message);
       await sendTg("⚠️ Không học được video <b>" + esc(v.title) + "</b>: " + esc(S(e.message, 300)) + "\nSẽ thử lại ở lần quét sau (tối đa 2 lần).");
@@ -261,6 +262,41 @@ export async function learnVideos(videos) {
   const run = { id: uid("run_"), at: Date.now(), videos: read, newItems, duplicates: dups, note: "Tự động (hằng tuần). " + notes.join("; ").slice(0, 600), by: "Tự động" };
   await pb.setJSON("run/" + run.id, run);
   return run;
+}
+
+// ---------- thẻ tóm tắt một video gửi Telegram (bảng của Claude + nút duyệt) ----------
+const tsOf = (x) => { const m = /(\d{1,2}:\d{2}(?::\d{2})?)/.exec(String(x.trich || "")) || /(\d{1,2}:\d{2}(?::\d{2})?)/.exec(String((x.review && x.review.note) || "")); return m ? m[1] : ""; };
+const VLAB = { ok: "✅", sua: "✏️", nghi_ngo: "⚠️", chua_kiem: "⏳" };
+export async function renderCard(stamp) {
+  const pb = pbStore();
+  const c = await pb.get("tg/card/" + stamp, { type: "json" });
+  if (!c) return null;
+  const items = [];
+  for (const id of c.ids || []) { const it = await pb.get("item/" + id, { type: "json" }); if (it) items.push(it); }
+  const lines = items.map((x, n) => {
+    const st = x.status === "approved" ? "✔ Đã duyệt" : x.status === "rejected" ? "🗑 Đã bỏ" : x.status === "duplicate" ? "♻️ Trùng" : (VLAB[x.review && x.review.verdict] || "⏳");
+    const ts = tsOf(x);
+    const note = x.status === "new" && x.review && (x.review.verdict === "sua" || x.review.verdict === "nghi_ngo") ? "\n     <i>" + esc(S(x.review.note, 95)) + "</i>" : "";
+    return (n + 1) + ". " + st + " · <b>" + esc(S(x.title, 80)) + "</b>" + (x.stage && STAGES[x.stage] ? " · " + esc(STAGES[x.stage]) : "") + (ts ? " · " + ts : "") + note;
+  });
+  const text = "🎬 <b>" + esc(c.title) + "</b> <i>(" + esc(c.channel) + ")</i>\n" + c.head + (c.deepFail ? c.deepFail : "") +
+    "\n\n<b>Tóm tắt của " + (c.tomBy === "Claude" ? "Claude" : "Gemini, chưa có bản Claude") + "</b>\n" + esc(c.tom) + (c.dg ? "\n<i>Đánh giá: " + esc(c.dg) + "</i>" : "") +
+    "\n\n<b>Các mục rút ra (" + items.length + ")</b>\n" + (lines.join("\n") || "Không có mục nào.") +
+    "\n\n<i>✅ khớp phụ đề · ✏️ Claude đã sửa · ⚠️ nghi ngờ · ⏳ chưa kiểm · ♻️ trùng kiến thức cũ</i>";
+  const pend = items.filter((x) => x.status === "new");
+  const okp = pend.filter((x) => x.review && x.review.verdict === "ok");
+  const kb = [];
+  if (okp.length) kb.push([{ text: "✅ Duyệt tất cả mục khớp (" + okp.length + ")", callback_data: "aa:" + stamp }]);
+  for (const x of pend) { const n = items.indexOf(x) + 1; kb.push([{ text: "✅ Duyệt " + n, callback_data: "ap:" + x.id }, { text: "🗑 Bỏ " + n, callback_data: "rj:" + x.id }]); }
+  kb.push([{ text: "📘 Mở phân tích sâu", url: BASE() + "/playbook.html#video=" + c.vid }]);
+  return { text: S(text, 3800), kb, card: c, items };
+}
+export async function approveCardOk(stamp) {
+  const rc = await renderCard(stamp);
+  if (!rc) return 0;
+  let n = 0;
+  for (const x of rc.items) if (x.status === "new" && x.review && x.review.verdict === "ok") { await decideItem(x.id, "approved"); n++; }
+  return n;
 }
 
 // ---------- duyệt từ Telegram ----------
