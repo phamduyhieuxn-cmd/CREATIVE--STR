@@ -121,6 +121,22 @@ function renderStats(){
   $('stats').innerHTML = [[cnt('new'), 'chờ bạn duyệt', 'new'], [cnt('approved'), 'đã duyệt', 'kho'], [cnt('duplicate'), 'trùng skill', 'duplicate'], [D.seen.length, 'video đã học', 'channels'], [D.sources.filter(s => s.active).length, 'nguồn đang theo dõi', 'sources'], [last ? when(last.at) : '-', 'lần chạy gần nhất', 'runs']].map(x => '<div class="stat" data-go="' + x[2] + '" style="cursor:pointer" title="Bấm để mở"><b>' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
   document.querySelectorAll('[data-go]').forEach(e => e.onclick = () => { TAB = e.dataset.go; TOPIC = ''; CH = ''; VID = ''; STG = ''; render(); window.scrollTo(0, 0); });
 }
+function evInfo(i){
+  const ev = Array.isArray(i.evidence) && i.evidence.length ? i.evidence : (i.source && i.source.url ? [{url:i.source.url, title:i.source.title, channel:i.source.channel, date:i.source.date}] : []);
+  const vids = new Set(ev.map(e => e.url).filter(Boolean)).size;
+  const chans = new Set(ev.map(e => String(e.channel||'').toLowerCase().trim()).filter(Boolean)).size;
+  const level = chans >= 3 && vids >= 3 ? 'kiem_chung' : chans >= 2 ? 'cung_co' : 'mot_nguon';
+  return {ev, vids, chans, level};
+}
+function evHtml(i){
+  if (i.status === 'duplicate') return '';
+  const x = evInfo(i);
+  const lab = {kiem_chung:'🔬 Đã kiểm chứng', cung_co:'🟡 Đang củng cố', mot_nguon:'⚪ Mới 1 nguồn'}[x.level];
+  const col = {kiem_chung:'#1a7f37', cung_co:'#9a6700', mot_nguon:'var(--mut)'}[x.level];
+  let h = '<div class="muted" style="margin-top:6px"><b style="color:' + col + '">' + lab + '</b> · xuất hiện ở ' + x.vids + ' video, ' + x.chans + ' kênh khác nhau' + (x.level !== 'kiem_chung' ? ' (cần ≥3 kênh)' : '') + '</div>';
+  if (x.ev.length > 1) h += '<details class="muted"><summary>Xem các nguồn</summary>' + x.ev.map(e => '<div>• ' + (e.url ? '<a href="' + esc(e.url) + '" target="_blank" rel="noopener">' + esc(e.title || e.url) + '</a>' : esc(e.title||'')) + (e.channel ? ' · ' + esc(e.channel) : '') + (e.date ? ' · ' + esc(e.date) : '') + (e.trich ? '<br><i>' + esc(e.trich) + '</i>' : '') + '</div>').join('') + '</details>';
+  return h;
+}
 function itemCard(i, mode){
   const src = i.source || {};
   const btns = mode === 'new' ? '<button class="ok" data-a="approved" data-id="' + i.id + '">Duyệt</button> <button class="no" data-a="rejected" data-id="' + i.id + '">Bỏ</button>'
@@ -134,6 +150,7 @@ function itemCard(i, mode){
     (i.review ? '<div class="muted">' + ({ok:'✅ Claude đã kiểm: khớp', sua:'✏️ Claude đã sửa: ', nghi_ngo:'⚠️ Claude nghi ngờ: ', chua_kiem:'⏳ Gemini viết, chưa được Claude kiểm'}[i.review.verdict] || '') + (i.review.verdict === 'ok' ? '' : esc(i.review.note || '')) + '</div>' : '') +
     (i.skillSync ? '<div class="muted">Skill: ' + ({applied:'đã thêm vào ',duplicate:'trùng, đã có trong ',conflict:'cần bạn quyết định, ngược với '}[i.skillSync.state] || '') + esc(i.skillSync.skill || '') + (i.skillSync.note ? ' · ' + esc(i.skillSync.note) : '') + '</div>' : (i.status === 'approved' ? '<div class="muted">Skill: chờ đồng bộ (chạy mỗi thứ Hai)</div>' : '')) +
     (i.matchNote ? '<div class="muted">So với skill: ' + esc(i.matchNote) + '</div>' : '') +
+    evHtml(i) +
     '<div class="muted" style="margin-top:6px">Nguồn: ' + (src.url ? '<a href="' + esc(src.url) + '" target="_blank" rel="noopener">' + esc(src.title || src.url) + '</a>' : esc(src.title || '')) + (src.channel ? ' · ' + esc(src.channel) : '') + (src.date ? ' · ' + esc(src.date) : '') + ' · học lúc ' + when(i.createdAt) + '</div>' +
     '<div style="margin-top:10px">' + btns + ' <button class="no" style="border-color:var(--line);color:var(--mut)" data-del="' + i.id + '">Xóa</button></div></div>';
 }
