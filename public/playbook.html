@@ -63,7 +63,7 @@ async function api(action, body){
 }
 const when = t => t ? new Date(t).toLocaleString('vi-VN', {hour12:false, day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
 let D = {items:[], sources:[], runs:[], seen:[], deep:{}, system:null}, TAB = 'system', TOPIC = '', CH = '', CST = 'new', CHV = 'skill', OPEN = new Set(), STG = '', VID = '';
-const TABS = [['system','Bản đồ hệ thống'],['checklist','Checklist tuần'],['search','Tìm kiếm'],['skills','Đồng bộ skill'],['channels','Theo kênh'],['approved','Playbook đã duyệt'],['videos','Theo video'],['sources','Nguồn kênh'],['auto','Tự động'],['runs','Lịch sử chạy']];
+const TABS = [['system','Bản đồ hệ thống'],['checklist','Checklist tuần'],['search','Tìm kiếm'],['skills','Đồng bộ skill'],['new','Chờ duyệt'],['channels','Theo kênh'],['approved','Playbook đã duyệt'],['sources','Nguồn kênh'],['auto','Tự động'],['runs','Lịch sử chạy']];
 const SC_COL = {nghien_cuu:'#2F6FB0',chien_luoc:'#7A4FC4',san_xuat:'#C2410C',test:'#1E8E5A',scale:'#A86B00',chan_doan:'#B0306A',nen:'#4B5563',offer:'#0F766E'};
 const vidOf = u => ((String(u || '').match(/[?&]v=([\w-]{6,})/) || [])[1]) || '';
 function stgName(k){ const S = D.system; if (!S) return k; const g = (S.giai_doan || []).find(x => x.key === k) || (S.lop_nen || []).find(x => x.key === k); return g ? (g.so ? g.so + '. ' : '') + g.ten : k; }
@@ -89,17 +89,18 @@ function deepHTML(id){
     (V.danh_gia ? '<div class="apply"><b>Đánh giá cho LIGHTSOUL:</b> ' + esc(V.danh_gia) + '</div>' : '') + '</div>';
 }
 function bindNav(){
-  document.querySelectorAll('[data-vid]').forEach(a => a.onclick = e => { e.preventDefault(); TAB = 'videos'; VID = a.dataset.vid; render(); window.scrollTo(0, 0); });
+  document.querySelectorAll('[data-vid]').forEach(a => a.onclick = e => { e.preventDefault(); TAB = 'videos'; VID = a.dataset.vid; const gg = videoList().find(x => x.id === VID); CH = gg ? (gg.src.channel || '') : ''; render(); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-stg]').forEach(a => a.onclick = e => { e.preventDefault(); TAB = 'system'; STG = (STG === a.dataset.stg && a.classList.contains('on')) ? '' : a.dataset.stg; render(); const el = $('stgdetail'); if (el && STG) el.scrollIntoView({behavior:'smooth', block:'start'}); });
 }
 function cnt(s){ return D.items.filter(i => i.status === s).length; }
 function renderTabs(){
-  $('tabs').innerHTML = TABS.map(t => '<button class="tab' + (TAB === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + (['new','approved','duplicate','rejected'].includes(t[0]) ? ' <span class="n' + (t[0] === 'new' && cnt('new') ? ' hot' : '') + '">' + cnt(t[0]) + '</span>' : '') + '</button>').join('');
+  $('tabs').innerHTML = TABS.map(t => '<button class="tab' + (TAB === t[0] || (TAB === 'videos' && t[0] === 'channels') ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + (['new','approved','duplicate','rejected'].includes(t[0]) ? ' <span class="n' + (t[0] === 'new' && cnt('new') ? ' hot' : '') + '">' + cnt(t[0]) + '</span>' : '') + '</button>').join('');
   document.querySelectorAll('.tab').forEach(b => b.onclick = () => { TAB = b.dataset.t; TOPIC = ''; CH = ''; VID = ''; STG = ''; render(); });
 }
 function renderStats(){
   const last = D.runs[0];
-  $('stats').innerHTML = [[cnt('new'), 'chờ bạn duyệt'], [cnt('approved'), 'đã duyệt'], [cnt('duplicate'), 'trùng skill'], [D.seen.length, 'video đã học'], [D.sources.filter(s => s.active).length, 'nguồn đang theo dõi'], [last ? when(last.at) : '-', 'lần chạy gần nhất']].map(x => '<div class="stat"><b>' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
+  $('stats').innerHTML = [[cnt('new'), 'chờ bạn duyệt', 'new'], [cnt('approved'), 'đã duyệt', 'approved'], [cnt('duplicate'), 'trùng skill', 'duplicate'], [D.seen.length, 'video đã học', 'channels'], [D.sources.filter(s => s.active).length, 'nguồn đang theo dõi', 'sources'], [last ? when(last.at) : '-', 'lần chạy gần nhất', 'runs']].map(x => '<div class="stat" data-go="' + x[2] + '" style="cursor:pointer" title="Bấm để mở"><b>' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
+  document.querySelectorAll('[data-go]').forEach(e => e.onclick = () => { TAB = e.dataset.go; TOPIC = ''; CH = ''; VID = ''; STG = ''; render(); window.scrollTo(0, 0); });
 }
 function itemCard(i, mode){
   const src = i.source || {};
@@ -162,32 +163,18 @@ function render(){
       const L = ch[CH], src = srcOf(CH) || {}, A = src.analysis || {}, vs = vidsOf(L);
       const topics = {}; L.forEach(i => { const t = i.topic || 'Khác'; topics[t] = (topics[t] || 0) + 1; });
       const bars = Object.entries(topics).sort((a, b) => b[1] - a[1]).map(([t, n]) => '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:190px">' + esc(t) + '</span><div style="background:var(--acc);height:10px;border-radius:5px;width:' + Math.round(n / L.length * 100) * 2 + 'px"></div><span class="muted">' + n + ' ý</span></div>').join('');
-      const STS = [['new','Chờ duyệt'],['approved','Đã duyệt'],['duplicate','Trùng skill'],['rejected','Đã bỏ'],['all','Tất cả']];
-      const fl = CST === 'all' ? L : L.filter(i => i.status === CST);
-      const chipBtn = (a, b2, on, attr) => '<button class="sec" ' + attr + '="' + a + '" style="' + (on ? 'background:var(--acc);color:#fff' : '') + '">' + b2 + '</button> ';
-      const card = i => itemCard(i, i.status);
-      let body = '';
-      if (CHV === 'skill'){
-        const tp = {}; fl.forEach(i => (tp[i.topic || 'Khác'] = tp[i.topic || 'Khác'] || []).push(i));
-        body = Object.keys(tp).sort().map(t => { const k = 'ch|' + CH + '|' + CST + '|' + t; return '<details data-k="' + esc(k) + '" style="margin:10px 0"' + (OPEN.has(k) || Object.keys(tp).length <= 2 ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:15px">' + esc(t) + ' <span class="muted" style="font-weight:400">(' + tp[t].length + ' ý)</span></summary><div style="margin-top:8px">' + tp[t].map(card).join('') + '</div></details>'; }).join('');
-      } else {
-        body = vidsOf(fl).map(g => { const k = 'chv|' + CH + '|' + CST + '|' + (g.src.url || g.src.title); return '<details data-k="' + esc(k) + '" style="margin:10px 0"' + (OPEN.has(k) || vidsOf(fl).length <= 2 ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:15px">' + esc(g.src.title || 'Video') + ' <span class="muted" style="font-weight:400">· ' + esc(g.src.date || '') + ' · ' + g.list.length + ' ý</span></summary><div style="margin-top:8px">' + g.list.map(card).join('') + '</div></details>'; }).join('');
-      }
       v.innerHTML = '<button class="sec" id="chback" style="margin-bottom:12px">← Tất cả kênh</button>' +
         '<div class="card"><h2>📁 ' + esc(CH) + '</h2>' + (src.url ? '<div class="muted"><a href="' + esc(src.url) + '" target="_blank" rel="noopener">' + esc(src.url) + '</a></div>' : '') +
         '<div class="muted" style="margin:8px 0">' + vs.length + ' video đã học · ' + L.length + ' ý rút ra · ' + cn(L, 'new') + ' chờ duyệt · ' + cn(L, 'approved') + ' đã duyệt · ' + cn(L, 'duplicate') + ' trùng skill · ' + cn(L, 'rejected') + ' bỏ</div></div>' +
-        '<div class="card"><h2>Kiến thức của kênh</h2><div class="note" style="margin-bottom:10px">Duyệt hoặc bỏ từng ý ngay tại đây. Chỉ ý đã duyệt mới được dùng để tạo hoặc cập nhật skill.</div>' +
-        '<div style="margin-bottom:8px">' + STS.map(x => chipBtn(x[0], x[1] + (x[0] === 'all' ? '' : ' (' + cn(L, x[0]) + ')'), CST === x[0], 'data-st')).join('') + '</div>' +
-        '<div style="margin-bottom:6px"><span class="muted">Xếp theo:</span> ' + chipBtn('skill', 'Kỹ năng', CHV === 'skill', 'data-gv') + chipBtn('video', 'Video', CHV === 'video', 'data-gv') + '</div>' +
-        (body || '<p class="muted">Không có ý nào ở mục này.</p>') + '</div>' +
-        '<div class="card"><h2>Phân tích kênh</h2>' + (A.tom_tat ? '<p>' + esc(A.tom_tat) + '</p>' : '<p class="muted">Chưa có bản phân tích kênh. Nhắn Claude "phân tích kênh mới" để bổ sung.</p>') +
+        '<h2 style="margin:18px 0 8px">Video của kênh (' + vs.length + ')</h2>' +
+        '<div class="note" style="margin-bottom:12px">Bấm vào một video để đọc bản phân tích đầy đủ và các ý rút ra. Việc duyệt kiến thức làm ở thẻ "Chờ duyệt".</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">' +
+        (vs.map(g => { const id = vidOf(g.src.url), V = (D.deep || {})[id] || {};
+          return '<div class="card" data-cv="' + esc(id) + '" style="cursor:pointer;margin:0"><div><span class="chip">' + esc(g.src.date || '') + '</span>' + (V.do_dai ? '<span class="chip">' + esc(V.do_dai) + '</span>' : '') + '</div><div style="margin:6px 0">' + stgChip(V.giai_doan) + '</div><h3 style="margin:4px 0">' + esc(g.src.title || id) + '</h3><div class="muted">' + esc((V.tom_tat || '').slice(0, 170)) + (V.tom_tat ? '...' : '') + '</div><div style="margin-top:6px"><span class="chip ok">' + cn(g.list, 'new') + ' chờ duyệt</span><span class="chip dup">' + cn(g.list, 'duplicate') + ' trùng</span>' + (V.tom_tat ? '<span class="chip">có phân tích sâu</span>' : '<span class="chip">chưa có phân tích sâu</span>') + '</div></div>'; }).join('') || '<div class="card"><p class="muted">Chưa học video nào của kênh này.</p></div>') + '</div>' +
+        '<div class="card" style="margin-top:18px"><h2>Phân tích kênh</h2>' + (A.tom_tat ? '<p>' + esc(A.tom_tat) + '</p>' : '<p class="muted">Chưa có bản phân tích kênh. Nhắn Claude "phân tích kênh mới" để bổ sung.</p>') +
         (A.chu_de ? '<h3>Chủ đề kênh hay nói</h3>' + li(A.chu_de) : '') + (A.the_manh ? '<h3>Điểm mạnh để học</h3>' + li(A.the_manh) : '') + (A.han_che ? '<h3>Hạn chế cần lưu ý</h3>' + li(A.han_che) : '') + (A.ap_dung ? '<div class="apply"><b>Áp dụng cho LIGHTSOUL:</b>' + li(A.ap_dung) + '</div>' : '') +
-        '<h3>Phân bố chủ đề các ý đã rút</h3>' + (bars || '<p class="muted">Chưa có.</p>') + '</div>' +
-        '<h2 style="margin:18px 0 8px">Phân tích từng video</h2>' +
-        (vs.map(g => { const VA = ((A.videos || []).find(x => x.tieu_de && g.src.title && g.src.title.startsWith(x.tieu_de.slice(0, 30)))) || {};
-          return '<div class="card"><div><span class="chip">' + esc(g.src.date || '') + '</span><span class="chip ok">' + cn(g.list, 'new') + ' chờ duyệt</span><span class="chip dup">' + cn(g.list, 'duplicate') + ' trùng skill</span></div>' +
-            '<h3>' + (g.src.url ? '<a href="' + esc(g.src.url) + '" target="_blank" rel="noopener">' + esc(g.src.title || g.src.url) + '</a>' : esc(g.src.title || '')) + '</h3>' +
-            (D.deep && D.deep[vidOf(g.src.url)] ? deepHTML(vidOf(g.src.url)) : (VA.tom_tat ? '<p>' + esc(VA.tom_tat) + '</p>' : '') + (VA.diem_nhan ? '<div><b>Điểm nhấn:</b>' + li(VA.diem_nhan) + '</div>' : '') + (VA.danh_gia ? '<div class="apply"><b>Đánh giá cho LIGHTSOUL:</b> ' + esc(VA.danh_gia) + '</div>' : '')) + '</div>'; }).join('') || '<div class="card"><p class="muted">Chưa học video nào của kênh này.</p></div>');
+        '<h3>Phân bố chủ đề các ý đã rút</h3>' + (bars || '<p class="muted">Chưa có.</p>') + '</div>';
+      document.querySelectorAll('[data-cv]').forEach(e => e.onclick = () => { TAB = 'videos'; VID = e.dataset.cv; render(); window.scrollTo(0, 0); });
       document.querySelectorAll('[data-st]').forEach(e => e.onclick = () => { CST = e.dataset.st; render(); });
       document.querySelectorAll('[data-gv]').forEach(e => e.onclick = () => { CHV = e.dataset.gv; render(); });
       document.querySelectorAll('details[data-k]').forEach(e => e.addEventListener('toggle', () => { e.open ? OPEN.add(e.dataset.k) : OPEN.delete(e.dataset.k); }));
@@ -281,11 +268,11 @@ function render(){
     if (cur){
       const g = cur, A = ((D.sources.find(s => String(s.name).toLowerCase().includes(String((g.src.channel || '').split(' ')[0]).toLowerCase())) || {}).analysis || {}), VA = (A.videos || []).find(x => x.tieu_de && g.src.title && g.src.title.startsWith(x.tieu_de.slice(0, 30))) || {};
       const n = g.list.filter(i => i.status === 'new').length, d = g.list.filter(i => i.status === 'duplicate').length;
-      v.innerHTML = '<button class="sec" id="vback" style="margin-bottom:12px">← Tất cả video</button><div class="card"><div><span class="chip">' + esc(g.src.channel || '') + '</span><span class="chip">' + esc(g.src.date || '') + '</span><span class="chip ok">' + n + ' mới</span><span class="chip dup">' + d + ' trùng skill</span></div>' +
+      v.innerHTML = '<button class="sec" id="vback" style="margin-bottom:12px">' + (CH ? '← Quay lại kênh ' + esc(CH) : '← Tất cả kênh') + '</button><div class="card"><div><span class="chip">' + esc(g.src.channel || '') + '</span><span class="chip">' + esc(g.src.date || '') + '</span><span class="chip ok">' + n + ' mới</span><span class="chip dup">' + d + ' trùng skill</span></div>' +
         '<h2 style="margin-top:8px">' + (g.src.url ? '<a href="' + esc(g.src.url) + '" target="_blank" rel="noopener">' + esc(g.src.title || g.src.url) + '</a>' : esc(g.src.title || 'Không rõ nguồn')) + '</h2>' +
         (D.deep && D.deep[g.id] ? deepHTML(g.id) : (VA.tom_tat ? '<p>' + esc(VA.tom_tat) + '</p>' : '<p class="muted">Chưa có bản phân tích sâu cho video này. Nhắn Claude "phân tích sâu video mới".</p>')) + '</div>' +
         '<div class="card"><h2>Ý kiến thức rút ra từ video này (' + g.list.length + ')</h2><table><tr><th style="width:130px">Trạng thái</th><th>Ý rút ra</th><th style="width:200px">So với skill</th></tr>' + g.list.map(i => '<tr><td><span class="' + SC[i.status] + '">' + SL[i.status] + '</span>' + (i.stage ? '<div style="margin-top:4px">' + stgChip(i.stage, true) + '</div>' : '') + '</td><td><b>' + esc(i.title) + '</b><div class="muted">' + esc(i.summary) + '</div></td><td class="muted">' + esc(i.matchSkill ? i.matchSkill + ': ' : '') + esc(i.matchNote || '') + '</td></tr>').join('') + '</table></div>';
-      $('vback').onclick = () => { VID = ''; render(); window.scrollTo(0, 0); };
+      $('vback').onclick = () => { VID = ''; TAB = 'channels'; render(); window.scrollTo(0, 0); };
     } else {
       v.innerHTML = '<div class="note" style="margin-bottom:12px">Mỗi thẻ là một video đã học. Bấm vào thẻ để đọc bản giảng giải đầy đủ: video nói về gì, đi qua những ý nào, dạy gì, áp dụng ra sao và nối với video nào.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">' +
         (vl.map(g => { const V = (D.deep || {})[g.id] || {}; return '<div class="card" data-vid="' + esc(g.id) + '" style="cursor:pointer;margin:0"><div><span class="chip">' + esc(g.src.channel || '') + '</span><span class="chip">' + esc(g.src.date || '') + '</span></div><div style="margin:6px 0">' + stgChip(V.giai_doan) + '</div><h3 style="margin:4px 0">' + esc(g.src.title || g.id) + '</h3><div class="muted">' + esc((V.tom_tat || '').slice(0, 170)) + (V.tom_tat ? '...' : '') + '</div><div style="margin-top:6px"><span class="chip ok">' + g.list.filter(i => i.status === 'new').length + ' mới</span><span class="chip dup">' + g.list.filter(i => i.status === 'duplicate').length + ' trùng</span></div></div>'; }).join('') || '<div class="card"><p class="muted">Chưa học video nào.</p></div>') + '</div>';
@@ -351,7 +338,7 @@ async function autoRender(){
 function hashGo(){
   const h = location.hash || ''; let m;
   if ((m = /item=([\w]+)/.exec(h))){ const it = (D.items || []).find(x => x.id === m[1]); if (it){ TAB = it.status; TOPIC = ''; render(); const el = $('it-' + it.id); if (el){ let p = el.parentElement; while (p){ if (p.tagName === 'DETAILS') p.open = true; p = p.parentElement; } el.scrollIntoView({block: 'center'}); el.style.outline = '3px solid var(--acc2, #6B5BC9)'; } } }
-  else if ((m = /video=([\w-]{11})/.exec(h))){ TAB = 'videos'; VID = m[1]; TOPIC = ''; render(); window.scrollTo(0, 0); }
+  else if ((m = /video=([\w-]{11})/.exec(h))){ TAB = 'videos'; VID = m[1]; TOPIC = ''; const gg = videoList().find(x => x.id === VID); CH = gg ? (gg.src.channel || '') : ''; render(); window.scrollTo(0, 0); }
   else if ((m = /tab=(\w+)/.exec(h))){ TAB = m[1]; TOPIC = ''; render(); }
 }
 let HASHDONE = false;
