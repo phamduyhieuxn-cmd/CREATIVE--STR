@@ -93,6 +93,23 @@ table{border-radius:10px;overflow:hidden;font-size:13px}th{background:#F1EEFB;co
 details.ad{border-radius:14px;border-color:#E7E3F5;box-shadow:0 1px 2px rgba(37,34,58,.04)}details.ad:hover{border-color:#CFC6F5}details.ad>summary{padding:12px 14px}.th{border-radius:10px}
 .job{border-radius:12px;padding:11px 13px}.note{border-radius:10px}.kfr img{border-radius:10px}
 .muted{line-height:1.55}
+
+/* KALO LAYOUT: toàn chiều rộng, menu dọc bên trái */
+main{max-width:none}
+.kl{display:grid;grid-template-columns:310px minmax(0,1fr);gap:20px;align-items:start}
+.kside{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px}
+.kmenu{background:#fff;border:1px solid #E7E3F5;border-radius:14px;padding:8px;box-shadow:0 1px 2px rgba(37,34,58,.04)}
+.kmi{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent;transition:background .12s}
+.kmi+.kmi{margin-top:2px}.kmi:hover{background:#F3F0FD}
+.kmi .ic{width:38px;height:38px;border-radius:10px;background:#F3F0FD;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.kmi .tx{flex:1;min-width:0}.kmi .tx b{display:block;font-size:14px;color:#25223A}.kmi .tx small{display:block;font-size:12px;color:#7B7694;line-height:1.3;margin-top:1px}
+.kmi .n{font-size:12px;font-weight:700;color:#4B3F8F;background:#EAE6FA;border-radius:99px;padding:1px 9px}
+.kmi.on{background:linear-gradient(135deg,#6B5BC9,#4B3F8F);box-shadow:0 6px 16px rgba(75,63,143,.28)}
+.kmi.on .ic{background:rgba(255,255,255,.18)}.kmi.on .tx b{color:#fff}.kmi.on .tx small{color:rgba(255,255,255,.8)}.kmi.on .n{background:rgba(255,255,255,.22);color:#fff}
+.kform{margin:0}.kform label{display:block;font-size:12px;font-weight:700;color:#4B3F8F;margin-bottom:4px}.kform input,.kform select{width:100%}
+.kintro{background:#fff;border:1px solid #E7E3F5;border-left:4px solid #6B5BC9;border-radius:12px;padding:14px 18px;margin-bottom:16px;font-size:14px;line-height:1.55;color:#4A4766}
+.kmain .fgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+@media(max-width:1000px){.kl{grid-template-columns:1fr}.kside{position:static}}
 </style>
 </head>
 <body>
@@ -144,17 +161,22 @@ details.ad{border-radius:14px;border-color:#E7E3F5;box-shadow:0 1px 2px rgba(37,
 </section>
 
 <section id="kalo" class="hidden">
- <div class="card"><h2>Quét Kalodata</h2>
-  <div class="ktabs" id="kmodes"></div><p class="muted" id="kintro"></p>
-  <div class="row"><div style="display:none"><label>Loại</label><select id="kk"><option value="brandvideo">Top video ra tiền của 1 thương hiệu</option><option value="product">Sản phẩm bán chạy</option><option value="video">Video bán chạy</option><option value="creator">Creator (KOL/KOC)</option><option value="shop">Cửa hàng / thương hiệu</option></select></div>
-   <div><label>Thị trường</label><select id="km"><option>VN</option><option>US</option><option>TH</option><option>GB</option></select></div>
-   <div><label id="kql">Tên thương hiệu / shop (bắt buộc)</label><input type="text" id="kq" placeholder="Hyamin, Grüns, IM8..."></div>
-   <div><label>Số dòng</label><input type="number" id="kn" value="10" min="5" max="60"></div></div>
-  <div style="margin-top:12px"><button class="pri" id="kgo">Gửi yêu cầu quét Kalodata</button> <span id="kmsg" class="muted"></span></div><div id="kkhint" class="muted" style="margin-top:8px;font-size:12px"></div>
-  <details style="margin-top:14px"><summary class="muted" style="cursor:pointer">Dán kết quả thủ công (JSON)</summary>
-   <textarea id="kjson" placeholder='{"title":"...","kind":"product","market":"VN","period":"30 ngày","columns":["Tên","Doanh thu"],"rows":[["Đèn A","1,2 tỷ"]],"notes":"..."}'></textarea>
-   <div style="margin-top:8px"><button class="sec" id="ksave">Lưu</button></div></details></div>
- <div id="klist"></div>
+ <div class="kl">
+  <aside class="kside">
+   <div class="kmenu" id="kmodes"></div>
+   <div class="card kform"><h3 id="kftitle" style="margin:0 0 10px"></h3>
+    <div style="display:none"><select id="kk"><option value="brandvideo"></option><option value="product"></option><option value="video"></option><option value="creator"></option><option value="shop"></option></select></div>
+    <label>Thị trường</label><select id="km"><option>VN</option><option>US</option><option>TH</option><option>GB</option></select>
+    <label id="kql" style="margin-top:10px">Tên thương hiệu / shop (bắt buộc)</label><input type="text" id="kq" placeholder="Hyamin, Grüns, IM8...">
+    <label style="margin-top:10px">Số dòng</label><input type="number" id="kn" value="10" min="5" max="60">
+    <div style="margin-top:14px"><button class="pri" id="kgo" style="width:100%">Gửi yêu cầu quét Kalodata</button></div>
+    <div id="kmsg" class="muted" style="margin-top:8px"></div><div id="kkhint" class="muted" style="margin-top:6px;font-size:12px"></div>
+    <details style="margin-top:14px"><summary class="muted" style="cursor:pointer">Dán kết quả thủ công (JSON)</summary>
+     <textarea id="kjson" placeholder='{"title":"...","kind":"product","market":"VN","period":"30 ngày","columns":["Tên","Doanh thu"],"rows":[["Đèn A","1,2 tỷ"]],"notes":"..."}'></textarea>
+     <div style="margin-top:8px"><button class="sec" id="ksave">Lưu</button></div></details></div>
+  </aside>
+  <div class="kmain"><div class="kintro" id="kintro"></div><div id="klist"></div></div>
+ </div>
  <div id="kmodal" class="hidden" style="position:fixed;inset:0;background:rgba(37,34,58,.55);z-index:50;overflow:auto;padding:24px"><div id="kmbody" style="max-width:980px;margin:0 auto;background:#fff;border-radius:12px;padding:18px"></div></div>
 </section>
 </main>
@@ -387,7 +409,8 @@ function setKMode(m){
   $('kintro').innerHTML = md[4];
   $('kkhint').textContent = b ? '' : 'Loại này chưa tự chạy bằng tiện ích: sau khi gửi, nhắn Claude "quét Kalodata" để Claude lấy dữ liệu và điền vào tab này.';
   $('kmsg').textContent = '';
-  $('kmodes').innerHTML = KMODES.map(x => '<div class="ktab' + (x[0] === m ? ' on' : '') + '" data-kmode="' + x[0] + '">' + x[2] + ' ' + x[1] + ' <span class="muted" style="font-size:11px">' + kModeCount(x[0]) + '</span></div>').join('');
+  $('kmodes').innerHTML = KMODES.map(x => '<div class="kmi' + (x[0] === m ? ' on' : '') + '" data-kmode="' + x[0] + '"><span class="ic">' + x[2] + '</span><span class="tx"><b>' + x[1] + '</b><small>' + x[3] + '</small></span><span class="n">' + kModeCount(x[0]) + '</span></div>').join('');
+  $('kftitle').textContent = md[3];
   document.querySelectorAll('[data-kmode]').forEach(t => t.onclick = () => { KOPEN = ''; history.replaceState(null, '', location.pathname); setKMode(t.dataset.kmode); loadKalo(); });
 }
 $('kk').onchange = () => setKMode($('kk').value);
@@ -562,7 +585,7 @@ async function loadKalo(){
     const errJobs = (JOBS || []).filter(j => j.kind === 'kalo' && j.status === 'error' && jm(j) === KMODE && Date.now() - (j.finishedAt || 0) < 2 * 86400000).slice(0, 3).map(j => '<div class="err" style="margin-bottom:10px"><b>Lần quét "' + esc(j.title || '') + '" bị lỗi:</b> ' + esc(j.error || 'không rõ') + '<div class="muted">Copy dòng này hỏi Claude để sửa, rồi gửi lại yêu cầu quét.</div></div>').join('');
     const isBV = k => k.kind === 'brandvideo';
     const bv = KALO.filter(isBV), other = KALO.filter(k => !isBV(k) && k.kind === KMODE);
-    if (KOPEN && KMODE !== 'brandvideo'){ setKMode('brandvideo'); } else if (document.querySelectorAll('[data-kmode]').length) { document.querySelectorAll('[data-kmode]').forEach(t => { const n = t.querySelector('span'); if (n) n.textContent = KMODE_N(t.dataset.kmode, KALO); }); }
+    if (KOPEN && KMODE !== 'brandvideo'){ setKMode('brandvideo'); } else if (document.querySelectorAll('[data-kmode]').length) { document.querySelectorAll('[data-kmode]').forEach(t => { const n = t.querySelector('.n'); if (n) n.textContent = KMODE_N(t.dataset.kmode, KALO); }); }
     const kids = id => bv.filter(x => x.parent === id).sort((a, b) => (a.productRank || 0) - (b.productRank || 0));
     const top = bv.filter(k => !k.parent);
     const folders = top.length ? '<h3 style="margin:14px 0 8px">Thư mục thương hiệu</h3><div class="fgrid">' + top.map(k => {
