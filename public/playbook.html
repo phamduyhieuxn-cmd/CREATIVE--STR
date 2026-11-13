@@ -112,6 +112,7 @@ function itemCard(i, mode){
     ((i.points || []).length ? '<ul>' + i.points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' : '') +
     (i.applyForLightsoul ? '<div class="apply"><b>Áp dụng cho LIGHTSOUL:</b> ' + esc(i.applyForLightsoul) + '</div>' : '') +
     (i.review ? '<div class="muted">' + ({ok:'✅ Claude đã kiểm: khớp', sua:'✏️ Claude đã sửa: ', nghi_ngo:'⚠️ Claude nghi ngờ: ', chua_kiem:'⏳ Gemini viết, chưa được Claude kiểm'}[i.review.verdict] || '') + (i.review.verdict === 'ok' ? '' : esc(i.review.note || '')) + '</div>' : '') +
+    (i.skillSync ? '<div class="muted">Skill: ' + ({applied:'đã thêm vào ',duplicate:'trùng, đã có trong ',conflict:'cần bạn quyết định, ngược với '}[i.skillSync.state] || '') + esc(i.skillSync.skill || '') + (i.skillSync.note ? ' · ' + esc(i.skillSync.note) : '') + '</div>' : (i.status === 'approved' ? '<div class="muted">Skill: chờ đồng bộ (chạy mỗi thứ Hai)</div>' : '')) +
     (i.matchNote ? '<div class="muted">So với skill: ' + esc(i.matchNote) + '</div>' : '') +
     '<div class="muted" style="margin-top:6px">Nguồn: ' + (src.url ? '<a href="' + esc(src.url) + '" target="_blank" rel="noopener">' + esc(src.title || src.url) + '</a>' : esc(src.title || '')) + (src.channel ? ' · ' + esc(src.channel) : '') + (src.date ? ' · ' + esc(src.date) : '') + ' · học lúc ' + when(i.createdAt) + '</div>' +
     '<div style="margin-top:10px">' + btns + ' <button class="no" style="border-color:var(--line);color:var(--mut)" data-del="' + i.id + '">Xóa</button></div></div>';
