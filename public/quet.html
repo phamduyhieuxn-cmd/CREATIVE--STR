@@ -526,7 +526,7 @@ function kDash(k, ads){
     '</div>';
 }
 // ===== Trạng thái 4 bước, độ tin cậy, chiến lược dạng mục, so sánh 2 sản phẩm =====
-const kStat = k => { const det = k.details || [], n = (k.rows || []).length; return {n, fr: (k.frames || []).filter(x => x > 0).length, au: det.filter(d => d && d.audio).length, an: det.filter(d => d && !d.pending).length, strat: !!(k.notes && !/^SỐ LIỆU TỰ ĐỘNG/.test(k.notes))}; };
+const kStat = k => { const det = (k.details || []).filter(d => !(d && d.skipped)), n = (k.rows || []).length - (k.details || []).filter(d => d && d.skipped).length; return {n, fr: (k.frames || []).filter(x => x > 0).length, au: det.filter(d => d && d.audio).length, an: det.filter(d => d && !d.pending).length, strat: !!(k.notes && !/^SỐ LIỆU TỰ ĐỘNG/.test(k.notes))}; };
 const kStepList = k => { const s = kStat(k), st = (c, n) => n && c >= n ? 'ok' : c > 0 ? 'part' : 'todo'; return [['1', 'Quét', st(s.fr, s.n), s.fr + '/' + s.n + ' có khung hình'], ['2', 'Chép lời', st(s.au, s.n), s.au + '/' + s.n + ' đã nghe'], ['3', 'Phân tích', st(s.an, s.n), s.an + '/' + s.n + ' video'], ['4', 'Chiến lược', s.strat ? 'ok' : 'todo', s.strat ? 'Đã có' : 'Chưa có']]; };
 const kSteps = k => '<div class="steps">' + kStepList(k).map(x => '<div class="stp ' + x[2] + '"><i>' + (x[2] === 'ok' ? '&#10003;' : x[0]) + '</i><b>' + x[1] + '</b><span>' + x[3] + '</span></div>').join('') + '</div>';
 const kMini = k => '<span class="mini" title="1 Quét · 2 Chép lời · 3 Phân tích · 4 Chiến lược">' + kStepList(k).map(x => '<i class="' + x[2] + '">' + x[0] + '</i>').join('') + '</span>';
@@ -687,6 +687,64 @@ function showDet(id, i){
 }
 $('kmodal').onclick = e => { if (e.target === $('kmodal')) $('kmodal').classList.add('hidden'); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('kmodal').classList.add('hidden'); });
+
+// ===== Bản đọc sẵn cho Claude: #digest=<id thương hiệu>[&all=1] (toàn bộ chữ của các video chưa phân tích) và #frames=<mã1,mã2,...> (lưới khung hình tối đa 4 video) =====
+(function(){
+  const h = location.hash || '';
+  const dm = /#digest=([^&|]+)/.exec(h), fm = /#frames=([^&|]+)/.exec(h);
+  if (!PASS || (!dm && !fm)) return;
+  const box = document.createElement('div');
+  box.id = 'dg'; box.style.cssText = 'position:fixed;inset:0;background:#fff;color:#111;overflow:auto;z-index:99999;padding:14px;font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap';
+  box.textContent = 'Đang dựng bản đọc...';
+  document.body.appendChild(box);
+  const T = x => String(x == null ? '' : x);
+  const vcode = id => T(id).slice(-5);
+  (async () => {
+    try {
+      const all = ((await api('kalo_list', {})).items || []);
+      if (dm){
+        const bid = decodeURIComponent(dm[1]), onlyAll = /[&]all=1/.test(h);
+        const items = all.filter(x => x.id === bid || x.parent === bid).sort((a, b) => (a.parent ? a.productRank || 9 : 0) - (b.parent ? b.productRank || 9 : 0));
+        const byCode = {};
+        items.forEach(it => (it.rows || []).forEach((r, i) => {
+          const d = (it.details || [])[i]; const m = d && /#ad=([A-Za-z0-9_]+)/.exec(JSON.stringify(d)); if (!m) return;
+          const col = n => (it.columns || []).indexOf(n);
+          const c = vcode(m[1]); const o = byCode[c] || (byCode[c] = { code: c, ids: [], where: [], meta: null });
+          o.ids.push(m[1]); o.where.push((it.parent ? 'sp' + (it.productRank || 1) : 'thuong hieu') + ' #' + r[0]);
+          if (!o.meta) o.meta = { rev: r[col('Doanh thu')], views: r[col('Lượt xem')], sold: r[col('Lượt bán')], date: r[col('Ngày đăng')], sec: r[col('Giây')], cap: r[col('Caption')] };
+        }));
+        const codes = Object.keys(byCode); let out = 'BẢN ĐỌC thư mục ' + bid + ': ' + items.length + ' thư mục, ' + codes.length + ' video duy nhất.\nCHỈ KÈM video chưa phân tích bởi Claude' + (onlyAll ? ' (đang xuất TẤT CẢ)' : ' (thêm &all=1 để xuất tất cả)') + '.\nThông tin tổng:\n';
+        items.forEach(it => { out += '- ' + (it.parent ? 'sản phẩm ' + it.productRank + ' (' + T(it.productName).slice(0, 50) + ')' : 'thương hiệu ' + T(it.brand)) + ' id=' + it.id + ' | ' + T(it.notes).split('\n')[0].slice(0, 260) + '\n'; });
+        out += '\n';
+        let n = 0;
+        for (const c of codes){
+          const o = byCode[c]; let e = null; try { const r = await api('get', {id: o.ids[0]}); e = r.entry || r; } catch (_) {}
+          if (!e) { out += '=== [' + c + '] ' + o.ids[0] + ': không đọc được mục Kho ad\n\n'; continue; }
+          const done = e.mechBy === 'Claude';
+          if (done && !onlyAll) continue;
+          n++;
+          const a = e.audio || {}, M = o.meta || {};
+          const tr = Array.isArray(a.transcript) ? a.transcript.map(x => '[' + T(x.t) + '] ' + (x.who ? '(' + T(x.who) + ') ' : '') + T(x.text)).join('\n') : T(a.transcript);
+          const on = Array.isArray(a.onscreen_text) ? a.onscreen_text.map(x => '[' + T(x.t) + '] ' + T(x.text)).join(' | ') : T(a.onscreen_text);
+          const st = Array.isArray(a.structure) ? a.structure.map(x => T(x.t) + ': ' + T(x.what)).join(' | ') : '';
+          const vd = Array.isArray(a.visual_draft) ? a.visual_draft.map(x => T(x.time) + ' ' + T(x.scene) + ' / ' + T(x.camera) + (x.text_on_screen ? ' / chữ: ' + T(x.text_on_screen) : '')).join('\n  ') : '(không có)';
+          out += '=== [' + c + '] ' + o.ids.join(', ') + ' | ' + o.where.join(', ') + (done ? ' | ĐÃ phân tích' : '') + '\nDoanh thu ' + T(M.rev) + ' | xem ' + T(M.views) + ' | bán ' + T(M.sold) + ' | đăng ' + T(M.date) + ' | ' + T(M.sec) + 's | model ' + T(a.model) + '\nCaption: ' + T(M.cap) + '\nHOOK 3s: ' + T(a.hook_first3s) + '\nLỜI THOẠI:\n' + (tr || '(không có lời thoại)') + '\nChữ trên hình: ' + (on || '-') + '\nGiá: ' + T((a.price_mentions || []).join(' | ')) + '\nOffer: ' + T((a.offer_mentions || []).join(' | ')) + '\nCTA: ' + T(a.cta) + '\nNhạc/âm: ' + T(a.music_sfx) + '\nBình luận hiện: ' + T((a.comments_shown || []).join(' | ')) + '\nCấu trúc: ' + st + '\nVISUAL NHÁP (Gemini, cần đối chiếu khung hình):\n  ' + vd + '\n\n';
+        }
+        box.textContent = out + '--- HẾT: ' + n + ' video ---';
+      } else {
+        const codes = decodeURIComponent(fm[1]).split(',').slice(0, 4); let html = '';
+        const ads = []; all.forEach(it => (it.rows || []).forEach((r, i) => { const d = (it.details || [])[i]; const m = d && /#ad=([A-Za-z0-9_]+)/.exec(JSON.stringify(d)); if (m && codes.includes(vcode(m[1])) && !ads.some(x => vcode(x.ad) === vcode(m[1]))) ads.push({ad: m[1], it, i}); }));
+        box.textContent = ''; box.style.whiteSpace = 'normal';
+        for (const x of ads){
+          const f = await api('kalo_frames_get', {id: x.it.id, index: x.i}).catch(() => ({}));
+          const fr = (f && f.frames) || [];
+          html += '<div style="margin:0 0 14px"><b>[' + vcode(x.ad) + '] ' + esc(x.ad) + '</b><div style="display:flex;flex-wrap:wrap;gap:4px">' + fr.map(y => '<figure style="margin:0"><img src="' + esc(y.d) + '" style="height:150px;display:block"><figcaption style="font-size:11px;text-align:center">' + esc(y.t) + 's</figcaption></figure>').join('') + '</div></div>';
+        }
+        box.innerHTML = html || 'Không có khung hình.';
+      }
+    } catch (e) { box.textContent = 'LỖI bản đọc: ' + e.message; }
+  })();
+})();
 
 if (!PASS){ $('nologin').classList.remove('hidden'); document.querySelectorAll('section').forEach(s => s.classList.add('hidden')); }
 else { loadJobs(); let tick = 0; setInterval(() => { if (document.hidden) return; tick++; const busy = JOBS.some(j => j.status === 'pending' || j.status === 'running'); if (busy || tick % 4 === 0) loadJobs(true); if (kaloPoll > 0 && !$('kalo').classList.contains('hidden')) { kaloPoll--; loadKalo(); } }, 45000); }
