@@ -1358,7 +1358,7 @@ function bindBB(el){
     try{ await bbSave(); const sp = el.querySelector('[data-vd="' + p[0] + '"]'); if (sp){ const v = bbVerdict(e); sp.style.background = v[0]; sp.style.color = v[1]; sp.textContent = v[2]; } }catch(err){ msg('Không lưu được: ' + (err.message || err)); }
   });
   el.querySelectorAll('[data-reposrc]').forEach(b => b.onclick = () => { bbRepoSrc = b.dataset.reposrc; bbRe(); });
-  el.querySelectorAll('tr.rrow').forEach(r => r.onclick = e => { if (e.target.closest('button')) return; showDetail(r.dataset.rid); });
+  el.querySelectorAll('tr.rrow').forEach(r => r.onclick = e => { if (e.target.closest('button')) return; wkModal(r.dataset.rid); });
   el.querySelectorAll('[data-repoaw]').forEach(b => b.onclick = () => { bbRepoAw = b.dataset.repoaw; bbRe(); });
   const rs = el.querySelector('[data-reposearch]'); if (rs) rs.oninput = () => { const q = rs.value.trim().toLowerCase(); el.querySelectorAll('tr[data-rq]').forEach(r => { r.style.display = !q || r.dataset.rq.indexOf(q) >= 0 ? '' : 'none'; }); };
   el.querySelectorAll('[data-repoedit]').forEach(b => b.onclick = () => { bbRepoEdit = b.dataset.repoedit; bbRe(); });
@@ -1400,6 +1400,58 @@ function bindBB(el){
   const g = el.querySelector('#bbgo');
   if (g) g.onclick = async () => { g.disabled = true; try{ await bbImport($('bbta').value); bbRe(); }catch(e){ g.disabled = false; msg('Không lưu được: ' + (e.message || e)); } };
 }
+/* ===== Cửa sổ xem nhanh một ad (video bên trái, insight bên phải) ===== */
+const WK_R2 = 'https://pub-2756dc962ff8409c8d174969d56d0751.r2.dev/';
+function wkModal(id){
+  const x = lib.find(i => i.id === id); if (!x) return;
+  const old = document.getElementById('wkm'); if (old) old.remove();
+  const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {}, d = bbAdDims(x), own = x.kind === 'own';
+  const others = lib.filter(y => y.id !== id && y.kind !== 'own').map(y => ({x: y, d: bbAdDims(y)}));
+  const same = (k, v) => { const w = String(v || '').toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[^a-z0-9à-ỹ]+/).filter(s => s.length >= 3); if (!w.length) return 0; const ws = new Set(w); return others.filter(o => { const u = String(o.d[k] || '').toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[^a-z0-9à-ỹ]+/).filter(s => s.length >= 3); if (!u.length) return false; const i = u.filter(s => ws.has(s)).length; return i / Math.min(ws.size, u.length) >= 0.5 && i >= 2; }).length; };
+  const ti = awIdx(d.awareness), nTier = ti < 0 ? 0 : others.filter(o => awIdx(o.d.awareness) === ti).length;
+  const cls = FIT_CLASS.find(c => c.re.test(d.format || '')), nFmt = cls ? others.filter(o => cls.re.test(o.d.format || '')).length : 0;
+  const fit = ti >= 0 && cls ? cls.l[ti] : -1, fitN = ['lệch', 'tạm', 'tốt'], fitC = ['#F87171', '#FBBF24', '#34D399'];
+  const card = (lbl, val, sub, extra) => '<div style="background:rgba(127,127,127,.10);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-width:0"><div style="font-size:11.5px;color:var(--mut);margin-bottom:3px">' + lbl + '</div><div style="font-weight:800;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere">' + (val ? esc(bbTrunc(val, 110)) : '-') + '</div>' + (sub ? '<div style="font-size:12px;color:var(--mut);margin-top:3px;line-height:1.4">' + sub + '</div>' : '') + (extra || '') + '</div>';
+  const ul = arr => (arr && arr.length) ? '<ul style="margin:4px 0 0;padding-left:17px;font-size:12.5px;line-height:1.5">' + arr.slice(0, 3).map(s => '<li>' + esc(bbTrunc(typeof s === 'string' ? s : (s.text || s.note || ''), 140)) + '</li>').join('') + '</ul>' : '<div class="muted" style="font-size:12.5px">Chưa có.</div>';
+  const th = (x.thumbs || []);
+  const left = '<div id="wkv" style="position:relative;background:#0b0b10;border-radius:14px;overflow:hidden;min-height:340px;display:flex;align-items:center;justify-content:center">' +
+    (th[0] && th[0].d ? '<img id="wkimg" src="' + th[0].d + '" style="width:100%;height:100%;object-fit:cover;max-height:560px">' : '<span class="muted">Chưa có hình</span>') +
+    (x.duration ? '<span style="position:absolute;left:10px;top:10px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;padding:2px 8px;border-radius:99px">' + esc(String(x.duration)) + '</span>' : '') +
+    '<span style="position:absolute;right:10px;top:10px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px">' + (own ? 'AD CỦA TÔI' : 'AD NGOÀI') + '</span>' +
+    (hk.text ? '<div id="wkhk" style="position:absolute;left:0;right:0;bottom:0;padding:34px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font-weight:700;font-size:14px;line-height:1.35">' + esc(bbTrunc(hk.text, 120)) + '<div style="font-weight:400;font-size:11.5px;opacity:.8;margin-top:3px">Hook</div></div>' : '') + '</div>' +
+    (th.length > 1 ? '<div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto">' + th.slice(0, 6).map((f, i) => '<img data-wkth="' + i + '" src="' + f.d + '" style="height:56px;border-radius:6px;cursor:pointer;border:1px solid var(--line)">').join('') + '</div>' : '');
+  const title = a.summary ? bbTrunc(a.summary, 130) : String(x.title);
+  const link = /^https?:\/\//i.test(x.source || '') ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener" class="sec" style="padding:9px 14px;border-radius:10px;border:1px solid var(--line);color:inherit;text-decoration:none;font-size:13.5px;font-weight:600">Mở video gốc ↗</a>' : '';
+  const right = '<div style="min-width:0"><div style="font-weight:800;font-size:19px;line-height:1.3;padding-right:34px">' + esc(title) + '</div><div style="color:var(--mut);font-size:12.5px;margin:4px 0 12px">' + esc(String(x.title).replace(/\s+/g, ' ')) + (x.author ? ' · ' + esc(x.author) : '') + (x.date ? ' · ' + esc(x.date) : '') + '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' +
+    card('Tầng nhận thức', d.awareness, (nTier ? nTier + ' ad ngoài cùng tầng' : '') + (a.awareness_reason ? '<br>' + esc(bbTrunc(a.awareness_reason, 110)) : '')) +
+    card('Format', d.format, nFmt ? nFmt + ' ad ngoài cùng nhóm format' : '', fit >= 0 ? '<div style="font-size:11px;font-weight:800;margin-top:4px;color:' + fitC[fit] + '">HỢP ' + fitN[fit].toUpperCase() + ' VỚI TẦNG NÀY</div>' : '') +
+    card('Angle (lý do mua)', d.angle, same('angle', d.angle) ? same('angle', d.angle) + ' ad ngoài có angle gần giống' : 'Chưa thấy ad ngoài cùng angle') +
+    card('Persona (nói với ai)', d.persona, same('persona', d.persona) ? same('persona', d.persona) + ' ad ngoài nhắm nhóm gần giống' : 'Chưa thấy ad ngoài cùng nhóm') +
+    card('Hook', hk.type, hk.concept ? esc(bbTrunc(hk.concept, 120)) : '') +
+    card('Offer / lý do mua', t.offer || '', hk.first3s ? '3 giây đầu: ' + esc(bbTrunc(hk.first3s, 100)) : '') + '</div>' +
+    '<div style="border:1px solid var(--acc2);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:rgba(108,92,196,.10)"><div style="font-weight:800;font-size:13.5px;margin-bottom:4px">Vì sao ad này hiệu quả?</div><div style="font-size:13.5px;line-height:1.5">' + (a.key_factor ? esc(a.key_factor) : '<span class="muted">Chưa có phân tích. Mở phân tích đầy đủ và bấm "Copy để hỏi Claude".</span>') + '</div></div>' +
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px"><div><b style="font-size:12.5px">Điểm mạnh</b>' + ul(a.strengths) + '</div><div><b style="font-size:12.5px">Điểm yếu</b>' + ul(a.weaknesses) + '</div><div><b style="font-size:12.5px">Bài học</b>' + ul(a.lessons) + '</div></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="wkfull" style="padding:9px 16px;border-radius:10px">Xem phân tích đầy đủ</button>' + link + '<button class="sec" id="wkcp" style="padding:9px 14px;border-radius:10px">Copy link</button></div></div>';
+  const ov = document.createElement('div'); ov.id = 'wkm';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:32px 16px';
+  ov.innerHTML = '<div style="position:relative;background:var(--card,#1a1b25);color:var(--tx,#eee);border:1px solid var(--line);border-radius:18px;max-width:1080px;width:100%;padding:18px;display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:20px"><button id="wkx" aria-label="Đóng" style="position:absolute;right:12px;top:10px;background:transparent;border:0;color:inherit;font-size:22px;cursor:pointer;line-height:1">×</button><div>' + left + '</div>' + right + '</div>';
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('#wkx').onclick = close;
+  ov.querySelector('#wkfull').onclick = () => { close(); showDetail(id, true); };
+  ov.querySelector('#wkcp').onclick = async () => { const b = ov.querySelector('#wkcp'); try{ await navigator.clipboard.writeText(location.origin + '/#ad=' + id); b.textContent = 'Đã copy'; }catch(e){ b.textContent = 'Không copy được'; } setTimeout(() => { b.textContent = 'Copy link'; }, 2000); };
+  ov.querySelectorAll('[data-wkth]').forEach(i => i.onclick = () => { const m = ov.querySelector('#wkimg'); if (m) m.src = i.src; });
+  if (x.media !== 'image'){
+    const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.style.cssText = 'width:100%;max-height:560px;background:#000;display:block';
+    v.onloadedmetadata = () => { const box = ov.querySelector('#wkv'); if (!box) return; const im = box.querySelector('#wkimg'); if (im) im.style.display = 'none'; const h = box.querySelector('#wkhk'); if (h) h.style.display = 'none'; box.insertBefore(v, box.firstChild); };
+    v.src = WK_R2 + encodeURIComponent(id) + '.mp4';
+  }
+}
+
 /* ===== Kho ad theo vòng lặp: 1 Hiểu khách và thị trường, 2 Chọn angle/persona/tầng, 3 Làm concept/hook/format ===== */
 const wkFitName = ['lệch', 'tạm', 'tốt'], wkFitCol = ['#F87171', '#FBBF24', '#34D399'];
 const wkStepDef = [
@@ -1494,7 +1546,7 @@ function wkBoard(L){
     '<div style="' + mut + ';margin-bottom:12px">Tự tổng hợp từ ' + ext.length + ' ad bên ngoài' + (wkTier >= 0 ? ' ở tầng này' : '') + ' (và ' + own.length + ' ad của bạn để đối chiếu).</div>' + body + '</div>';
 }
 function wkBind(el, L){
-  el.querySelectorAll('[data-wkopen]').forEach(a => a.onclick = (ev) => { ev.preventDefault(); showDetail(a.dataset.wkopen, true); });
+  el.querySelectorAll('[data-wkopen]').forEach(a => a.onclick = (ev) => { ev.preventDefault(); wkModal(a.dataset.wkopen); });
   el.querySelectorAll('[data-wkstep]').forEach(b => b.onclick = () => { wkStep = Number(b.dataset.wkstep); renderStats(); });
   el.querySelectorAll('[data-wktier]').forEach(b => b.onclick = () => { wkTier = Number(b.dataset.wktier); renderStats(); });
 }
