@@ -1400,6 +1400,105 @@ function bindBB(el){
   const g = el.querySelector('#bbgo');
   if (g) g.onclick = async () => { g.disabled = true; try{ await bbImport($('bbta').value); bbRe(); }catch(e){ g.disabled = false; msg('Không lưu được: ' + (e.message || e)); } };
 }
+/* ===== Kho ad theo vòng lặp: 1 Hiểu khách và thị trường, 2 Chọn angle/persona/tầng, 3 Làm concept/hook/format ===== */
+const wkFitName = ['lệch', 'tạm', 'tốt'], wkFitCol = ['#F87171', '#FBBF24', '#34D399'];
+const wkStepDef = [
+  ['Hiểu khách và thị trường', 'Khách đang nói và nghĩ gì, và thị trường đang nói với họ thế nào?'],
+  ['Chọn angle, persona, tầng nhận thức', 'Bán lý do mua nào, cho ai, ở mức hiểu biết nào?'],
+  ['Làm concept, hook, format', 'Đóng gói angle thế nào để dừng được ngón tay cuộn?']
+];
+const wkTierDef = ['Mở bằng chuyện đời thường, chưa nêu vấn đề hay giải pháp.', 'Mở bằng nỗi đau hoặc vấn đề và khoét sâu nó, giải pháp đến sau.', 'Mở bằng kết quả hoặc loại giải pháp (một chiếc đèn, một món quà), cho thấy nó hợp thế nào.', 'Nhắc đích danh thương hiệu hoặc sản phẩm, so sánh hoặc nêu lý do chọn.', 'Đi thẳng vào ưu đãi, giá, bảo hành, lời kêu gọi cho người đã biết sản phẩm.'];
+const WK_HF = [
+  ['Gắn dịp / lý do mua ngay', /dịp|lễ|valentine|19\/11|20\/10|sinh nhật|tết|noel|trung thu|quà tặng theo/i],
+  ['Nêu kết quả / biến đổi', /kết quả|trước.?sau|biến đổi|chuyển/i],
+  ['Con số, giá, chất liệu, ưu đãi', /con số|giá|thu nhập|tiền|chất liệu|ưu đãi|giảm|offer|giá trị|loại sản phẩm/i],
+  ['So sánh / thay thế', /so sánh|thay thế|vật quen|hai món|một thay|đối chiếu/i],
+  ['Gọi đúng người mua / nhận diện', /người nhận|người mua|gọi|identity|đối tượng|persona|gu\b|loại quà/i],
+  ['Hỏi nhu cầu / nêu vấn đề', /câu hỏi|nhu cầu|khó chịu|vấn đề|nỗi|lỗi|kỳ vọng|đau/i],
+  ['Hình ảnh, chữ trên hình, nhạc', /hình ảnh|chữ|nhạc|visual|âm thanh|video/i],
+  ['Cảm xúc, bất ngờ, tò mò', /cảm xúc|ngạc nhiên|tò mò|bất ngờ|nhận xét|khám phá|thương hiệu/i]
+];
+const wkHookFam = t => { const f = WK_HF.find(f => f[1].test(String(t || ''))); return f ? f[0] : 'Khác'; };
+let wkStep = 1, wkTier = -1;
+function wkFit(label, i){ const c = FIT_CLASS.find(c => c.re.test(label)); return c ? c.l[i] : 1; }
+const wkAn = a => (a.x.analysis || {});
+const wkHk = a => (wkAn(a).hook || {});
+const wkTxt = v => typeof v === 'string' ? v : Array.isArray(v) ? v.map(wkTxt).filter(Boolean).join('; ') : (v && typeof v === 'object') ? String(v.text || v.label || v.note || '') : '';
+function wkCount(list, get, n){
+  const m = {}; list.forEach(a => { const v = get(a); if (!v) return; const k = bbNorm(v), e = m[k] = m[k] || {l: String(v).replace(/\s*\([^)]*\)/g, '').trim(), n: 0, ads: []}; e.n++; e.ads.push(a); });
+  return Object.values(m).sort((p, q) => q.n - p.n).slice(0, n);
+}
+function wkBoard(L){
+  const A = L.map(x => ({x, d: bbAdDims(x), own: x.kind === 'own'}));
+  const tierOf = a => awIdx(a.d.awareness);
+  const ext = A.filter(a => !a.own && (wkTier < 0 || tierOf(a) === wkTier)), own = A.filter(a => a.own);
+  const allExt = A.filter(a => !a.own);
+  const wkW = t => String(t || '').toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[^a-z0-9à-ỹ]+/).filter(w => w.length >= 3);
+  const wkCls = f => { const c = FIT_CLASS.find(c => c.re.test(f)); return c ? c.n : ''; };
+  const mut = 'color:var(--mut);font-size:12.5px', box = 'background:rgba(127,127,127,.08);border:1px solid var(--line);border-radius:10px;padding:12px 14px';
+  const adLink = (a, txt) => '<a href="#" data-wkopen="' + esc(a.x.id) + '" style="color:var(--acc2);text-decoration:underline">' + esc(txt || bbTrunc(String(a.x.title).replace(/\s+/g, ' '), 54)) + '</a>';
+  const tag = (t, c) => '<span style="font-size:10.5px;font-weight:800;color:' + c + ';white-space:nowrap">' + t + '</span>';
+  const mine = (k, v) => {
+    let ok = false;
+    if (k === 'format'){ const c = wkCls(v); ok = !!c && own.some(a => wkCls(a.d.format || '') === c); }
+    else { const w = new Set(wkW(v)); ok = w.size > 0 && own.some(a => { const u = wkW(a.d[k]); if (!u.length) return false; const i = u.filter(x => w.has(x)).length; return i / Math.min(w.size, u.length) >= 0.5 && i >= 2; }); }
+    return ok ? tag('BẠN ĐÃ CÓ AD GẦN GIỐNG', '#34D399') : tag('BẠN CHƯA CÓ', '#F87171');
+  };
+  const sec = (h, sub, body) => '<div style="margin-bottom:18px"><div style="font-weight:800;font-size:15px">' + h + '</div>' + (sub ? '<div style="' + mut + ';margin:2px 0 8px">' + sub + '</div>' : '') + body + '</div>';
+  const grid = (w, items) => '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(' + w + 'px,1fr));gap:12px">' + items + '</div>';
+  const tierChips = (ads) => AW_ST.map((t, i) => { const n = ads.filter(a => tierOf(a) === i).length; return n ? '<span style="font-size:11px;background:rgba(108,92,196,.18);border-radius:8px;padding:1px 7px;margin-right:4px;white-space:nowrap">' + t[1].replace(' aware', '') + ' ' + n + '</span>' : ''; }).join('');
+  const quote = (a, n) => '“' + esc(bbTrunc(wkHk(a).text, n || 90)) + '” ' + adLink(a, 'xem ad');
+  let body = '';
+  if (wkStep === 1){
+    const pains = allExt.filter(a => [0, 1].includes(tierOf(a)) && wkHk(a).text).slice(0, 8);
+    const pers = wkCount(ext, a => a.d.persona, 9).map(e => '<div style="' + box + '"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:13.5px;line-height:1.3">' + esc(bbTrunc(e.l, 56)) + '</b><span class="pill">' + e.n + ' ad</span></div><div style="margin:4px 0">' + mine('persona', e.l) + '</div><div style="' + mut + ';margin-bottom:4px">' + tierChips(e.ads) + '</div>' + (e.ads.find(a => wkHk(a).text) ? '<div style="font-size:12.5px">' + quote(e.ads.find(a => wkHk(a).text), 70) + '</div>' : '') + '</div>').join('');
+    const offs = wkCount(ext, a => (wkAn(a).tags || {}).offer, 8).map(e => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:6px"><span>' + esc(bbTrunc(e.l, 70)) + '</span><b>' + e.n + '</b></div>').join('');
+    const mx = Math.max(1, ...AW_ST.map((t, i) => allExt.filter(a => tierOf(a) === i).length));
+    const dist = AW_ST.map((t, i) => { const e = allExt.filter(a => tierOf(a) === i).length, o = own.filter(a => tierOf(a) === i).length; return '<div style="display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin-bottom:6px"><span style="font-size:13px;font-weight:700">' + t[1] + '</span><div><div style="display:flex;gap:6px;align-items:center"><div style="height:8px;border-radius:4px;background:#F59E0B;width:' + Math.max(e ? 3 : 0, e / mx * 100) + '%"></div><span style="font-size:12px">' + e + ' ngoài</span></div><div style="display:flex;gap:6px;align-items:center;margin-top:2px"><div style="height:8px;border-radius:4px;background:#6C5CC4;width:' + Math.max(o ? 3 : 0, o / mx * 100) + '%"></div><span style="font-size:12px">' + o + ' của tôi</span></div></div></div>'; }).join('');
+    body = sec('Thị trường đang nói chuyện ở mức nào', 'Càng nhiều ad ở một tầng, thị trường càng quen kiểu nói đó. Chỗ ít ad là chỗ ít người chen vào.', '<div style="' + box + ';max-width:640px">' + dist + '</div>') +
+      sec('Ai đang bị nhắm tới (persona)', 'Mỗi thẻ là một nhóm người mà ad ngoài đang nói chuyện cùng. Nhãn cho biết bạn đã có ad cho nhóm đó chưa.', grid(300, pers || '<div class="muted">Chưa có.</div>')) +
+      sec('Cách thị trường gọi vấn đề (hook ở tầng Unaware và Problem aware)', 'Đây là ngôn ngữ mở đầu ad khi chưa nói tới sản phẩm: dùng làm chất liệu để nghe khách.', '<div style="' + box + '">' + (pains.map(a => '<div style="margin-bottom:6px;font-size:13.5px">' + quote(a, 110) + '</div>').join('') || '<div class="muted">Chưa có ad ở hai tầng này.</div>') + '</div>') +
+      sec('Lý do mua / offer được dùng', '', '<div style="' + box + ';max-width:640px">' + (offs || '<div class="muted">Chưa có.</div>') + '</div>');
+  } else if (wkStep === 2){
+    const angs = wkCount(ext, a => a.d.angle, 14).map(e => {
+      const pr = wkCount(e.ads, a => a.d.persona, 2), top = e.ads.slice().sort((p, q) => !!wkAn(q).key_factor - !!wkAn(p).key_factor).slice(0, 5);
+      return '<details style="' + box + '"><summary style="cursor:pointer;list-style:none"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px;line-height:1.3">' + esc(bbTrunc(e.l, 80)) + '</b><span class="pill">' + e.n + ' ad</span></div><div style="margin:4px 0">' + mine('angle', e.l) + '</div><div style="' + mut + '">' + tierChips(e.ads) + '</div>' + (pr.length ? '<div style="' + mut + ';margin-top:3px">Nói với: ' + pr.map(p => esc(bbTrunc(p.l, 36))).join('; ') + '</div>' : '') + '</summary><div style="margin-top:8px;font-size:13px">' + top.map(a => '<div style="margin-bottom:8px">' + adLink(a) + (wkAn(a).key_factor ? '<div style="' + mut + '">Vì sao hiệu quả: ' + esc(bbTrunc(wkAn(a).key_factor, 180)) + '</div>' : '') + '</div>').join('') + '</div></details>';
+    }).join('');
+    const pr = wkCount(ext, a => a.d.persona, 8);
+    const cmx = Math.max(1, ...pr.map(e => Math.max(...AW_ST.map((t, i) => e.ads.filter(a => tierOf(a) === i).length))));
+    const hm = '<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px;width:100%"><tr><th style="text-align:left;padding:4px 8px">Persona</th>' + AW_ST.map(t => '<th style="padding:4px 8px">' + t[1].replace(' aware', '') + '</th>').join('') + '</tr>' + pr.map(e => '<tr><td style="padding:4px 8px;border-top:1px solid var(--line)">' + esc(bbTrunc(e.l, 44)) + '</td>' + AW_ST.map((t, i) => { const n = e.ads.filter(a => tierOf(a) === i).length; const ow = own.filter(a => bbNorm(a.d.persona || '') === bbNorm(e.l) && tierOf(a) === i).length; return '<td style="text-align:center;padding:4px 8px;border-top:1px solid var(--line);background:rgba(245,158,11,' + (n / cmx * .55).toFixed(2) + ');' + (ow ? 'outline:2px solid #6C5CC4;outline-offset:-2px;' : '') + '">' + (n || '·') + '</td>'; }).join('') + '</tr>').join('') + '</table></div><div style="' + mut + ';margin-top:6px">Số là ad bên ngoài. Viền tím là ô bạn đã có ad. Ô trống là chỗ chưa ai làm.</div>';
+    body = sec('Angle (bấm để xem ad và vì sao hiệu quả)', 'Angle là lý do mua. Mỗi thẻ cho biết angle đó xuất hiện ở tầng nào và nói với ai.', grid(340, angs || '<div class="muted">Chưa có.</div>')) +
+      sec('Persona × Tầng nhận thức', 'Xem nhóm người nào đang được nói ở mức hiểu biết nào, và ô nào còn trống.', '<div style="' + box + '">' + hm + '</div>');
+  } else {
+    const hooks = wkCount(ext, a => wkHookFam(wkHk(a).type), 12).map(e => {
+      const ex = e.ads.filter(a => wkHk(a).text).slice(0, 6), subs = wkCount(e.ads, a => wkHk(a).type, 6);
+      return '<details style="' + box + '"><summary style="cursor:pointer;list-style:none"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">' + esc(e.l) + '</b><span class="pill">' + e.n + ' ad</span></div><div style="' + mut + ';margin-top:3px">' + subs.map(x => esc(bbTrunc(x.l.replace(/^Hook\s*/i, ''), 34)) + ' ' + x.n).join(' · ') + '</div></summary><div style="margin-top:8px;font-size:13px;line-height:1.55">' + ex.map(a => '<div style="margin-bottom:6px">' + quote(a, 100) + (wkHk(a).first3s ? '<div style="' + mut + '">3 giây đầu: ' + esc(bbTrunc(wkHk(a).first3s, 130)) + '</div>' : '') + '</div>').join('') + '</div></details>';
+    }).join('');
+    const fms = wkCount(ext, a => a.d.format, 10).map(e => {
+      const tiers = AW_ST.map((t, i) => [i, e.ads.filter(a => tierOf(a) === i).length]).filter(p => p[1]);
+      const best = tiers.slice().sort((p, q) => q[1] - p[1])[0], fit = best ? wkFit(e.l, best[0]) : 1;
+      const rep = e.ads.find(a => wkTxt(wkAn(a).mechanism)) || e.ads[0], th = (rep.x.thumbs || [])[0];
+      return '<div style="' + box + ';display:flex;gap:10px">' + (th && th.d ? '<img src="' + th.d + '" style="width:58px;height:78px;object-fit:cover;border-radius:6px;flex:none">' : '') + '<div style="min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:13.5px;line-height:1.3">' + esc(bbTrunc(e.l, 56)) + '</b><span class="pill">' + e.n + '</span></div><div style="margin:3px 0">' + mine('format', e.l) + ' ' + tag('HỢP ' + wkFitName[fit].toUpperCase() + (best ? ' ở ' + AW_ST[best[0]][1].replace(' aware', '') : ''), wkFitCol[fit]) + '</div><div style="' + mut + '">' + tierChips(e.ads) + '</div>' + (wkTxt(wkAn(rep).mechanism) ? '<div style="font-size:12.5px;margin-top:4px">Cách chạy: ' + esc(bbTrunc(wkTxt(wkAn(rep).mechanism), 150)) + '</div>' : '') + '</div></div>';
+    }).join('');
+    const rec = ext.filter(a => wkAn(a).key_factor && a.d.angle && a.d.format && wkHk(a).text).sort((p, q) => (q.x.mechBy === 'Claude') - (p.x.mechBy === 'Claude')).slice(0, 8).map(a => { const th = (a.x.thumbs || [])[0]; const r = (k, v) => v ? '<div style="font-size:12.5px;margin-bottom:2px"><b>' + k + ':</b> ' + esc(bbTrunc(v, 90)) + '</div>' : '';
+      return '<div style="' + box + ';display:flex;gap:10px">' + (th && th.d ? '<img src="' + th.d + '" style="width:64px;height:86px;object-fit:cover;border-radius:6px;flex:none">' : '') + '<div style="min-width:0"><div style="font-weight:800;font-size:13px;margin-bottom:4px">' + adLink(a) + '</div>' + r('Angle', a.d.angle) + r('Persona', a.d.persona) + r('Tầng', a.d.awareness) + r('Format', a.d.format) + r('Hook', wkHk(a).text) + r('Offer', (wkAn(a).tags || {}).offer) + '<div style="font-size:12.5px;margin-top:4px;color:var(--acc2)"><b>Vì sao hiệu quả:</b> ' + esc(bbTrunc(wkAn(a).key_factor, 160)) + '</div></div></div>'; }).join('');
+    body = sec('Thư viện hook (bấm để xem câu hook thật và 3 giây đầu)', 'Nhóm theo kiểu hook. Nhìn câu thật để học cách viết.', grid(340, hooks || '<div class="muted">Chưa có.</div>')) +
+      sec('Format: dùng nhiều ở đâu, hợp tầng nào', 'Nhãn HỢP là giả thuyết từ bảng format × tầng, chưa phải số đo.', grid(340, fms || '<div class="muted">Chưa có.</div>')) +
+      sec('Công thức concept của từng ad (angle + persona + tầng + format + hook)', 'Mỗi thẻ là một concept hoàn chỉnh để học cách ghép.', grid(380, rec || '<div class="muted">Chưa có.</div>'));
+  }
+  const stepBtns = wkStepDef.map((s, i) => '<button data-wkstep="' + (i + 1) + '" class="' + (wkStep === i + 1 ? 'pri' : 'sec') + '" style="padding:10px 16px;text-align:left;flex:1;min-width:230px"><div style="font-weight:800;font-size:14px">' + (i + 1) + '. ' + s[0] + '</div><div style="font-size:12px;font-weight:400;opacity:.85">' + s[1] + '</div></button>').join('');
+  const tierBtns = '<button data-wktier="-1" class="' + (wkTier < 0 ? 'pri' : 'sec') + '" style="padding:5px 12px;font-size:12.5px">Mọi tầng</button>' + AW_ST.map((t, i) => '<button data-wktier="' + i + '" class="' + (wkTier === i ? 'pri' : 'sec') + '" style="padding:5px 12px;font-size:12.5px">' + t[1] + ' (' + allExt.filter(a => tierOf(a) === i).length + ')</button>').join('');
+  return '<div class="card" style="margin-bottom:16px;border-left:4px solid var(--acc2)"><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">' + stepBtns + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span style="' + mut + '">Lọc theo tầng:</span>' + tierBtns + '</div>' +
+    (wkTier >= 0 ? '<div style="' + mut + ';margin-bottom:10px">' + AW_ST[wkTier][1] + ': ' + wkTierDef[wkTier] + '</div>' : '<div style="margin-bottom:10px"></div>') +
+    '<div style="' + mut + ';margin-bottom:12px">Tự tổng hợp từ ' + ext.length + ' ad bên ngoài' + (wkTier >= 0 ? ' ở tầng này' : '') + ' (và ' + own.length + ' ad của bạn để đối chiếu).</div>' + body + '</div>';
+}
+function wkBind(el, L){
+  el.querySelectorAll('[data-wkopen]').forEach(a => a.onclick = (ev) => { ev.preventDefault(); showDetail(a.dataset.wkopen, true); });
+  el.querySelectorAll('[data-wkstep]').forEach(b => b.onclick = () => { wkStep = Number(b.dataset.wkstep); renderStats(); });
+  el.querySelectorAll('[data-wktier]').forEach(b => b.onclick = () => { wkTier = Number(b.dataset.wktier); renderStats(); });
+}
+
 function renderStats(){
   const el = $('stats'); const L = scoped(); const n = L.length;
   if (!n){ el.innerHTML = ''; return; }
@@ -1417,7 +1516,9 @@ function renderStats(){
     bindBB(el);
     return;
   }
-  el.innerHTML = bbRepoDash(L);
+  let wk = ''; try{ wk = wkBoard(L); }catch(e){ console.error('wkBoard', e); }
+  el.innerHTML = wk + '<details style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:800;margin-bottom:10px">Thống kê tổng quan và ma trận Format × Tầng</summary>' + bbRepoDash(L) + '</details>';
+  try{ wkBind(el, L); }catch(e){ console.error('wkBind', e); }
   el.querySelectorAll('[data-mxl]').forEach(b => b.onclick = () => { bbMxLayer = b.dataset.mxl; renderLib(); });
   el.querySelectorAll('[data-mx]').forEach(c => c.onclick = () => { const p = c.dataset.mx.split('|'); bbF = bbFNew(); bbF.fk = p[0]; bbF.awp = p[1]; if (bbMxLayer !== 'all') bbF.src = bbMxLayer; renderLib(); const t = document.querySelector('.ftable'); if (t) t.scrollIntoView({block: 'start'}); });
   el.querySelectorAll('[data-dist]').forEach(b => b.onclick = () => { const p = b.dataset.dist.split('|'); const k = p[0] === 'awareness' ? 'aw' : p[0]; const v = decodeURIComponent(p[1]); const sl = document.getElementById('rf-' + k); if (sl){ bbF[k] = v; sl.value = v; applyRepoFilter(); sl.scrollIntoView({block: 'center'}); } });
