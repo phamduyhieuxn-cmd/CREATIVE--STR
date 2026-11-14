@@ -532,7 +532,7 @@ const kSteps = k => '<div class="steps">' + kStepList(k).map(x => '<div class="s
 const kMini = k => '<span class="mini" title="1 Quét · 2 Chép lời · 3 Phân tích · 4 Chiến lược">' + kStepList(k).map(x => '<i class="' + x[2] + '">' + x[0] + '</i>').join('') + '</span>';
 const kRel = d => (!d || d.pending) ? ['', 'Chờ Claude phân tích'] : d.audio ? ['ok', 'Đã nghe lời thoại'] : d.depth === 'video' ? ['warn', 'Chỉ xem khung hình'] : ['warn', 'Caption + số liệu'];
 const kPipe = (k) => {
-  const p = k && k.pipe; if (!p) return '';
+  const p = k && k.pipe; if (!p || (p.state === 'done' && !(p.errors || []).length)) return '';
   const L = {scan: 'Đang quét', stubs: 'Tạo mục Kho ad', attach: 'Gắn video gốc', transcribe: 'Chép lời', claude: 'Chờ Claude phân tích', error: 'Dừng giữa chừng'};
   const bad = p.state === 'error' || p.state === 'warn' || (p.errors || []).length;
   const run = p.state === 'running';
@@ -720,6 +720,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('kmodal').
         for (const c of codes){
           const o = byCode[c]; let e = null; try { const r = await api('get', {id: o.ids[0]}); e = r.entry || r; } catch (_) {}
           if (!e) { out += '=== [' + c + '] ' + o.ids[0] + ': không đọc được mục Kho ad\n\n'; continue; }
+          for (const sid of o.ids.slice(1)) { if (e.audio && e.audio.visual_draft) break; try { const r2 = await api('get', {id: sid}); const e2 = r2.entry || r2; if (e2.audio && e2.audio.visual_draft) { e = e2; break; } } catch (_) {} }
           const done = e.mechBy === 'Claude';
           if (done && !onlyAll) continue;
           n++;
