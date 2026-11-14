@@ -1471,7 +1471,8 @@ const WK_HF = [
   ['Cảm xúc, bất ngờ, tò mò', /cảm xúc|ngạc nhiên|tò mò|bất ngờ|nhận xét|khám phá|thương hiệu/i]
 ];
 const wkHookFam = t => { const f = WK_HF.find(f => f[1].test(String(t || ''))); return f ? f[0] : 'Khác'; };
-let wkStep = 1, wkTier = -1;
+let wkStep = 1, wkTier = -1, wkOpen = true;
+try{ wkOpen = localStorage.getItem('wk_open') !== '0'; }catch(e){}
 function wkFit(label, i){ const c = FIT_CLASS.find(c => c.re.test(label)); return c ? c.l[i] : 1; }
 const wkAn = a => (a.x.analysis || {});
 const wkHk = a => (wkAn(a).hook || {});
@@ -1496,7 +1497,7 @@ function wkBoard(L){
     else { const w = new Set(wkW(v)); ok = w.size > 0 && own.some(a => { const u = wkW(a.d[k]); if (!u.length) return false; const i = u.filter(x => w.has(x)).length; return i / Math.min(w.size, u.length) >= 0.5 && i >= 2; }); }
     return ok ? tag('BẠN ĐÃ CÓ AD GẦN GIỐNG', '#34D399') : tag('BẠN CHƯA CÓ', '#F87171');
   };
-  const sec = (h, sub, body) => '<div style="margin-bottom:18px"><div style="font-weight:800;font-size:15px">' + h + '</div>' + (sub ? '<div style="' + mut + ';margin:2px 0 8px">' + sub + '</div>' : '') + body + '</div>';
+  const sec = (h, sub, body) => '<details open style="margin-bottom:18px"><summary style="cursor:pointer;font-weight:800;font-size:15px;margin-bottom:6px">' + h + '</summary>' + (sub ? '<div style="' + mut + ';margin:2px 0 8px">' + sub + '</div>' : '') + body + '</details>';
   const grid = (w, items) => '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(' + w + 'px,1fr));gap:12px">' + items + '</div>';
   const tierChips = (ads) => AW_ST.map((t, i) => { const n = ads.filter(a => tierOf(a) === i).length; return n ? '<span style="font-size:11px;background:rgba(108,92,196,.18);border-radius:8px;padding:1px 7px;margin-right:4px;white-space:nowrap">' + t[1].replace(' aware', '') + ' ' + n + '</span>' : ''; }).join('');
   const quote = (a, n) => '“' + esc(bbTrunc(wkHk(a).text, n || 90)) + '” ' + adLink(a, 'xem ad');
@@ -1540,13 +1541,16 @@ function wkBoard(L){
   }
   const stepBtns = wkStepDef.map((s, i) => '<button data-wkstep="' + (i + 1) + '" class="' + (wkStep === i + 1 ? 'pri' : 'sec') + '" style="padding:10px 16px;text-align:left;flex:1;min-width:230px"><div style="font-weight:800;font-size:14px">' + (i + 1) + '. ' + s[0] + '</div><div style="font-size:12px;font-weight:400;opacity:.85">' + s[1] + '</div></button>').join('');
   const tierBtns = '<button data-wktier="-1" class="' + (wkTier < 0 ? 'pri' : 'sec') + '" style="padding:5px 12px;font-size:12.5px">Mọi tầng</button>' + AW_ST.map((t, i) => '<button data-wktier="' + i + '" class="' + (wkTier === i ? 'pri' : 'sec') + '" style="padding:5px 12px;font-size:12.5px">' + t[1] + ' (' + allExt.filter(a => tierOf(a) === i).length + ')</button>').join('');
-  return '<div class="card" style="margin-bottom:16px;border-left:4px solid var(--acc2)"><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">' + stepBtns + '</div>' +
+  const bar = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:' + (wkOpen ? '12' : '0') + 'px"><b style="font-size:16px">Học từ thị trường</b><span style="' + mut + '">3 bước đầu của vòng lặp, tổng hợp từ Kho ad</span><span style="flex:1"></span><button class="' + (wkOpen ? 'sec' : 'pri') + '" data-wktoggle style="padding:6px 14px;font-size:13px">' + (wkOpen ? 'Tắt (thu gọn)' : 'Bật (mở ra)') + '</button></div>';
+  if (!wkOpen) return '<div class="card" style="margin-bottom:16px;border-left:4px solid var(--acc2);padding:10px 16px">' + bar + '</div>';
+  return '<div class="card" style="margin-bottom:16px;border-left:4px solid var(--acc2)">' + bar + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">' + stepBtns + '</div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span style="' + mut + '">Lọc theo tầng:</span>' + tierBtns + '</div>' +
     (wkTier >= 0 ? '<div style="' + mut + ';margin-bottom:10px">' + AW_ST[wkTier][1] + ': ' + wkTierDef[wkTier] + '</div>' : '<div style="margin-bottom:10px"></div>') +
     '<div style="' + mut + ';margin-bottom:12px">Tự tổng hợp từ ' + ext.length + ' ad bên ngoài' + (wkTier >= 0 ? ' ở tầng này' : '') + ' (và ' + own.length + ' ad của bạn để đối chiếu).</div>' + body + '</div>';
 }
 function wkBind(el, L){
   el.querySelectorAll('[data-wkopen]').forEach(a => a.onclick = (ev) => { ev.preventDefault(); wkModal(a.dataset.wkopen); });
+  el.querySelectorAll('[data-wktoggle]').forEach(b => b.onclick = () => { wkOpen = !wkOpen; try{ localStorage.setItem('wk_open', wkOpen ? '1' : '0'); }catch(e){} renderStats(); });
   el.querySelectorAll('[data-wkstep]').forEach(b => b.onclick = () => { wkStep = Number(b.dataset.wkstep); renderStats(); });
   el.querySelectorAll('[data-wktier]').forEach(b => b.onclick = () => { wkTier = Number(b.dataset.wktier); renderStats(); });
 }
