@@ -194,6 +194,17 @@ export default async (req) => {
         await scans.setJSON("kalo/" + cur.id, cur);
         return json({ ok: true });
       }
+      // phân tích tự động bằng Claude API (hàm nền, chạy tối đa 15 phút); quét và chép lời xong thì tiện ích gọi hàm này
+      if (b.action === "kalo_analyze") {
+        const id = String(b.id || "").slice(0, 80);
+        if (!id) return json({ error: "Thiếu mã thư mục" }, 400);
+        if (!process.env.ANTHROPIC_API_KEY) return json({ error: "Chưa có ANTHROPIC_API_KEY trên Netlify" }, 400);
+        try {
+          const r = await fetch((process.env.URL || "https://creativestr.netlify.app") + "/.netlify/functions/kalo-analyze-background", { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: JSON.stringify({ id }) });
+          if (!(r.status === 202 || r.ok)) return json({ error: "Không gọi được hàm phân tích (mã " + r.status + ")" }, 500);
+        } catch (e) { return json({ error: e.message }, 500); }
+        return json({ ok: true, started: true });
+      }
       if (b.action === "kalo_list") return json({ items: (await readAll("kalo/")).sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0)) });
       if (b.action === "kalo_del") {
         await scans.delete("kalo/" + String(b.id));
