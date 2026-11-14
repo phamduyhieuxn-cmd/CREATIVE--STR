@@ -696,7 +696,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('kmodal').
   const box = document.createElement('div');
   box.id = 'dg'; box.style.cssText = 'position:fixed;inset:0;background:#fff;color:#111;overflow:auto;z-index:99999;padding:14px;font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap';
   box.textContent = 'Đang dựng bản đọc...';
-  document.body.appendChild(box);
+  (document.querySelector('main') || document.body).appendChild(box);
   const T = x => String(x == null ? '' : x);
   const vcode = id => T(id).slice(-5);
   (async () => {
