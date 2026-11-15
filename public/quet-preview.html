@@ -223,6 +223,33 @@ a{color:#C6F432}.muted,.dl,.dv,.ht{color:#9A9A9A!important}
 .fl-leg{font-size:13px;gap:12px}.fl-leg i{width:12px;height:12px}
 .tt-2c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
 @media(max-width:1100px){.tt-2c{grid-template-columns:1fr}}
+
+/* ===== cửa sổ phân tích video kiểu Kho ad ===== */
+#kmodal{background:rgba(0,0,0,.74)!important;padding:28px!important}
+#kmbody{max-width:1120px!important;background:#141414!important;color:#F2F2F2;border:1px solid #2A2A2A;border-radius:22px!important;padding:22px!important}
+.dm-wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px}
+.dm-vbox{background:#000;border-radius:16px;overflow:hidden;min-height:200px}.dm-vbox video{width:100%;display:block;max-height:540px;background:#000}.dm-nov{min-height:200px;align-items:center;justify-content:center;color:#888;font-size:13px;padding:14px;text-align:center}
+.dm-th{display:flex;gap:6px;overflow-x:auto;margin-top:10px}.dm-th figure{margin:0;flex:0 0 auto;cursor:pointer}.dm-th img{height:84px;border-radius:8px;display:block;border:1px solid #333}.dm-th figcaption{font-size:11px;color:#9A9A9A;text-align:center}
+.dm-hd{display:flex;gap:12px;align-items:flex-start}.dm-t{font-size:22px;font-weight:800;line-height:1.3;flex:1;color:#fff;letter-spacing:-.01em}.dm-x{background:#262626;color:#fff;border:0;border-radius:50%;width:32px;height:32px;cursor:pointer;flex:none}
+.dm-m{font-size:13px;color:#9A9A9A;margin:6px 0 12px}
+.dm-ks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}.dm-k{background:#1B1B1B;border:1px solid #2F2F2F;border-radius:12px;padding:8px 10px}.dm-k b{display:block;font-size:17px;color:#C6F432}.dm-k span{font-size:11.5px;color:#9A9A9A}
+.dm-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dm-c{background:#1B1B1B;border:1px solid #2F2F2F;border-radius:14px;padding:12px 14px}.dm-l{font-size:12px;color:#9A9A9A;margin-bottom:4px}.dm-v{font-size:15.5px;font-weight:700;color:#fff;line-height:1.4}
+.dm-key{margin-top:12px;border:1.5px solid #C6F432;background:#171A0E;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.55}.dm-kt{font-weight:800;color:#C6F432;margin-bottom:4px;font-size:15px}
+.dm-h{font-size:16px;color:#fff;margin:18px 0 8px}
+.dm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}.dm-col{background:#1B1B1B;border:1px solid #2F2F2F;border-radius:14px;padding:12px 14px}.dm-col h4{margin:0 0 6px;font-size:14px;color:#fff}.dm-col.g h4{color:#7BE495}.dm-col.y h4{color:#F5B94C}.dm-col.r h4{color:#FF8A5B}.dm-col ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}
+.dm-emo{display:grid;gap:6px}.dm-er{display:grid;grid-template-columns:56px 110px 1fr;gap:10px;align-items:center;font-size:13.5px}.dm-et{color:#9A9A9A}.dm-ebar{height:8px;background:#262626;border-radius:99px;overflow:hidden}.dm-ebar i{display:block;height:100%;background:#C6F432}
+.dm-ad{background:#1B1B1B;border:1px solid #2F2F2F;border-radius:14px;padding:12px 14px;margin-top:8px}
+.dm-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.dm-b{background:#262626;color:#fff!important;border:1px solid #3A3A3A;border-radius:99px;padding:8px 16px;font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer}.dm-b:hover{background:#333}
+@media(max-width:900px){.dm-wrap{grid-template-columns:1fr}.dm-g{grid-template-columns:1fr}}
+/* ===== bản đồ khoảng trống to nhất ===== */
+.tt-big{padding:20px 22px!important}.tt-hbig{font-size:22px!important;font-weight:800!important}
+.tt-big .heat{border-spacing:7px!important;min-width:0}.tt-big .heat th{font-size:15.5px!important}.tt-big .heat th.hr{font-size:16px!important}.tt-big .heat .ht{font-size:12.5px!important}
+.tt-big .heat td.hc{padding:18px 8px!important}.tt-big .heat td.hc .hp{font-size:32px!important;font-weight:800;line-height:1.1}.tt-big .heat td.hc .hn{font-size:13px!important;margin-top:4px}.tt-big .heat td.hc.gap{padding:14px 6px!important;font-size:13.5px!important}
+.tt-big .muted{font-size:13.5px}
+/* ===== chiến lược dạng bảng ===== */
+.st-t{width:100%;border-collapse:separate;border-spacing:0 6px}.st-t th{width:34%;text-align:left;vertical-align:top;font-size:14.5px;font-weight:800;color:#fff;background:#1E1E1E!important;padding:10px 12px;border-radius:10px 0 0 10px;border:0!important}.st-t td{font-size:14.5px;line-height:1.55;color:#E6E6E6;background:#191919;padding:10px 12px;border-radius:0 10px 10px 0;border:0!important}.st-t td[colspan]{border-radius:10px}
+.st-t tr.act th{background:#C6F432!important;color:#111!important}.st-t tr.act td{background:#171A0E;color:#fff;font-weight:600}
+.tt-sg{align-items:start}.tt-sh{font-size:16px!important}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></head>
 <body>
@@ -833,6 +860,12 @@ function kFlowV2(Q){
   return {ins: insH, pat: patH, gantt, rows: leg + '<div class="vb">' + rows + '</div>'};
 }
 
+
+function kStratTable(body){
+  const lines = String(body || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const rows = lines.map(l => { l = l.replace(/^[•\-\*]\s*/, ''); const m = /^(.{2,70}?):\s+(.+)$/.exec(l); const act = /^Việc cần làm|^Tuân thủ|^Thứ tự đề xuất/i.test(l); return m ? '<tr class="' + (act ? 'act' : '') + '"><th>' + esc(m[1]) + '</th><td>' + esc(m[2]) + '</td></tr>' : '<tr class="' + (act ? 'act' : '') + '"><td colspan="2">' + esc(l) + '</td></tr>'; }).join('');
+  return '<table class="st-t">' + rows + '</table>';
+}
 function kBody(k, ads){
   const Q = kDash(k, ads, 'parts');
   const brand = k.parent ? (KALO.find(x => x.id === k.parent) || k) : k, m = brand.shopMeta || {};
@@ -849,7 +882,7 @@ function kBody(k, ads){
       4: Q.opp ? '<div class="dcard"><h4>Ô trống có thể test (tầng × format)</h4><div class="opps" style="grid-template-columns:1fr">' + Q.opp + '</div></div>' : '<div class="dcard"><h4>Ô trống</h4><div class="muted">Chưa đủ dữ liệu phân loại để chỉ ra ô trống.</div></div>',
     };
     const parts = sp.secs.length ? sp.secs.map(s => {
-      let left = '<div class="tt-sx">' + nl(s.body) + '</div>';
+      let left = kStratTable(s.body);
       if (s.n === 5){ const hs = s.body.split(/(?=^[ \t]*Hướng [A-Z]\.)/m).map(z => z.trim()).filter(Boolean); if (hs.length > 1){ left = '<div class="tt-plans">' + hs.map(z => { const mm = /^Hướng ([A-Z])\.?\s*([^\n]*)\n?([\s\S]*)$/.exec(z); return mm ? '<div class="tt-plan"><b>' + mm[1] + '</b><div><div class="tt-pt">' + esc(mm[2]) + '</div><div class="tt-sx">' + nl(mm[3]) + '</div></div></div>' : '<div class="tt-sx">' + nl(z) + '</div>'; }).join('') + '</div>'; } }
       return '<div class="card tt-sec"><div class="tt-sh"><b>' + s.n + '</b>' + esc(s.t) + '</div><div class="tt-sg"><div>' + left + '</div><div class="tt-sv">' + (vis[s.n] || '') + '</div></div></div>';
     }).join('') : (has ? '<div class="keybox">' + nl(sp.raw) + '</div>' : '<div class="note">Chưa có bản chiến lược. Sau khi phân tích video, Claude sẽ ghi vào đây.' + (k.notes ? '<div style="margin-top:6px">' + nl(k.notes) + '</div>' : '') + '</div>');
@@ -858,10 +891,11 @@ function kBody(k, ads){
   const F = kFlowV2(Q);
   let heatMain = P.heat || '', heatOpp = ''; const oi = heatMain.indexOf('<h4 style="margin:14px 0 6px">'); if (oi > 0){ heatOpp = heatMain.slice(oi).replace(/^<h4[^>]*>[^<]*<\/h4>/, ''); heatMain = heatMain.slice(0, oi); }
   return '<div class="tt-top">' + cat + P.kpis + '</div>' + P.ins +
-    '<div class="tt-2"><div><div class="card tt-cd"><h4 class="tt-h">Bản đồ khoảng trống: tầng nhận thức × format</h4>' + (heatMain || '<div class="note">Chưa gắn tầng nhận thức và format cho đủ video.</div>') + '</div>' + (F && F.pat ? '<div class="card tt-cd"><h4 class="tt-h">Các mẫu kịch bản (xếp theo doanh thu)</h4>' + F.pat + '</div>' : '') + '</div>' +
-    '<div class="card tt-cd"><h4 class="tt-h">Rút ra từ kịch bản</h4>' + (F ? F.ins : '<div class="note">Chưa có video nào được chép lời nên chưa tách được kịch bản.</div>') + '</div></div>' +
-    (F ? '<div class="tt-2c"><div class="card tt-cd"><h4 class="tt-h">Khung kịch bản chung: beat nào, vào lúc nào</h4><div class="muted" style="margin:-4px 0 10px;font-size:13px">Mỗi hàng là một beat. Thanh cho thấy beat đó thường bắt đầu và kết thúc ở đâu trong video (trung bình, tính theo % thời lượng).</div>' + F.gantt + '</div><div class="card tt-cd"><h4 class="tt-h">Nhịp từng video</h4><div class="muted" style="margin:-4px 0 10px;font-size:13px">Sắp theo doanh thu giảm dần. Mọi video được kéo về cùng độ dài để so sánh thứ tự beat.</div>' + F.rows + '</div></div>' : '') + (heatOpp ? '<div class="card tt-cd"><h4 class="tt-h">Cơ hội test gợi ý (xếp theo mức tập trung doanh thu quanh ô trống)</h4><div class="tt-opps">' + heatOpp + '</div></div>' : '') +
-    '<div class="tt-2b"><div class="card tt-cd"><h4 class="tt-h">Concept hook (lời + visual)</h4>' + P.hook + '</div><div class="card tt-cd"><h4 class="tt-h">Yếu tố lặp lại</h4>' + P.rep + '</div></div>' +
+    '<div class="card tt-cd tt-big"><h4 class="tt-h tt-hbig">Bản đồ khoảng trống: tầng nhận thức × format</h4>' + (heatMain || '<div class="note">Chưa gắn tầng nhận thức và format cho đủ video.</div>') + '</div>' +
+    (heatOpp ? '<div class="card tt-cd"><h4 class="tt-h">Cơ hội test gợi ý (xếp theo mức tập trung doanh thu quanh ô trống)</h4><div class="tt-opps">' + heatOpp + '</div></div>' : '') +
+    '<div class="tt-2"><div class="card tt-cd"><h4 class="tt-h">Rút ra từ kịch bản</h4>' + (F ? F.ins : '<div class="note">Chưa có video nào được chép lời nên chưa tách được kịch bản.</div>') + '</div>' +
+    (F && F.pat ? '<div class="card tt-cd"><h4 class="tt-h">Các mẫu kịch bản (xếp theo doanh thu)</h4>' + F.pat + '</div>' : '<div></div>') + '</div>' +
+    (F ? '<div class="card tt-cd"><h4 class="tt-h">Nhịp từng video</h4><div class="muted" style="margin:-4px 0 10px;font-size:13px">Sắp theo doanh thu giảm dần. Mọi video được kéo về cùng độ dài để so thứ tự beat.</div>' + F.rows + '</div>' : '') +     '<div class="tt-2b"><div class="card tt-cd"><h4 class="tt-h">Concept hook (lời + visual)</h4>' + P.hook + '</div><div class="card tt-cd"><h4 class="tt-h">Yếu tố lặp lại</h4>' + P.rep + '</div></div>' +
     '<div class="dgrid" style="margin-top:0">' + Q.dcards + '</div>' +
     '<h3>' + (k.rows || []).length + ' video ra tiền nhất</h3>' + kCards(k, Q.vs, ads);
 }
@@ -938,20 +972,33 @@ function showDet(id, i){
   const links = (d.links || []).map(l => '<a class="sec" style="text-decoration:none;margin-right:8px;display:inline-block" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + '</a>').join('');
   const emo = (d.emotion || []).length ? '<h3>Cảm xúc người xem theo thời gian (ước lượng)</h3><table><tr><th style="width:70px">Mốc</th><th style="width:70px">Mức</th><th>Cảm xúc</th></tr>' + d.emotion.map(e => '<tr><td>' + esc(e.time) + '</td><td>' + esc(e.level) + '/10</td><td>' + esc(e.label) + '</td></tr>').join('') + '</table>' : '';
   const ad = (d.adaptations || []).map(a => '<div class="kcol" style="margin-top:10px"><h4>Áp dụng cho ' + esc(a.product) + '</h4><div class="hk">' + esc(a.hook) + '</div>' + ((a.script || []).length ? '<table>' + a.script.map(s => '<tr><td style="width:110px"><b>' + esc(s.beat) + '</b></td><td>' + esc(s.line) + '</td></tr>').join('') + '</table>' : '') + (a.note ? '<div class="muted" style="margin-top:6px">' + nl(a.note) + '</div>' : '') + '</div>').join('');
-  $('kmbody').innerHTML = '<div class="pb-h"><b style="font-size:16px">#' + esc(row[0] || i + 1) + ' · ' + esc(d.title || '') + '</b><span class="pb-chip ' + kRel(d0)[0] + '">' + kRel(d0)[1] + '</span>' + (d.awareness ? '<span class="pb-chip">' + esc(d.awareness) + '</span>' : '') + '<span class="sp"></span><button class="sec" id="kmx">Đóng</button></div>' +
-    (links ? '<div style="margin:6px 0 10px">' + links + '</div>' : '') + (stats ? '<div class="kpis">' + stats + '</div>' : '') +
-    '<div id="kfr"></div>' +
-    (d.key_factor ? '<div class="key"><b>Yếu tố tạo ra tiền</b><div>' + nl(d.key_factor) + '</div></div>' : '') +
-    '<div class="kcols">' + box('Persona', ly.persona) + box('Angle', ly.angle) + box('Hook (3 giây đầu)', ly.hook) + box('Format', ly.format) + box('Offer', ly.offer) + box('Proof', ly.proof) + '</div>' +
-    (m.sentence ? '<h3>Cơ chế (một câu, không gắn sản phẩm)</h3><div class="keybox">' + nl(m.sentence) + '</div>' : '') +
-    '<div class="kcols">' + lst('Giữ lại', m.keep) + lst('Đổi', m.change) + lst('Bỏ', m.drop) + lst('Cần dữ liệu thật', m.needs) + '</div>' +
-    emo + (ad ? '<h3>Áp dụng cho LIGHTSOUL</h3>' + ad : '') + (d.notes ? '<div class="note" style="margin-top:12px">' + nl(d.notes) + '</div>' : '');
+  const ctx = JSON.stringify(d0 || ''), am = /#ad=([A-Za-z0-9_]+)/.exec(ctx), adId = am ? am[1] : '';
+  const R2 = 'https://pub-2756dc962ff8409c8d174969d56d0751.r2.dev/';
+  const dmc = (t, v) => v ? '<div class="dm-c"><div class="dm-l">' + esc(t) + '</div><div class="dm-v">' + esc(v) + '</div></div>' : '';
+  const dml = (t, a, cls) => a && a.length ? '<div class="dm-col ' + (cls || '') + '"><h4>' + esc(t) + '</h4><ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '';
+  const kp = (d.stats || []).map(s => '<div class="dm-k"><b>' + esc(s.value) + '</b><span>' + esc(s.label) + '</span></div>').join('');
+  const tk = (d.links || []).map(l => '<a class="dm-b" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + ' &#8599;</a>').join('');
+  const emo2 = (d.emotion || []).length ? '<h4 class="dm-h">Cảm xúc người xem theo thời gian (ước lượng)</h4><div class="dm-emo">' + d.emotion.map(e => '<div class="dm-er"><span class="dm-et">' + esc(e.time) + '</span><span class="dm-ebar"><i style="width:' + Math.max(4, Math.min(10, +e.level || 0) * 10) + '%"></i></span><span class="dm-el">' + esc(e.label) + '</span></div>').join('') + '</div>' : '';
+  const ad2 = (d.adaptations || []).map(a => '<div class="dm-ad"><div class="dm-l">Áp dụng cho ' + esc(a.product) + '</div><div class="dm-v">' + esc(a.hook) + '</div>' + ((a.script || []).length ? '<table class="dtab">' + a.script.map(s => '<tr><td style="width:110px"><b>' + esc(s.beat) + '</b></td><td>' + esc(s.line) + '</td></tr>').join('') + '</table>' : '') + (a.note ? '<div class="muted" style="margin-top:6px">' + nl(a.note) + '</div>' : '') + '</div>').join('');
+  $('kmbody').innerHTML = '<div class="dm-top"><div class="dm-wrap"><div class="dm-vid"><div class="dm-vbox">' + (adId ? '<video id="dmv" controls playsinline preload="metadata" src="' + R2 + encodeURIComponent(adId) + '.mp4"></video>' : '') + '<div id="dmn" class="dm-nov" style="display:' + (adId ? 'none' : 'flex') + '">Chưa có video gốc, xem khung hình bên dưới</div></div><div id="kfr" class="dm-th"></div></div>' +
+    '<div class="dm-info"><div class="dm-hd"><div class="dm-t">' + esc(d.title || '') + '</div><button class="dm-x" id="kmx">&#10005;</button></div>' +
+    '<div class="dm-m">#' + esc(row[0] || i + 1) + ' · ' + esc(k.brand || k.title || '') + ' · ' + kRel(d0)[1] + '</div>' + (kp ? '<div class="dm-ks">' + kp + '</div>' : '') +
+    '<div class="dm-g">' + dmc('Tầng nhận thức', d.awareness) + dmc('Format', ly.format) + dmc('Angle (lý do mua)', ly.angle) + dmc('Persona (nói với ai)', ly.persona) + dmc('Hook (3 giây đầu)', ly.hook) + dmc('Offer / lý do mua', ly.offer) + '</div>' +
+    (ly.proof ? '<div class="dm-g" style="margin-top:10px">' + dmc('Proof (bằng chứng)', ly.proof) + '</div>' : '') +
+    (d.key_factor ? '<div class="dm-key"><div class="dm-kt">Vì sao ad này hiệu quả?</div>' + nl(d.key_factor) + '</div>' : '') + '</div></div></div>' +
+    (m.sentence ? '<h4 class="dm-h">Cơ chế (một câu, không gắn sản phẩm)</h4><div class="dm-key" style="margin-top:0">' + nl(m.sentence) + '</div>' : '') +
+    '<div class="dm-cols">' + dml('Giữ lại', m.keep, 'g') + dml('Đổi', m.change, 'y') + dml('Bỏ', m.drop, 'r') + dml('Cần dữ liệu thật', m.needs) + '</div>' +
+    emo2 + (ad2 ? '<h4 class="dm-h">Áp dụng cho LIGHTSOUL</h4>' + ad2 : '') + (d.notes ? '<div class="note" style="margin-top:12px">' + nl(d.notes) + '</div>' : '') +
+    '<div class="dm-act">' + tk + '<button class="dm-b" id="dmcp">Copy link</button></div>';
   $('kmodal').classList.remove('hidden');
   $('kmx').onclick = () => $('kmodal').classList.add('hidden');
+  $('dmcp').onclick = () => { const u = location.origin + location.pathname + '#kd=' + encodeURIComponent(id) + '|' + i; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => { $('dmcp').textContent = 'Đã copy'; }).catch(() => prompt('Copy link:', u)); };
+  const vd = $('dmv'); if (vd) vd.onerror = () => { vd.style.display = 'none'; $('dmn').style.display = 'flex'; };
   if (((k.frames || [])[i]) > 0){
-    $('kfr').innerHTML = '<div class="muted">Đang tải khung hình video...</div>';
+    $('kfr').innerHTML = '<div class="muted">Đang tải khung hình...</div>';
     api('kalo_frames_get', {id, index: i}).then(f => { const fr = (f && f.frames) || []; if (!$('kfr')) return;
-      $('kfr').innerHTML = fr.length ? '<h3>Khung hình video (theo thời gian)</h3><div class="kfr">' + fr.map(x => '<figure><img src="' + esc(x.d) + '"><figcaption>' + esc(x.t) + 's</figcaption></figure>').join('') + '</div>' : ''; }).catch(() => { if ($('kfr')) $('kfr').innerHTML = ''; });
+      $('kfr').innerHTML = fr.length ? fr.map(x => '<figure data-t="' + (+x.t || 0) + '"><img src="' + esc(x.d) + '"><figcaption>' + esc(x.t) + 's</figcaption></figure>').join('') : '';
+      $('kfr').querySelectorAll('figure').forEach(fg => fg.onclick = () => { const v = $('dmv'); if (v && v.style.display !== 'none'){ v.currentTime = +fg.dataset.t || 0; v.play().catch(() => {}); } }); }).catch(() => { if ($('kfr')) $('kfr').innerHTML = ''; });
   }
 }
 $('kmodal').onclick = e => { if (e.target === $('kmodal')) $('kmodal').classList.add('hidden'); };
