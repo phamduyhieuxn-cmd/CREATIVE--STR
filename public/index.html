@@ -1714,7 +1714,8 @@ function renderStats(){
     return;
   }
   let wk = ''; try{ wk = wkBoard(L); }catch(e){ console.error('wkBoard', e); }
-  el.innerHTML = wk + '<details style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:800;margin-bottom:10px">Thống kê tổng quan và ma trận Format × Tầng</summary>' + bbRepoDash(L) + '</details>';
+  el.innerHTML = wk + '<details data-statdet style="margin-bottom:16px"' + (window.__statOpen ? ' open' : '') + '><summary style="cursor:pointer;font-weight:800;margin-bottom:10px">Thống kê tổng quan và ma trận Format × Tầng</summary>' + bbRepoDash(L) + '</details>';
+  { const sd = el.querySelector('[data-statdet]'); if (sd) sd.addEventListener('toggle', () => { window.__statOpen = sd.open; }); }
   try{ wkBind(el, L); }catch(e){ console.error('wkBind', e); }
   el.querySelectorAll('[data-mxl]').forEach(b => b.onclick = () => { bbMxLayer = b.dataset.mxl; renderLib(); });
   el.querySelectorAll('[data-mx]').forEach(c => c.onclick = () => { const p = c.dataset.mx.split('|'); bbF = bbFNew(); bbF.fk = p[0]; bbF.awp = p[1]; if (bbMxLayer !== 'all') bbF.src = bbMxLayer; WKL.tab = 'all'; WKL.tier = ''; WKL.brand = ''; WKL.q = ''; renderLib(); const t = $('wkl'); if (t) t.scrollIntoView({block: 'start'}); });
