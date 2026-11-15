@@ -300,7 +300,43 @@ td,th{font-size:14px}
 [style*="color:#6B7280"],[style*="color:#9CA3AF"]{color:var(--mut)!important}
 [style*="color:#4B3F8F"],[style*="color:#4b3f8f"]{color:#F1F2F7!important}
 #wkl select{width:auto!important}#wkl input[data-wkq]{width:auto!important;flex:1;min-width:220px}#wkl input[type=checkbox]{width:auto!important}
-</style>
+/* ===== Giao diện chung kiểu tab Kalodata: nền #0E0E0E, thẻ #171717, nhấn xanh chanh, chữ Inter ===== */
+:root{color-scheme:dark;--acc:#C6F432;--acc2:#C6F432;--bg:#0E0E0E;--card:#171717;--line:#2A2A2A;--line2:#222;--tx:#F2F2F2;--tx2:#CFCFCF;--mut:#9A9A9A;--ok:#7BE495;--warn:#FF8A5B;--acc-soft:#1E2410;--acc-ink:#C6F432;--ok-soft:#16301F;--warn-soft:#3A1A12;--amb:#F5B94C;--amb-soft:#3A2A10;--sh:none;--r:16px}
+html,body{background:#0E0E0E!important;color:#F2F2F2;font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif!important;letter-spacing:-.005em}
+header{background:#0E0E0E!important;border-bottom:1px solid #222!important}header h1{color:#fff}header p{color:#9A9A9A!important}header a{color:#C6F432!important}
+.tabs,.tabbar,nav.tabs{background:#0E0E0E!important;border-color:#222!important}.tab{color:#9A9A9A}.tab.on{color:#C6F432!important;border-color:#C6F432!important}
+.card,.stat,.hero,.toolbar,.dbar,.item,.dtabs,.kpi,.dcard,.panel,.box,.tile,.sec-card{background:#171717!important;color:#F2F2F2;border:1px solid #2A2A2A!important;box-shadow:none!important;border-radius:16px}
+.card{border-radius:20px!important}
+h1,h2,h3,h4{color:#fff!important}
+input,select,textarea{background:#1B1B1B!important;color:#F2F2F2!important;border:1px solid #2F2F2F!important;border-radius:10px}
+input::placeholder,textarea::placeholder{color:#666}input:focus,select:focus,textarea:focus{border-color:#C6F432!important;outline:none}
+button.pri,.pri{background:#C6F432!important;color:#0E0E0E!important;border:0!important;border-radius:99px!important;font-weight:700}
+button.sec,.sec,button.ghost{background:#1E1E1E!important;color:#F2F2F2!important;border:1px solid #333!important;border-radius:99px!important}
+button.sec:hover,button.ghost:hover{border-color:#C6F432!important;color:#C6F432!important}button.del,.del{color:#FF8A5B!important}
+table th{background:#141414!important;color:#9A9A9A!important;border-color:#262626!important}table td{color:#E6E6E6;border-color:#262626!important}tr:nth-child(even) td{background:transparent!important}
+a{color:#C6F432}.muted{color:#9A9A9A!important}
+.keybox{background:#1B1F10!important;border-left:3px solid #C6F432!important;color:#E8E8E8}.keybox .kb-l,.keybox .pb-l{color:#C6F432!important}
+.note{background:#1A1A1A!important;color:#CFCFCF!important;border-color:#2A2A2A!important}.err{background:#2A1712!important;color:#FFB59B!important;border-color:#5A2A1C!important}
+.tag,.pill,.pb-chip,.chip{background:#262626!important;color:#EDEDED!important;border:1px solid #333}.tag.g,.pill.g{background:#16301F!important;color:#7BE495!important;border-color:#1F4A2E}.tag.r,.pill.r{background:#3A1A12!important;color:#FF8A5B!important;border-color:#5A2A1C}.pill.y{background:#3A2A10!important;color:#F5B94C!important;border-color:#5A4018}
+.stat .sn,.kpi .kv,.kpi b{color:#fff!important;font-weight:800;letter-spacing:-.6px}.stat::before{background:#C6F432!important}
+.pbar,.bar-r .bt,.stack,.dtrack{background:#262626!important}.pbar div,.bar-r .bf,.spark i{background:#C6F432!important}.bar-r .bv{color:#C6F432!important}
+.dtab{color:#9A9A9A}.dtab:hover{background:#1E1E1E}.dtab.on{background:#C6F432!important;color:#0E0E0E!important}
+.drop{background:#141414!important;border-color:#3A3A3A!important;color:#9A9A9A}
+.tb-claude,.dbar .grp,.diag,.fitbox,.pbrief{background:#171717!important;border-color:#2A2A2A!important}.dbar .grp .lbl,.tb-claude .lbl{color:#C6F432!important}
+@media(prefers-reduced-motion:no-preference){button{transition:background .12s,border-color .12s,color .12s}}
+
+/* index: bỏ màu cam cũ */
+body{background:#0E0E0E!important}
+.pb-ic,.pb-b{background:#262626!important;color:#C6F432!important}.pb-t .pb-rl,.mx-t td.mx-c .mx-n,.mx-n{color:#C6F432!important}
+.mx-t td.mx-c{background:#1B2210!important;border:1px solid #3A4A1A!important}.mx-t td.mx-c:hover{border-color:#C6F432!important}.mx-t td.mx-e{background:#141414!important}
+.ftable tr.h1 th,.ftable tr.h2 th,th{background:#141414!important;color:#9A9A9A!important}.ftable tr.h2 th{border-bottom:2px solid #C6F432!important}
+.ftable tr.h2 select,.ftable tr.h2 input{background:#1B1B1B!important;border:1px solid #2F2F2F!important;color:#F2F2F2!important}#rf-count{color:#9A9A9A}
+.ftable tr.rrow:hover td,.own-t tr.clk:hover td{background:#1C1C1C!important}
+.item:hover{border-color:#C6F432!important}.item .th{background:#1B1B1B!important}
+button.mini:hover{color:#C6F432!important}
+[style*="color:#FF9A3C"],[style*="color:#FFB366"],[style*="color:#FFC48A"]{color:#C6F432!important}
+.tb-claude{background:#171717!important}
+<</style>
 </head>
 <body>
 <header>
@@ -2159,44 +2195,7 @@ $('pub').onclick = () => {
   const data = refs.map(x => Object.assign({}, x, {notes: ''}));
   const css = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n') + '\na.item{display:block;text-decoration:none;color:inherit}a.sec{display:inline-block;text-decoration:none}main{padding-top:20px}';
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  const html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thư viện ad hay - LIGHTSOUL</title><style>' + css + '
-/* ===== Giao diện chung kiểu tab Kalodata: nền #0E0E0E, thẻ #171717, nhấn xanh chanh, chữ Inter ===== */
-:root{color-scheme:dark;--acc:#C6F432;--acc2:#C6F432;--bg:#0E0E0E;--card:#171717;--line:#2A2A2A;--line2:#222;--tx:#F2F2F2;--tx2:#CFCFCF;--mut:#9A9A9A;--ok:#7BE495;--warn:#FF8A5B;--acc-soft:#1E2410;--acc-ink:#C6F432;--ok-soft:#16301F;--warn-soft:#3A1A12;--amb:#F5B94C;--amb-soft:#3A2A10;--sh:none;--r:16px}
-html,body{background:#0E0E0E!important;color:#F2F2F2;font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif!important;letter-spacing:-.005em}
-header{background:#0E0E0E!important;border-bottom:1px solid #222!important}header h1{color:#fff}header p{color:#9A9A9A!important}header a{color:#C6F432!important}
-.tabs,.tabbar,nav.tabs{background:#0E0E0E!important;border-color:#222!important}.tab{color:#9A9A9A}.tab.on{color:#C6F432!important;border-color:#C6F432!important}
-.card,.stat,.hero,.toolbar,.dbar,.item,.dtabs,.kpi,.dcard,.panel,.box,.tile,.sec-card{background:#171717!important;color:#F2F2F2;border:1px solid #2A2A2A!important;box-shadow:none!important;border-radius:16px}
-.card{border-radius:20px!important}
-h1,h2,h3,h4{color:#fff!important}
-input,select,textarea{background:#1B1B1B!important;color:#F2F2F2!important;border:1px solid #2F2F2F!important;border-radius:10px}
-input::placeholder,textarea::placeholder{color:#666}input:focus,select:focus,textarea:focus{border-color:#C6F432!important;outline:none}
-button.pri,.pri{background:#C6F432!important;color:#0E0E0E!important;border:0!important;border-radius:99px!important;font-weight:700}
-button.sec,.sec,button.ghost{background:#1E1E1E!important;color:#F2F2F2!important;border:1px solid #333!important;border-radius:99px!important}
-button.sec:hover,button.ghost:hover{border-color:#C6F432!important;color:#C6F432!important}button.del,.del{color:#FF8A5B!important}
-table th{background:#141414!important;color:#9A9A9A!important;border-color:#262626!important}table td{color:#E6E6E6;border-color:#262626!important}tr:nth-child(even) td{background:transparent!important}
-a{color:#C6F432}.muted{color:#9A9A9A!important}
-.keybox{background:#1B1F10!important;border-left:3px solid #C6F432!important;color:#E8E8E8}.keybox .kb-l,.keybox .pb-l{color:#C6F432!important}
-.note{background:#1A1A1A!important;color:#CFCFCF!important;border-color:#2A2A2A!important}.err{background:#2A1712!important;color:#FFB59B!important;border-color:#5A2A1C!important}
-.tag,.pill,.pb-chip,.chip{background:#262626!important;color:#EDEDED!important;border:1px solid #333}.tag.g,.pill.g{background:#16301F!important;color:#7BE495!important;border-color:#1F4A2E}.tag.r,.pill.r{background:#3A1A12!important;color:#FF8A5B!important;border-color:#5A2A1C}.pill.y{background:#3A2A10!important;color:#F5B94C!important;border-color:#5A4018}
-.stat .sn,.kpi .kv,.kpi b{color:#fff!important;font-weight:800;letter-spacing:-.6px}.stat::before{background:#C6F432!important}
-.pbar,.bar-r .bt,.stack,.dtrack{background:#262626!important}.pbar div,.bar-r .bf,.spark i{background:#C6F432!important}.bar-r .bv{color:#C6F432!important}
-.dtab{color:#9A9A9A}.dtab:hover{background:#1E1E1E}.dtab.on{background:#C6F432!important;color:#0E0E0E!important}
-.drop{background:#141414!important;border-color:#3A3A3A!important;color:#9A9A9A}
-.tb-claude,.dbar .grp,.diag,.fitbox,.pbrief{background:#171717!important;border-color:#2A2A2A!important}.dbar .grp .lbl,.tb-claude .lbl{color:#C6F432!important}
-@media(prefers-reduced-motion:no-preference){button{transition:background .12s,border-color .12s,color .12s}}
-
-/* index: bỏ màu cam cũ */
-body{background:#0E0E0E!important}
-.pb-ic,.pb-b{background:#262626!important;color:#C6F432!important}.pb-t .pb-rl,.mx-t td.mx-c .mx-n,.mx-n{color:#C6F432!important}
-.mx-t td.mx-c{background:#1B2210!important;border:1px solid #3A4A1A!important}.mx-t td.mx-c:hover{border-color:#C6F432!important}.mx-t td.mx-e{background:#141414!important}
-.ftable tr.h1 th,.ftable tr.h2 th,th{background:#141414!important;color:#9A9A9A!important}.ftable tr.h2 th{border-bottom:2px solid #C6F432!important}
-.ftable tr.h2 select,.ftable tr.h2 input{background:#1B1B1B!important;border:1px solid #2F2F2F!important;color:#F2F2F2!important}#rf-count{color:#9A9A9A}
-.ftable tr.rrow:hover td,.own-t tr.clk:hover td{background:#1C1C1C!important}
-.item:hover{border-color:#C6F432!important}.item .th{background:#1B1B1B!important}
-button.mini:hover{color:#C6F432!important}
-[style*="color:#FF9A3C"],[style*="color:#FFB366"],[style*="color:#FFC48A"]{color:#C6F432!important}
-.tb-claude{background:#171717!important}
-</style></head><body>' +
+  const html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thư viện ad hay - LIGHTSOUL</title><style>' + css + '</style></head><body>' +
     '<header><h1>Thư viện ad hay - LIGHTSOUL</h1><p>Phân tích visual breakdown, script 9 beat, tag và ý tưởng biến thể. Cập nhật ' + new Date().toISOString().slice(0, 10) + '</p></header><main>' +
     '<div id="list"><div class="bar"><input type="text" id="q" placeholder="Tìm theo tên, nội dung..."><select id="fAw"></select><select id="fFo"></select></div><div class="grid" id="grid"></div></div><div id="detail" class="hidden"></div></main>' +
     '<script>' + [keyBox, emoChart, beatMeter].map(f => f.toString()).join('\n') + '\n(' + viewerMain.toString() + ')(' + json + ')<\/script></body></html>';
