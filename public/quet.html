@@ -114,7 +114,7 @@ main{max-width:none}
 </head>
 <body>
 <header><div><h1>Quét đối thủ</h1><p>Meta Ads Library · Kalodata · theo dõi định kỳ. Thư viện không có chi tiêu: "ad win" là suy luận từ ngày chạy + 2 × biến thể.</p></div><div class="sp"></div><span id="rstat" style="color:#DDD7F7;font-size:12.5px"></span><a href="./">← Kho ad</a></header>
-<div class="tabs"><button class="tab on" data-t="scan">Quét Meta Ads</button><button class="tab" data-t="watch">Theo dõi đối thủ</button><button class="tab" data-t="kalo">Kalodata</button></div>
+<div class="tabs"><button class="tab on" data-t="scan">Quét Meta Ads</button><button class="tab" data-t="kalo">Kalodata</button></div>
 <main>
 <div id="nologin" class="hidden card"><h2>Chưa đăng nhập</h2><p>Mở <a href="./">trang Kho ad</a>, đăng nhập bằng tên và mật khẩu team, rồi quay lại trang này.</p></div>
 
@@ -146,18 +146,6 @@ main{max-width:none}
   </div>
   <div id="rep"><div class="card"><p class="muted">Chọn một lượt quét ở bên trái để xem báo cáo.</p></div></div>
  </div>
-</section>
-
-<section id="watch" class="hidden">
- <div class="card"><h2>Thêm đối thủ cần theo dõi</h2>
-  <div class="row"><div><label>Tên gọi</label><input type="text" id="wn" placeholder="Grüns Mỹ"></div>
-   <div><label>Kiểu</label><select id="wk"><option value="brand">Tên thương hiệu</option><option value="page">Page ID</option><option value="keywords">Từ khóa</option></select></div>
-   <div><label>Tên / Page ID / từ khóa (cách nhau dấu phẩy)</label><input type="text" id="wv"></div>
-   <div><label>Thị trường</label><select id="wc"><option>VN</option><option>US</option><option>GB</option><option>CA</option><option>AU</option><option>TH</option></select></div>
-   <div><label>Quét mỗi (ngày)</label><input type="number" id="we" value="7" min="1"></div></div>
-  <div style="margin-top:12px"><button class="pri" id="wadd">Thêm</button> <span id="wmsg" class="muted"></span></div>
-  <p class="muted">Máy chạy nền tự tạo lượt quét khi đến hạn; kết quả hiện ở tab Quét Meta Ads (tên bắt đầu bằng "Theo dõi:"). Xem số ngày chạy của ad trong báo cáo để biết ad nào vừa qua mốc 7, 14, 30 ngày.</p></div>
- <div class="card"><h2>Danh sách theo dõi</h2><div id="wlist"></div></div>
 </section>
 
 <section id="kalo" class="hidden">
@@ -193,7 +181,7 @@ async function api(action, body){
   if (!r.ok) throw new Error(j.error || ('Lỗi máy chủ ' + r.status));
   return j;
 }
-document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); ['scan','watch','kalo'].forEach(s => $(s).classList.toggle('hidden', s !== t.dataset.t)); if (t.dataset.t === 'watch') loadWatch(); if (t.dataset.t === 'kalo') loadKalo(); });
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); ['scan','kalo'].forEach(s => $(s).classList.toggle('hidden', s !== t.dataset.t)); if (t.dataset.t === 'kalo') loadKalo(); });
 document.querySelectorAll('[data-q]').forEach(e => e.onclick = () => {
   const q = e.dataset.q;
   if (q === 'ai'){ const t = 'Em bán [mô tả sản phẩm, giá, khách hàng]. Đề xuất giúp em từ khóa tiếng Việt và tiếng Anh để soi đối thủ trên Meta Ads Library.'; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('Đã copy câu hỏi. Dán cho Claude, sửa phần trong [ngoặc].'), () => prompt('Copy câu này:', t)); return; }
@@ -365,21 +353,6 @@ function csv(){
   const rows = [['Page','Ngày chạy','Biến thể','Format','CTA','Tiêu đề','Nội dung','Trang đích','Link thư viện'].map(q).join(',')].concat(R.ads.map(a => [a.page_name, a.days, a.variants, a.format, a.cta, a.title, a.body, a.link, a.lib].map(q).join(',')));
   const b = new Blob(['\ufeff' + rows.join('\n')], {type:'text/csv;charset=utf-8'}), u = URL.createObjectURL(b), el = document.createElement('a'); el.href = u; el.download = 'quet-doi-thu.csv'; el.click(); URL.revokeObjectURL(u);
 }
-
-// ---------- Theo dõi ----------
-async function loadWatch(){
-  try{ const d = await api('watch_list');
-    $('wlist').innerHTML = d.items.length ? '<table><tr><th>Tên</th><th>Kiểu</th><th>Mục tiêu</th><th>TT</th><th>Mỗi</th><th>Lần quét gần nhất</th><th></th></tr>' + d.items.map(w => '<tr><td>' + esc(w.name) + '</td><td>' + esc(w.kind) + '</td><td>' + esc(w.brand || w.pageId || (w.keywords || []).join(', ')) + '</td><td>' + esc(w.country) + '</td><td>' + w.everyDays + ' ngày</td><td>' + (w.lastRun ? when(w.lastRun) : 'chưa') + '</td><td><button class="sec" data-tg="' + w.id + '">' + (w.active ? 'Tạm dừng' : 'Bật lại') + '</button> <button class="sec del" data-wd="' + w.id + '">Xóa</button></td></tr>').join('') + '</table>' : '<p class="muted">Chưa theo dõi đối thủ nào.</p>';
-    window.WL = d.items;
-    document.querySelectorAll('[data-wd]').forEach(b => b.onclick = async () => { await api('watch_del', {id: b.dataset.wd}); loadWatch(); });
-    document.querySelectorAll('[data-tg]').forEach(b => b.onclick = async () => { const w = WL.find(x => x.id === b.dataset.tg); w.active = !w.active; await api('watch_put', {item: w}); loadWatch(); });
-  }catch(e){ $('wlist').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
-}
-$('wadd').onclick = async () => {
-  const k = $('wk').value, v = $('wv').value.trim(); if (!$('wn').value.trim() || !v) return $('wmsg').textContent = 'Nhập tên gọi và mục tiêu.';
-  const item = {name: $('wn').value.trim(), kind: k, country: $('wc').value, everyDays: +$('we').value}; if (k === 'brand') item.brand = v; else if (k === 'page') item.pageId = v; else item.keywords = v.split(',').map(s => s.trim()).filter(Boolean);
-  try{ await api('watch_put', {item}); $('wmsg').textContent = 'Đã thêm.'; $('wn').value = ''; $('wv').value = ''; loadWatch(); }catch(e){ $('wmsg').textContent = e.message; }
-};
 
 // ---------- Kalodata ----------
 let KALO = [], KOPEN = '', KDONE = false;
