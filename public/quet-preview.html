@@ -252,6 +252,11 @@ a{color:#C6F432}.muted,.dl,.dv,.ht{color:#9A9A9A!important}
 .tt-sg{align-items:start}.tt-sh{font-size:16px!important}
 .st-t tr,.st-t tr:nth-child(even),.st-t tr:nth-child(odd){background:transparent!important}.st-t td{background:#191919!important;color:#E6E6E6!important}.st-t tr.act td{background:#171A0E!important;color:#fff!important}.st-t th{color:#fff!important}
 .cmp tr,.cmp td,.cmp th,.cmp tr:nth-child(even) td{background:transparent!important;color:#EDEDED!important}.cmp td:first-child,.cmp th:first-child{color:#fff!important;font-weight:700}
+.cp-hd{display:grid;grid-template-columns:1fr 40px 1fr;gap:10px;align-items:stretch;margin-bottom:14px}.cp-h{background:#171717;border:1px solid #2A2A2A;border-radius:16px;padding:14px 16px}.cp-t{font-size:12px;font-weight:800;letter-spacing:.6px}.cp-n{font-size:14px;font-weight:700;color:#fff;margin:6px 0;line-height:1.35;min-height:38px}.cp-big{font-size:34px;font-weight:800;color:#fff;letter-spacing:-.8px}.cp-s{font-size:12px;color:#9A9A9A}.cp-vs{display:flex;align-items:center;justify-content:center;font-weight:800;color:#666}
+.cp-g{background:#171717;border:1px solid #2A2A2A;border-radius:16px;padding:6px 16px;margin-bottom:14px}.cp-r{display:grid;grid-template-columns:1fr 200px 1fr;gap:14px;align-items:center;padding:11px 0;border-top:1px solid #222}.cp-r:first-child{border-top:0}.cp-l{text-align:center;font-size:12.5px;font-weight:700;color:#9A9A9A;line-height:1.3}
+.cp-v span{display:block;font-size:20px;font-weight:700;color:#BDBDBD;margin-bottom:4px}.cp-v.w span{color:#fff;font-size:22px;font-weight:800}.cp-v i{display:block;height:8px;border-radius:99px;opacity:.45}.cp-v.w i{opacity:1}.cp-v.l span{text-align:right}.cp-v.l i{margin-left:auto}
+.cp-c{font-size:15px;color:#E6E6E6;line-height:1.4}.cp-c b{color:#fff;font-size:16px}.cp-c.l{text-align:right}
+@media(max-width:900px){.cp-hd{grid-template-columns:1fr}.cp-vs{display:none}.cp-r{grid-template-columns:1fr}.cp-l{order:-1}.cp-v.l span,.cp-c.l{text-align:left}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></head>
 <body>
@@ -687,14 +692,28 @@ function kCompare(b, ks){
   ins.push('Doanh thu tập trung: sản phẩm 1 top 3 chiếm ' + pc(ma.top3) + ', sản phẩm 2 top 3 chiếm ' + pc(mb.top3) + '.');
   ins.push(ma.fmt === mb.fmt ? 'Cùng một format chủ đạo: ' + ma.fmt + '.' : 'Format chủ đạo khác nhau: ' + ma.fmt + ' (sản phẩm 1) và ' + mb.fmt + ' (sản phẩm 2).');
   ins.push('Số video đã nghe lời thoại: ' + ma.au + '/' + ma.n + ' và ' + mb.au + '/' + mb.n + '. Kết luận ở các video chưa nghe lời thoại có thể sai.');
-  return '<div class="card"><h3 style="margin-top:0">So sánh 2 sản phẩm chủ lực</h3><div style="overflow-x:auto"><table class="cmp"><tr><th></th><th>Sản phẩm 1</th><th>Sản phẩm 2</th></tr>' +
-    row('Tên', esc((A.productName || '').slice(0, 80)), esc((B.productName || '').slice(0, 80))) +
-    row('Doanh thu sản phẩm 30 ngày', esc(ps(A).rev), esc(ps(B).rev)) + row('Lượt bán · đơn giá TB', esc(ps(A).sold) + ' · ' + esc(ps(A).aov), esc(ps(B).sold) + ' · ' + esc(ps(B).aov)) +
-    row('Doanh thu top 10 video', KVND(ma.tot) + ' (' + pct(ma, A) + ' doanh thu sản phẩm)', KVND(mb.tot) + ' (' + pct(mb, B) + ' doanh thu sản phẩm)') +
-    row('Video #1 / top 3', pc(ma.top1) + ' / ' + pc(ma.top3), pc(mb.top1) + ' / ' + pc(mb.top3)) + row('Giá trị đơn của 10 video', rng(ma), rng(mb)) +
-    row('Format chủ đạo', esc(ma.fmt), esc(mb.fmt)) + row('Angle chủ đạo', esc(ma.ang), esc(mb.ang)) + row('Tầng nhận thức chủ đạo', esc(ma.aw), esc(mb.aw)) +
-    row('Độ tin cậy', ma.au + '/' + ma.n + ' đã nghe lời thoại', mb.au + '/' + mb.n + ' đã nghe lời thoại') + '</table></div>' +
-    '<div class="keybox"><div class="pb-l" style="color:var(--acc)">Nhận định nhanh (tự tính từ số liệu)</div><ul style="margin:4px 0 0 18px;padding:0">' + ins.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>';
+  const nm = k => esc((k.productName || '').replace(/^\[[^\]]*\]\s*/, '').slice(0, 70));
+  const fx = (v, d) => (isFinite(v) ? v : 0);
+  const cA = '#C6F432', cB = '#FF9F43';
+  const head = (k, c, tag, m) => '<div class="cp-h" style="border-top:4px solid ' + c + '"><div class="cp-t" style="color:' + c + '">' + tag + '</div><div class="cp-n">' + nm(k) + '</div><div class="cp-big">' + esc(ps(k).rev || '-') + '</div><div class="cp-s">doanh thu sản phẩm 30 ngày · ' + esc(ps(k).sold || '-') + ' lượt bán · đơn giá ' + esc(ps(k).aov || '-') + '</div></div>';
+  const num = (lab, x, y, fa, fb) => { x = fx(x); y = fx(y); const mx = Math.max(x, y) || 1; const wa = x >= y, wb = y >= x;
+    return '<div class="cp-r"><div class="cp-v l' + (wa ? ' w' : '') + '"><span>' + fa + '</span><i style="width:' + (x / mx * 100) + '%;background:' + cA + '"></i></div><div class="cp-l">' + lab + '</div><div class="cp-v r' + (wb ? ' w' : '') + '"><span>' + fb + '</span><i style="width:' + (y / mx * 100) + '%;background:' + cB + '"></i></div></div>'; };
+  const txt = (lab, x, y) => '<div class="cp-r"><div class="cp-c l">' + x + '</div><div class="cp-l">' + lab + '</div><div class="cp-c r">' + y + '</div></div>';
+  const shareA = KNUM(ps(A).rev) ? ma.tot / KNUM(ps(A).rev) : 0, shareB = KNUM(ps(B).rev) ? mb.tot / KNUM(ps(B).rev) : 0;
+  const body = '<div class="cp-g">' +
+    num('Doanh thu sản phẩm 30 ngày', KNUM(ps(A).rev), KNUM(ps(B).rev), esc(ps(A).rev || '-'), esc(ps(B).rev || '-')) +
+    num('Lượt bán', KNUM(ps(A).sold), KNUM(ps(B).sold), esc(ps(A).sold || '-'), esc(ps(B).sold || '-')) +
+    num('Doanh thu 10 video ra tiền nhất', ma.tot, mb.tot, KVND(ma.tot), KVND(mb.tot)) +
+    num('10 video chiếm bao nhiêu doanh thu sản phẩm', shareA, shareB, pc(shareA), pc(shareB)) +
+    num('Video #1 chiếm bao nhiêu doanh thu 10 video', ma.top1, mb.top1, pc(ma.top1), pc(mb.top1)) +
+    num('Top 3 video chiếm bao nhiêu', ma.top3, mb.top3, pc(ma.top3), pc(mb.top3)) +
+    txt('Giá trị đơn của 10 video', rng(ma), rng(mb)) +
+    txt('Format chủ đạo', '<b>' + esc(ma.fmt) + '</b>', '<b>' + esc(mb.fmt) + '</b>') +
+    txt('Angle chủ đạo', '<b>' + esc(ma.ang) + '</b>', '<b>' + esc(mb.ang) + '</b>') +
+    txt('Tầng nhận thức chủ đạo', '<b>' + esc(ma.aw) + '</b>', '<b>' + esc(mb.aw) + '</b>') +
+    txt('Độ tin cậy', ma.au + '/' + ma.n + ' đã nghe lời thoại', mb.au + '/' + mb.n + ' đã nghe lời thoại') + '</div>';
+  return '<div class="cp"><div class="cp-hd">' + head(A, cA, 'SẢN PHẨM 1', ma) + '<div class="cp-vs">VS</div>' + head(B, cB, 'SẢN PHẨM 2', mb) + '</div>' + body +
+    '<div class="keybox"><div class="pb-l">Rút ra</div><ul class="fx-ins">' + ins.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>';
 }
 function kRun(type, id){
   if (document.documentElement.getAttribute('data-ls-ext') !== '1'){ alert('Chưa thấy tiện ích Chrome ở trang này. Hãy bật tiện ích LIGHTSOUL Kalodata Scanner rồi tải lại trang (F5).'); return; }

@@ -110,8 +110,155 @@ main{max-width:none}
 .kintro{background:#fff;border:1px solid #E7E3F5;border-left:4px solid #6B5BC9;border-radius:12px;padding:14px 18px;margin-bottom:16px;font-size:14px;line-height:1.55;color:#4A4766}
 .kmain .fgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 @media(max-width:1000px){.kl{grid-template-columns:1fr}.kside{position:static}}
+/* ===== kiểu TrendTrack: bảng thương hiệu + trang chi tiết ===== */
+.tt-table{background:#fff;border:1px solid #E7E3F5;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(37,34,58,.04)}
+.tt-th0,.tt-row{display:grid;grid-template-columns:minmax(210px,1.25fr) minmax(150px,1fr) 210px 150px 250px;gap:14px;align-items:center;padding:12px 18px}
+.tt-th0{background:#F6F4FC;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.tt-row{border-top:1px solid #EFECF8;cursor:pointer;transition:background .12s}.tt-row:hover{background:#FAF8FF}
+.tt-shop{display:flex;gap:12px;align-items:center}.tt-shop b{font-size:15px}
+.tt-logo{width:46px;height:46px;border-radius:12px;object-fit:cover;border:1px solid #E7E3F5;background:#fff;flex:none}.tt-logo.ph{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:var(--acc);background:#EEEAFB}
+.tt-cat{display:inline-block;background:#F1EEFB;color:var(--acc);border-radius:99px;padding:3px 11px;font-size:12px;font-weight:600;margin:0 6px 6px 0}
+.tt-prs{display:flex;gap:6px}.tt-pr{width:60px;height:60px;border-radius:10px;overflow:hidden;border:1px solid #E7E3F5;background:#F6F4FC;display:flex;align-items:center;justify-content:center}.tt-pr img{width:100%;height:100%;object-fit:cover}
+.tt-rev{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.tt-ads{display:flex;gap:8px}.tt-ad{text-align:center;font-size:11.5px}.tt-ad b{display:block;margin-top:3px;font-weight:700;color:var(--acc)}
+.tt-th{width:68px;height:104px;border-radius:10px;overflow:hidden;background:#EFECF8;display:flex;align-items:center;justify-content:center;color:var(--mut)}.tt-th img{width:100%;height:100%;object-fit:cover}
+.tt-detail{padding:0;overflow:hidden}
+.tt-head{display:flex;gap:14px;align-items:center;padding:16px 20px;border-bottom:1px solid #EFECF8;flex-wrap:wrap}.tt-hn{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.tt-wrap{display:grid;grid-template-columns:230px minmax(0,1fr)}
+.tt-nav{border-right:1px solid #EFECF8;padding:14px 10px;background:#FBFAFE}
+.tt-ni{padding:9px 12px;border-radius:9px;margin-bottom:3px;cursor:pointer;font-size:13.5px;font-weight:600;color:#4A4668}.tt-ni:hover{background:#F1EEFB}.tt-ni.on{background:#E6E0FB;color:var(--acc)}.tt-ni.sub{margin-left:14px;font-weight:500;font-size:12.5px}
+.tt-ns{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);margin:14px 12px 6px;font-weight:700}
+.tt-main{padding:18px 20px;min-width:0}
+.tt-ops{background:#FBFAFE;border:1px solid #E7E3F5;border-radius:12px;padding:8px 14px;margin-bottom:14px}.tt-ops summary{cursor:pointer;padding:4px 0}
+.tt-ph{margin:0 0 12px;font-size:14px}
+.tt-top{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;align-items:stretch;margin-bottom:12px}
+.tt-cats{background:#fff;border:1px solid #E7E3F5;border-radius:14px;padding:12px 14px}.tt-lb{font-size:11.5px;color:var(--mut);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.tt-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 12px}.tt-top .tt-kpis{margin:0}
+.tt-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;margin-top:12px}
+.tt-2b{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;margin-top:0}
+.tt-cd{margin-bottom:14px;padding:16px;overflow:hidden}.tt-h{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut)}
+.tt-cd .heat{min-width:420px}.tt-cd>div[style*="overflow-x"]{max-width:100%}
+.fl-leg{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;margin-bottom:8px}.fl-leg span{display:inline-flex;align-items:center;gap:4px}.fl-leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.fl{overflow-x:auto}.fl-row{display:grid;grid-template-columns:78px 214px minmax(300px,1fr);gap:10px;align-items:center;margin:7px 0}
+.fl-id{font-size:11.5px;line-height:1.25}.fl-id b{display:block;font-size:13px}.fl-id span{color:var(--mut)}
+.fl-dots{display:grid;grid-template-columns:repeat(9,22px);gap:2px}.fl-dots i{width:16px;height:16px;border-radius:50%;border:1.5px solid #D5D0E8;display:block;margin:auto;background:#fff}.fl-dots i.on{border-color:transparent}
+.fl-dots em{font-style:normal;font-size:10px;text-align:center;font-weight:700}.fl-ft .fl-dots em{font-weight:600;color:var(--mut)}.fl-ft .fl-dots em.h{color:#12794F}.fl-ft .fl-dots em.z{color:#C2410C}
+.fl-hd{font-size:11.5px;color:var(--mut);margin-bottom:0}
+.tt-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.tt-vc{background:#fff;border:1px solid #E7E3F5;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(37,34,58,.04)}
+.tt-vth{position:relative;height:200px;background:#EFECF8;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px}.tt-vth img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}.tt-vth em{position:absolute;left:8px;top:8px;background:rgba(37,34,58,.8);color:#fff;border-radius:99px;font-style:normal;font-size:11px;font-weight:700;padding:2px 9px}
+.tt-vb{padding:10px 12px 12px}.tt-vt{font-size:13px;font-weight:600;line-height:1.35;height:36px;overflow:hidden}
+.tt-vr{margin:8px 0 6px}.tt-vr b{font-size:17px;color:var(--acc);display:block}.tt-vr span{font-size:11.5px;color:var(--mut)}.tt-vc2{display:flex;gap:4px;flex-wrap:wrap}.tt-vc2 .pb-chip{font-size:11px;padding:2px 8px}
+.tt-sec{padding:0;margin-bottom:14px}.tt-sh{padding:12px 18px;border-bottom:1px solid #EFECF8;font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.3px;display:flex;align-items:center;gap:10px}.tt-sh b{width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.tt-sg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;padding:14px 18px}.tt-sv .dcard{margin-bottom:10px}.tt-sx{font-size:13.5px;line-height:1.6}
+.tt-plans{display:grid;gap:10px}.tt-plan{display:flex;gap:12px;background:#F6F4FC;border-radius:12px;padding:10px 12px}.tt-plan>b{width:28px;height:28px;border-radius:9px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}.tt-pt{font-weight:700;margin-bottom:3px}
+.tt-raw{margin-top:16px}.tt-raw summary{cursor:pointer;font-weight:700;padding:6px 0}
+@media(max-width:1100px){.tt-wrap{grid-template-columns:1fr}.tt-nav{border-right:0;border-bottom:1px solid #EFECF8}.tt-2,.tt-2b,.tt-top,.tt-sg{grid-template-columns:1fr}.tt-kpis{grid-template-columns:repeat(2,1fr)}.tt-th0,.tt-row{grid-template-columns:1fr}}
+
+/* ===== nền tối kiểu TrendTrack ===== */
+:root{--acc:#C6F432;--acc2:#C6F432;--bg:#0E0E0E;--card:#171717;--line:#2A2A2A;--tx:#F2F2F2;--mut:#9A9A9A;--ok:#7BE495;--warn:#FF8A5B}
+html,body{background:#0E0E0E!important;color:#F2F2F2;font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;letter-spacing:-.005em}
+header{background:#0E0E0E!important;border-bottom:1px solid #222;color:#F2F2F2}header p{color:#9A9A9A!important}header a{color:#C6F432!important}
+.tabs{background:#0E0E0E!important;border-color:#222!important}.tab{color:#9A9A9A}.tab.on{color:#C6F432!important;border-color:#C6F432!important}
+.card,.kpi,.dcard,.kcol,.fcard,.ksec,.stp,.mini,.tt-vc,.tt-table,.tt-cats,.tt-ops,.key,.tt-pr,.tt-plan,.cmp,.opp{background:#171717!important;color:#F2F2F2;border-color:#2A2A2A!important;box-shadow:none!important}
+.card{border-radius:20px!important}.tt-detail{background:#141414!important}
+.kpi{background:#171717!important;border-radius:16px!important}.kpi b{color:#F2F2F2!important}.kpi span{color:#9A9A9A!important}
+.tt-nav{background:#111!important;border-color:#222!important}.tt-ni{color:#B5B5B5}.tt-ni:hover{background:#1E1E1E}.tt-ni.on{background:#262626!important;color:#fff!important}.tt-ns{color:#777}
+.tt-head,.tt-sh{border-color:#222!important}.tt-hn{color:#fff}
+.tt-th0{background:#141414!important;color:#8E8E8E!important}.tt-row{border-color:#222!important}.tt-row:hover{background:#1C1C1C!important}
+.tt-cat,.pb-chip{background:#262626!important;color:#EDEDED!important;border:1px solid #333}.pb-chip.ok{background:#16301F!important;color:#7BE495!important;border-color:#1F4A2E}.pb-chip.warn{background:#3A2A10!important;color:#F5B94C!important;border-color:#5A4018}.pb-chip.hot{background:#3A1A12!important;color:#FF8A5B!important}
+.tt-rev{color:#C6F432}.tt-ad b,.tt-vr b{color:#C6F432!important}.tt-th,.tt-vth,.tt-logo.ph{background:#222!important;color:#888}.tt-logo{border-color:#333}
+.tt-lb,.tt-h,.dcard h4,.kcol h4{color:#9A9A9A!important}
+.keybox{background:#1B1F10!important;border-left:3px solid #C6F432!important;color:#E8E8E8}.keybox .pb-l{color:#C6F432!important}
+.note{background:#1A1A1A!important;color:#CFCFCF;border-color:#2A2A2A!important}.err{background:#2A1712!important;color:#FFB59B!important;border-color:#5A2A1C!important}
+input,select,textarea{background:#1B1B1B!important;color:#F2F2F2!important;border:1px solid #2F2F2F!important}
+button.sec,.sec{background:#1E1E1E!important;color:#F2F2F2!important;border:1px solid #333!important;border-radius:99px!important}button.pri,.pri{background:#C6F432!important;color:#0E0E0E!important;border:0!important;border-radius:99px!important;font-weight:700}button.sec.del,.del{color:#FF8A5B!important}
+table th,table td{color:#E6E6E6;border-color:#262626!important}table th{background:#141414!important;color:#9A9A9A!important}.dtab th,.dtab td{border-color:#262626!important}
+.dtrack{background:#262626!important}.dstack{background:#262626}
+.steps .stp{background:#171717!important}.mini i{background:#2A2A2A!important;color:#ddd!important}.mini i.ok{background:#C6F432!important;color:#111!important}
+a{color:#C6F432}.muted,.dl,.dv,.ht{color:#9A9A9A!important}
+.fl-dots i{border-color:#3A3A3A;background:#171717}.fl-dots i.on{border-color:transparent}.fl-ft .fl-dots em.h{color:#7BE495}.fl-ft .fl-dots em.z{color:#FF8A5B}.fl-id span{color:#8E8E8E}
+.tl{background:#222!important}.tl i{color:#fff}
+.heat th{color:#E6E6E6!important}.hc.gap{background:transparent!important;border:1px dashed #3A5A2A!important;color:#6E8A55!important}.hc.nil{color:#444!important}.hc.on .hn{opacity:.85}
+.opps .opp{background:#151A10!important;border-color:#2C3A1C!important}.opp b{background:#C6F432!important;color:#111!important}
+.tt-sh b,.tt-plan>b{background:#C6F432!important;color:#111!important}
+.ksec summary,.ksec summary b{color:#fff}
+.tt-ni.sub{color:#9A9A9A}
+/* gọn lại: bớt khoảng trống */
+.card{padding:16px 18px;margin-bottom:12px}
+.tt-main{padding:14px 16px}.tt-top{grid-template-columns:210px minmax(0,1fr);gap:10px;margin-bottom:10px}.tt-cats{padding:10px 12px}
+.tt-kpis{gap:8px}.tt-kpis .kpi{display:flex;flex-direction:column;justify-content:center;padding:10px 14px}.kpi b{font-size:26px!important;letter-spacing:-.6px}
+.tt-2{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;margin-top:10px;align-items:start}.tt-2b{gap:12px;align-items:start}
+.tt-cd{padding:14px 16px;margin-bottom:12px}
+.heat{border-spacing:4px!important}.heat td.hc{padding:5px 4px!important;height:auto!important;font-size:12px}.heat td.hc.gap{padding:3px!important;font-size:11px}.heat .hp{font-size:15px}.heat .hn{font-size:10px}.heat th{font-size:12px!important;padding:2px 4px!important}
+.tt-cd .heat{min-width:0}
+.tt-cards{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px}.tt-vth{height:150px}.tt-vb{padding:8px 10px 10px}.tt-vt{height:34px;font-size:12.5px}.tt-vr b{font-size:16px}
+.tt-opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.tt-opps .opps{display:contents}
+.dgrid{gap:10px;margin:10px 0}.dcard{padding:12px 14px}
+.fl-row{margin:5px 0}
+
+.kmenu,.kintro,.kside>div,.kside .card{background:#171717!important;color:#EDEDED!important;border-color:#2A2A2A!important}.kmi{color:#EDEDED!important}.kmi small{color:#8E8E8E!important}.kmi.on{background:#262626!important;color:#fff!important}.kmi .n{background:#2A2A2A!important;color:#ddd!important}
+.dtab td,.dtab tr,.dtab th{background:transparent!important}.dtab th{background:#141414!important}
+.kside label,.kside .lb{color:#9A9A9A!important}
+.kmi b,.kmi .tx,.kmi .tx b{color:#EDEDED!important}.kmi .ic{background:#262626!important}.kmi:hover{background:#1E1E1E!important}.kmi.on b{color:#C6F432!important}
+/* ===== nhấn mạnh: chữ to, đậm ở các khối chính ===== */
+.tt-h{font-size:17px!important;font-weight:700!important;color:#fff!important;text-transform:none!important;letter-spacing:-.01em!important;margin:0 0 10px!important}
+.dcard h4{font-size:15px!important;font-weight:700!important;color:#fff!important;text-transform:none!important;letter-spacing:0!important}
+.tt-main h3{font-size:19px;color:#fff;font-weight:700}
+.tt-kpis .kpi b{font-size:34px!important;font-weight:800!important;color:#fff!important;letter-spacing:-1px!important}.tt-kpis .kpi span{font-size:12.5px!important;color:#B5B5B5!important;text-transform:none!important}
+.keybox{font-size:14.5px;line-height:1.55}.keybox li{margin:3px 0}
+.heat th{font-size:13.5px!important;font-weight:700}.heat .hp{font-size:22px!important;font-weight:800}.heat .hn{font-size:11.5px!important}.heat td.hc.gap{font-size:12px!important}
+.tt-main table td,.tt-main table th{font-size:13.5px}.dtab td{font-size:13.5px!important;line-height:1.45}
+.dbar{font-size:13px}.dtab b{font-size:13.5px}
+.opp{font-size:14px!important}
+.fx-ins{margin:0 0 12px;padding:0;list-style:none}.fx-ins li{font-size:15px;line-height:1.5;padding:8px 0 8px 14px;border-left:3px solid #C6F432;margin:0 0 8px;background:#1B1F10;border-radius:0 10px 10px 0;color:#EDEDED}.fx-ins li b{color:#C6F432}
+.fx-pats{display:grid;gap:8px}.fx-pat{display:flex;gap:12px;align-items:center;background:#1E1E1E;border:1px solid #2F2F2F;border-radius:14px;padding:10px 12px}.fx-pn{width:28px;height:28px;border-radius:50%;background:#C6F432;color:#111;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.fx-seq{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fx-seq i{color:#777;font-style:normal}.fx-c{color:#fff;font-weight:700;font-size:13.5px;border-radius:8px;padding:3px 10px}.fx-meta{margin-top:6px;font-size:13.5px;color:#DDD}.fx-meta b{color:#fff}.fx-meta span{color:#8E8E8E;margin-left:6px}
+.gt-ax{display:grid;grid-template-columns:118px 1fr 190px;font-size:11.5px;color:#8E8E8E;margin-bottom:4px}.gt-ax{display:flex;justify-content:space-between;padding:0 190px 0 118px}
+.gt-r{display:grid;grid-template-columns:118px 1fr 190px;gap:8px;align-items:center;margin:7px 0;font-size:14px}.gt-n{font-weight:700;color:#fff;display:flex;align-items:center;gap:7px}.gt-n i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.gt-t{position:relative;height:22px;background:#202020;border-radius:6px;background-image:linear-gradient(90deg,#2C2C2C 1px,transparent 1px);background-size:25% 100%}.gt-b{position:absolute;top:2px;height:18px;border-radius:5px}
+.gt-x{font-size:12.5px;color:#BDBDBD}.gt-x b{color:#fff;font-size:14px}.gt-r.off{opacity:.55}
+.vb-r{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;margin:6px 0}.vb-id b{display:block;font-size:15px;color:#fff}.vb-id span{font-size:12px;color:#9A9A9A}
+.vb-t{display:flex;height:32px;border-radius:7px;overflow:hidden;background:#202020}.vb-t i{display:block;height:100%;font-style:normal;color:#fff;font-size:12.5px;font-weight:700;line-height:32px;padding-left:6px;overflow:hidden;white-space:nowrap;border-right:1px solid #111}
+.fl-leg{font-size:13px;gap:12px}.fl-leg i{width:12px;height:12px}
+.tt-2c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:1100px){.tt-2c{grid-template-columns:1fr}}
+
+/* ===== cửa sổ phân tích video kiểu Kho ad ===== */
+#kmodal{background:rgba(0,0,0,.74)!important;padding:28px!important}
+#kmbody{max-width:1120px!important;background:#141414!important;color:#F2F2F2;border:1px solid #2A2A2A;border-radius:22px!important;padding:22px!important}
+.dm-wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px}
+.dm-vbox{background:#000;border-radius:16px;overflow:hidden;min-height:200px}.dm-vbox video{width:100%;display:block;max-height:540px;background:#000}.dm-nov{min-height:200px;align-items:center;justify-content:center;color:#888;font-size:13px;padding:14px;text-align:center}
+.dm-th{display:flex;gap:6px;overflow-x:auto;margin-top:10px}.dm-th figure{margin:0;flex:0 0 auto;cursor:pointer}.dm-th img{height:84px;border-radius:8px;display:block;border:1px solid #333}.dm-th figcaption{font-size:11px;color:#9A9A9A;text-align:center}
+.dm-hd{display:flex;gap:12px;align-items:flex-start}.dm-t{font-size:22px;font-weight:800;line-height:1.3;flex:1;color:#fff;letter-spacing:-.01em}.dm-x{background:#262626;color:#fff;border:0;border-radius:50%;width:32px;height:32px;cursor:pointer;flex:none}
+.dm-m{font-size:13px;color:#9A9A9A;margin:6px 0 12px}
+.dm-ks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}.dm-k{background:#1B1B1B;border:1px solid #2F2F2F;border-radius:12px;padding:8px 10px}.dm-k b{display:block;font-size:17px;color:#C6F432}.dm-k span{font-size:11.5px;color:#9A9A9A}
+.dm-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dm-c{background:#1B1B1B;border:1px solid #2F2F2F;border-radius:14px;padding:12px 14px}.dm-l{font-size:12px;color:#9A9A9A;margin-bottom:4px}.dm-v{font-size:15.5px;font-weight:700;color:#fff;line-height:1.4}
+.dm-key{margin-top:12px;border:1.5px solid #C6F432;background:#171A0E;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.55}.dm-kt{font-weight:800;color:#C6F432;margin-bottom:4px;font-size:15px}
+.dm-h{font-size:16px;color:#fff;margin:18px 0 8px}
+.dm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}.dm-col{background:#1B1B1B;border:1px solid #2F2F2F;border-radius:14px;padding:12px 14px}.dm-col h4{margin:0 0 6px;font-size:14px;color:#fff}.dm-col.g h4{color:#7BE495}.dm-col.y h4{color:#F5B94C}.dm-col.r h4{color:#FF8A5B}.dm-col ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}
+.dm-emo{display:grid;gap:6px}.dm-er{display:grid;grid-template-columns:56px 110px 1fr;gap:10px;align-items:center;font-size:13.5px}.dm-et{color:#9A9A9A}.dm-ebar{height:8px;background:#262626;border-radius:99px;overflow:hidden}.dm-ebar i{display:block;height:100%;background:#C6F432}
+.dm-ad{background:#1B1B1B;border:1px solid #2F2F2F;border-radius:14px;padding:12px 14px;margin-top:8px}
+.dm-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.dm-b{background:#262626;color:#fff!important;border:1px solid #3A3A3A;border-radius:99px;padding:8px 16px;font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer}.dm-b:hover{background:#333}
+@media(max-width:900px){.dm-wrap{grid-template-columns:1fr}.dm-g{grid-template-columns:1fr}}
+/* ===== bản đồ khoảng trống to nhất ===== */
+.tt-big{padding:20px 22px!important}.tt-hbig{font-size:22px!important;font-weight:800!important}
+.tt-big .heat{border-spacing:7px!important;min-width:0}.tt-big .heat th{font-size:15.5px!important}.tt-big .heat th.hr{font-size:16px!important}.tt-big .heat .ht{font-size:12.5px!important}
+.tt-big .heat td.hc{padding:18px 8px!important}.tt-big .heat td.hc .hp{font-size:32px!important;font-weight:800;line-height:1.1}.tt-big .heat td.hc .hn{font-size:13px!important;margin-top:4px}.tt-big .heat td.hc.gap{padding:14px 6px!important;font-size:13.5px!important}
+.tt-big .muted{font-size:13.5px}
+/* ===== chiến lược dạng bảng ===== */
+.st-t{width:100%;border-collapse:separate;border-spacing:0 6px}.st-t th{width:34%;text-align:left;vertical-align:top;font-size:14.5px;font-weight:800;color:#fff;background:#1E1E1E!important;padding:10px 12px;border-radius:10px 0 0 10px;border:0!important}.st-t td{font-size:14.5px;line-height:1.55;color:#E6E6E6;background:#191919;padding:10px 12px;border-radius:0 10px 10px 0;border:0!important}.st-t td[colspan]{border-radius:10px}
+.st-t tr.act th{background:#C6F432!important;color:#111!important}.st-t tr.act td{background:#171A0E;color:#fff;font-weight:600}
+.tt-sg{align-items:start}.tt-sh{font-size:16px!important}
+.st-t tr,.st-t tr:nth-child(even),.st-t tr:nth-child(odd){background:transparent!important}.st-t td{background:#191919!important;color:#E6E6E6!important}.st-t tr.act td{background:#171A0E!important;color:#fff!important}.st-t th{color:#fff!important}
+.cmp tr,.cmp td,.cmp th,.cmp tr:nth-child(even) td{background:transparent!important;color:#EDEDED!important}.cmp td:first-child,.cmp th:first-child{color:#fff!important;font-weight:700}
+.cp-hd{display:grid;grid-template-columns:1fr 40px 1fr;gap:10px;align-items:stretch;margin-bottom:14px}.cp-h{background:#171717;border:1px solid #2A2A2A;border-radius:16px;padding:14px 16px}.cp-t{font-size:12px;font-weight:800;letter-spacing:.6px}.cp-n{font-size:14px;font-weight:700;color:#fff;margin:6px 0;line-height:1.35;min-height:38px}.cp-big{font-size:34px;font-weight:800;color:#fff;letter-spacing:-.8px}.cp-s{font-size:12px;color:#9A9A9A}.cp-vs{display:flex;align-items:center;justify-content:center;font-weight:800;color:#666}
+.cp-g{background:#171717;border:1px solid #2A2A2A;border-radius:16px;padding:6px 16px;margin-bottom:14px}.cp-r{display:grid;grid-template-columns:1fr 200px 1fr;gap:14px;align-items:center;padding:11px 0;border-top:1px solid #222}.cp-r:first-child{border-top:0}.cp-l{text-align:center;font-size:12.5px;font-weight:700;color:#9A9A9A;line-height:1.3}
+.cp-v span{display:block;font-size:20px;font-weight:700;color:#BDBDBD;margin-bottom:4px}.cp-v.w span{color:#fff;font-size:22px;font-weight:800}.cp-v i{display:block;height:8px;border-radius:99px;opacity:.45}.cp-v.w i{opacity:1}.cp-v.l span{text-align:right}.cp-v.l i{margin-left:auto}
+.cp-c{font-size:15px;color:#E6E6E6;line-height:1.4}.cp-c b{color:#fff;font-size:16px}.cp-c.l{text-align:right}
+@media(max-width:900px){.cp-hd{grid-template-columns:1fr}.cp-vs{display:none}.cp-r{grid-template-columns:1fr}.cp-l{order:-1}.cp-v.l span,.cp-c.l{text-align:left}}
 </style>
-</head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></head>
 <body>
 <header><div><h1>Quét đối thủ</h1><p>Meta Ads Library · Kalodata · theo dõi định kỳ. Thư viện không có chi tiêu: "ad win" là suy luận từ ngày chạy + 2 × biến thể.</p></div><div class="sp"></div><span id="rstat" style="color:#DDD7F7;font-size:12.5px"></span><a href="./">← Kho ad</a></header>
 <div class="tabs"><button class="tab on" data-t="scan">Quét Meta Ads</button><button class="tab" data-t="kalo">Kalodata</button></div>
@@ -420,14 +567,14 @@ async function kDashLive(k){
     if (!ids.some(Boolean)) return;
     const ads = await Promise.all(ids.map(id => id ? api('get', {id}).catch(() => null) : null));
     const el = $('kdash'); if (!el || KOPEN !== k.id) return;
-    el.innerHTML = kDash(k, ads);
+    el.innerHTML = kBody(k, ads); el.querySelectorAll('[data-kdet]').forEach(b => b.onclick = () => { const [id, i] = b.dataset.kdet.split('|'); showDet(id, +i); }); kThumbLoad();
   }catch(_){ /* giữ bản dashboard dựng từ bản sao */ }
 }
-function kDash(k, ads){
+function kDash(k, ads, mode){
   const cols = k.columns || [], ci = n => cols.indexOf(n), rows = k.rows || [], det = k.details || [];
   // ưu tiên dữ liệu đang có trong Kho ad (sửa ở Kho ad là dashboard đổi theo), thiếu thì dùng bản sao trong thư mục
   const vs = rows.map((r, i) => { const d = det[i] || {}, c = d.cat || {}, e = (ads || [])[i], t = (e && e.analysis && e.analysis.tags) || null; return {n: r[0] || i + 1, rev: KNUM(r[ci('Doanh thu')]), sold: KNUM(r[ci('Lượt bán')]), views: KNUM(r[ci('Lượt xem')]), aw: kawN((t && t.awareness) || d.awareness), fmt: (t && t.format ? kFmt(t.format) : '') || c.format || '', ang: (t && t.angle ? kAng(t.angle) : '') || c.angle || ''}; });
-  const tot = vs.reduce((a, x) => a + x.rev, 0); if (!tot) return '';
+  const tot = vs.reduce((a, x) => a + x.rev, 0); if (!tot) return mode === 'parts' ? null : '';
   const sold = vs.reduce((a, x) => a + x.sold, 0), pc = x => (x / tot * 100).toFixed(1).replace('.', ',') + '%';
   const top1 = vs[0].rev, top3 = vs.slice(0, 3).reduce((a, x) => a + x.rev, 0), maxRev = Math.max.apply(null, vs.map(x => x.rev)) || 1;
   const aovs = vs.map(x => x.sold ? x.rev / x.sold : 0), maxAov = Math.max.apply(null, aovs) || 1;
@@ -448,7 +595,7 @@ function kDash(k, ads){
   gaps.sort((x, y) => y.s - x.s);
   const opp = gaps.slice(0, 4).map((g, j) => '<div class="opp"><b>' + (j + 1) + '</b><div>Format <u>' + esc(g.f) + '</u> chưa có ở tầng <u>' + g.a + '</u><div class="muted" style="font-size:12px">Tầng này chiếm ' + pc(sum(rowT[g.a])) + ' doanh thu (' + g.ra + ' video), format này chiếm ' + pc(sum(colT[g.f])) + ' (' + g.cf + ' video)</div></div></div>').join('');
   const heat = lab && fmts.length ? '<div class="dcard heatc" style="grid-column:1/-1"><h4>Bản đồ khoảng trống: tầng nhận thức × format</h4><div class="muted" style="margin:-4px 0 10px">Ô tô màu = đối thủ đã làm (đậm = ra nhiều tiền). Ô nét đứt xanh = chưa ai làm, có thể là chỗ test cho LIGHTSOUL.</div><div style="overflow-x:auto"><table class="heat"><tr><th></th>' + fmts.map(f => '<th>' + esc(f) + '<div class="ht">' + colT[f].length + ' video · ' + pc(sum(colT[f])) + '</div></th>').join('') + '</tr>' +
-    KAW.slice().reverse().map(a => '<tr><th class="hr"><span class="ddot" style="background:' + KAWC[a] + '"></span>' + a + '<div class="ht">' + rowT[a].length + ' video · ' + pc(sum(rowT[a])) + '</div></th>' + fmts.map(f => { const l = cell(a, f), r = sum(l), s = r / tot; return l.length ? '<td class="hc on" style="background:color-mix(in srgb,' + KAWC[a] + ' ' + Math.round(18 + 82 * Math.min(1, s * 1.6)) + '%,#fff);color:' + (s > 0.12 ? '#fff' : '#25223A') + '"><div class="hp">' + pc(r) + '</div><div class="hn">' + l.length + ' video · ' + l.map(x => '#' + x.n).join(' ') + '</div></td>' : (rowT[a].length || colT[f].length ? '<td class="hc gap">+ chưa có</td>' : '<td class="hc nil">·</td>'); }).join('') + '</tr>').join('') + '</table></div>' +
+    KAW.slice().reverse().map(a => '<tr><th class="hr"><span class="ddot" style="background:' + KAWC[a] + '"></span>' + a + '<div class="ht">' + rowT[a].length + ' video · ' + pc(sum(rowT[a])) + '</div></th>' + fmts.map(f => { const l = cell(a, f), r = sum(l), s = r / tot; return l.length ? '<td class="hc on" style="background:color-mix(in srgb,' + KAWC[a] + ' ' + Math.round(18 + 82 * Math.min(1, s * 1.6)) + '%,#1b1b1b);color:#fff"><div class="hp">' + pc(r) + '</div><div class="hn">' + l.length + ' video · ' + l.map(x => '#' + x.n).join(' ') + '</div></td>' : (rowT[a].length || colT[f].length ? '<td class="hc gap">+ chưa có</td>' : '<td class="hc nil">·</td>'); }).join('') + '</tr>').join('') + '</table></div>' +
     (opp ? '<h4 style="margin:14px 0 6px">Cơ hội test gợi ý (xếp theo mức tập trung doanh thu quanh ô trống)</h4><div class="opps">' + opp + '</div>' : '') + '</div>' : '';
   // ===== cấu trúc kịch bản & yếu tố lặp lại (chỉ dùng video đã chép lời) =====
   const BT = [['hook', 'Hook'], ['problem', 'Vấn đề'], ['promise', 'Lời hứa'], ['mechanism', 'Cơ chế'], ['objection', 'Phản đối'], ['proof', 'Bằng chứng'], ['offer', 'Offer'], ['risk', 'Đảo rủi ro'], ['cta', 'CTA']];
@@ -489,6 +636,11 @@ function kDash(k, ads){
   const aovG = gA.filter(x => x.sold && x.t !== 'Chưa phân loại').sort((a, b) => b.rev / b.sold - a.rev / a.sold)[0];
   if (aovG) ins.push('Giá trị đơn cao nhất: nhóm "' + aovG.t + '" (' + KVND(aovG.rev / aovG.sold) + '/đơn), so với mức trung bình toàn bộ ' + KVND(tot / (sold || 1)) + '/đơn.');
   if (lab){ const miss = gAw.filter(x => !x.n).map(x => x.t); if (miss.length) ins.push('Chưa có video nào ở tầng: ' + miss.join(', ') + '.'); }
+  const dcards = '<div class="dcard"><h4>Doanh thu từng video' + (lab ? ' (màu = tầng nhận thức)' : '') + '</h4>' + vs.map(x => '<div class="dbar"><span class="dl">#' + x.n + '</span><div class="dtrack"><i style="width:' + (x.rev / maxRev * 100) + '%;background:' + (KAWC[x.aw] || '#7C6FD0') + '"></i></div><span class="dv">' + KVND(x.rev) + ' · ' + pc(x.rev) + '</span></div>').join('') + (lab ? '<div class="dleg">' + KAW.filter(a => vs.some(x => x.aw === a)).map(a => '<span><span class="ddot" style="background:' + KAWC[a] + '"></span>' + a + '</span>').join('') + '</div>' : '') + '</div>' +
+    (lab ? '<div class="dcard"><h4>Tỉ trọng doanh thu theo tầng nhận thức</h4>' + stack(gAw.filter(x => x.n), awCol) + gtab(gAw.filter(x => x.n), awCol) + '</div>' : '') +
+    (gF.length > 1 || (gF[0] && gF[0].t !== 'Chưa phân loại') ? '<div class="dcard"><h4>Tỉ trọng doanh thu theo format</h4>' + stack(gF, pal) + gtab(gF, pal) + '</div>' : '') +
+    (gA.length > 1 || (gA[0] && gA[0].t !== 'Chưa phân loại') ? '<div class="dcard"><h4>Tỉ trọng doanh thu theo angle</h4>' + stack(gA, pal) + gtab(gA, pal) + '</div>' : '');
+  if (mode === 'parts'){ const heatHtml = heat ? heat.replace(/^<div class="dcard heatc"[^>]*><h4>[^<]*<\/h4>/, '').replace(/<\/div>$/, '') : ''; const Q = {vs, tot, sold, top1, top3, ads, SL, BT, sec, tx, pc, ins, heatHtml, gAw, gF, gA, stack, gtab, awCol, pal, maxRev, opp, dcards}; Q.P = kParts(Q); return Q; }
   return '<h3>Dashboard</h3><div class="kpis"><div class="kpi"><b>' + KVND(tot) + '</b><span>Tổng doanh thu ' + vs.length + ' video</span></div><div class="kpi"><b>' + Math.round(sold).toLocaleString('vi-VN') + '</b><span>Tổng lượt bán</span></div><div class="kpi"><b>' + KVND(tot / (sold || 1)) + '</b><span>Giá trị đơn trung bình</span></div><div class="kpi"><b>' + pc(top1) + '</b><span>Video #1 / tổng</span></div><div class="kpi"><b>' + pc(top3) + '</b><span>Top 3 / tổng</span></div></div>' +
     '<div class="keybox"><div class="pb-l" style="color:var(--acc)">Nhận định nhanh (tự tính từ số liệu)</div><ul style="margin:4px 0 0 18px;padding:0">' + ins.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>' +
     '<div class="dgrid">' + heat + scr +
@@ -540,14 +692,28 @@ function kCompare(b, ks){
   ins.push('Doanh thu tập trung: sản phẩm 1 top 3 chiếm ' + pc(ma.top3) + ', sản phẩm 2 top 3 chiếm ' + pc(mb.top3) + '.');
   ins.push(ma.fmt === mb.fmt ? 'Cùng một format chủ đạo: ' + ma.fmt + '.' : 'Format chủ đạo khác nhau: ' + ma.fmt + ' (sản phẩm 1) và ' + mb.fmt + ' (sản phẩm 2).');
   ins.push('Số video đã nghe lời thoại: ' + ma.au + '/' + ma.n + ' và ' + mb.au + '/' + mb.n + '. Kết luận ở các video chưa nghe lời thoại có thể sai.');
-  return '<div class="card"><h3 style="margin-top:0">So sánh 2 sản phẩm chủ lực</h3><div style="overflow-x:auto"><table class="cmp"><tr><th></th><th>Sản phẩm 1</th><th>Sản phẩm 2</th></tr>' +
-    row('Tên', esc((A.productName || '').slice(0, 80)), esc((B.productName || '').slice(0, 80))) +
-    row('Doanh thu sản phẩm 30 ngày', esc(ps(A).rev), esc(ps(B).rev)) + row('Lượt bán · đơn giá TB', esc(ps(A).sold) + ' · ' + esc(ps(A).aov), esc(ps(B).sold) + ' · ' + esc(ps(B).aov)) +
-    row('Doanh thu top 10 video', KVND(ma.tot) + ' (' + pct(ma, A) + ' doanh thu sản phẩm)', KVND(mb.tot) + ' (' + pct(mb, B) + ' doanh thu sản phẩm)') +
-    row('Video #1 / top 3', pc(ma.top1) + ' / ' + pc(ma.top3), pc(mb.top1) + ' / ' + pc(mb.top3)) + row('Giá trị đơn của 10 video', rng(ma), rng(mb)) +
-    row('Format chủ đạo', esc(ma.fmt), esc(mb.fmt)) + row('Angle chủ đạo', esc(ma.ang), esc(mb.ang)) + row('Tầng nhận thức chủ đạo', esc(ma.aw), esc(mb.aw)) +
-    row('Độ tin cậy', ma.au + '/' + ma.n + ' đã nghe lời thoại', mb.au + '/' + mb.n + ' đã nghe lời thoại') + '</table></div>' +
-    '<div class="keybox"><div class="pb-l" style="color:var(--acc)">Nhận định nhanh (tự tính từ số liệu)</div><ul style="margin:4px 0 0 18px;padding:0">' + ins.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>';
+  const nm = k => esc((k.productName || '').replace(/^\[[^\]]*\]\s*/, '').slice(0, 70));
+  const fx = (v, d) => (isFinite(v) ? v : 0);
+  const cA = '#C6F432', cB = '#FF9F43';
+  const head = (k, c, tag, m) => '<div class="cp-h" style="border-top:4px solid ' + c + '"><div class="cp-t" style="color:' + c + '">' + tag + '</div><div class="cp-n">' + nm(k) + '</div><div class="cp-big">' + esc(ps(k).rev || '-') + '</div><div class="cp-s">doanh thu sản phẩm 30 ngày · ' + esc(ps(k).sold || '-') + ' lượt bán · đơn giá ' + esc(ps(k).aov || '-') + '</div></div>';
+  const num = (lab, x, y, fa, fb) => { x = fx(x); y = fx(y); const mx = Math.max(x, y) || 1; const wa = x >= y, wb = y >= x;
+    return '<div class="cp-r"><div class="cp-v l' + (wa ? ' w' : '') + '"><span>' + fa + '</span><i style="width:' + (x / mx * 100) + '%;background:' + cA + '"></i></div><div class="cp-l">' + lab + '</div><div class="cp-v r' + (wb ? ' w' : '') + '"><span>' + fb + '</span><i style="width:' + (y / mx * 100) + '%;background:' + cB + '"></i></div></div>'; };
+  const txt = (lab, x, y) => '<div class="cp-r"><div class="cp-c l">' + x + '</div><div class="cp-l">' + lab + '</div><div class="cp-c r">' + y + '</div></div>';
+  const shareA = KNUM(ps(A).rev) ? ma.tot / KNUM(ps(A).rev) : 0, shareB = KNUM(ps(B).rev) ? mb.tot / KNUM(ps(B).rev) : 0;
+  const body = '<div class="cp-g">' +
+    num('Doanh thu sản phẩm 30 ngày', KNUM(ps(A).rev), KNUM(ps(B).rev), esc(ps(A).rev || '-'), esc(ps(B).rev || '-')) +
+    num('Lượt bán', KNUM(ps(A).sold), KNUM(ps(B).sold), esc(ps(A).sold || '-'), esc(ps(B).sold || '-')) +
+    num('Doanh thu 10 video ra tiền nhất', ma.tot, mb.tot, KVND(ma.tot), KVND(mb.tot)) +
+    num('10 video chiếm bao nhiêu doanh thu sản phẩm', shareA, shareB, pc(shareA), pc(shareB)) +
+    num('Video #1 chiếm bao nhiêu doanh thu 10 video', ma.top1, mb.top1, pc(ma.top1), pc(mb.top1)) +
+    num('Top 3 video chiếm bao nhiêu', ma.top3, mb.top3, pc(ma.top3), pc(mb.top3)) +
+    txt('Giá trị đơn của 10 video', rng(ma), rng(mb)) +
+    txt('Format chủ đạo', '<b>' + esc(ma.fmt) + '</b>', '<b>' + esc(mb.fmt) + '</b>') +
+    txt('Angle chủ đạo', '<b>' + esc(ma.ang) + '</b>', '<b>' + esc(mb.ang) + '</b>') +
+    txt('Tầng nhận thức chủ đạo', '<b>' + esc(ma.aw) + '</b>', '<b>' + esc(mb.aw) + '</b>') +
+    txt('Độ tin cậy', ma.au + '/' + ma.n + ' đã nghe lời thoại', mb.au + '/' + mb.n + ' đã nghe lời thoại') + '</div>';
+  return '<div class="cp"><div class="cp-hd">' + head(A, cA, 'SẢN PHẨM 1', ma) + '<div class="cp-vs">VS</div>' + head(B, cB, 'SẢN PHẨM 2', mb) + '</div>' + body +
+    '<div class="keybox"><div class="pb-l">Rút ra</div><ul class="fx-ins">' + ins.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>';
 }
 function kRun(type, id){
   if (document.documentElement.getAttribute('data-ls-ext') !== '1'){ alert('Chưa thấy tiện ích Chrome ở trang này. Hãy bật tiện ích LIGHTSOUL Kalodata Scanner rồi tải lại trang (F5).'); return; }
@@ -572,6 +738,189 @@ async function kRerun(id){
   const j = (JOBS || []).find(x => x.id === id); if (!j || !j.kalo) return;
   try{ await api('scan_create', {job: {kind: 'kalo', title: j.title, country: j.country, kalo: j.kalo, by: NAME}}); window.postMessage({lsQuet: 'kalo_new'}, '*'); kaloPoll = 12; await loadJobs(true); loadKalo(); }catch(e){ alert(e.message); }
 }
+// ===== Giao diện thương hiệu kiểu TrendTrack: bảng thương hiệu, trang Tổng quan, Chiến lược =====
+let KTAB = 'ov';
+const KTH = {};
+const BEATCOL = ['#4B3F8F', '#E5484D', '#F29F3D', '#2FA37A', '#5B8DEF', '#B05FD0', '#D9468F', '#7A8A99', '#0E9AA7'];
+const BEATAB = ['Hk', 'Vđ', 'Lh', 'Cc', 'Pđ', 'Bc', 'Of', 'Đr', 'CTA'];
+function kBeatOf(text, idx){
+  const s = String(text || '').toLowerCase();
+  if (idx === 0) return 0;
+  const R = [[8, /kêu gọi|chốt đơn|đặt hàng|giỏ hàng|bấm|link|cta|mua ngay|mua hàng/], [7, /bảo hành|hoàn tiền|đổi trả|đảo rủi ro/], [4, /phản đối|lo ngại|thắc mắc|có thật không/], [1, /vấn đề|nỗi đau|khó khăn|bất tiện|lo lắng|tốn kém|xài hao/], [6, /giá|ưu đãi|tặng|quà|combo|freeship|voucher|giảm|khuyến mãi|số lượng|khan hiếm|suất|deal/], [5, /bằng chứng|đánh giá|review|khách|chứng minh|kiểm chứng|nhân viên|demo/], [3, /cơ chế|cách hoạt động|công nghệ|chất liệu|thành phần|thông số|chi tiết|đặc điểm|test|thử|độ dai|độ dày/], [2, /lời hứa|giới thiệu|công dụng|lợi ích|sản phẩm/], [0, /mở đầu|mở hộp|gây chú ý|dẫn dắt|chào/]];
+  for (const r of R) if (r[1].test(s)) return r[0];
+  return -1;
+}
+function kThumbLoad(){
+  const els = [...document.querySelectorAll('[data-kth]:not([data-kdone])')]; if (!els.length) return;
+  let i = 0;
+  const run = async () => { while (i < els.length) { const el = els[i++]; el.setAttribute('data-kdone', '1'); const key = el.dataset.kth;
+    try{ if (!KTH[key]){ const [id, ix] = key.split('|'); const f = await api('kalo_frames_get', {id, index: +ix}); const fr = (f && f.frames) || []; KTH[key] = fr.length ? (fr[Math.min(1, fr.length - 1)].d || '') : '-'; } }catch(_){ KTH[key] = '-'; }
+    if (KTH[key] && KTH[key] !== '-' && el.isConnected) el.insertAdjacentHTML('afterbegin', '<img src="' + esc(KTH[key]) + '">'); } };
+  run(); run(); run();
+}
+function kBrandList(top, kids){
+  const row = k => {
+    const m = k.shopMeta || {}, ks = kids(k.id), cols = k.columns || [], ci = n => cols.indexOf(n), rows = k.rows || [];
+    const top3 = rows.slice(0, 3).map((r, i) => '<div class="tt-ad"><div class="tt-th" data-kth="' + esc(k.id) + '|' + i + '">' + (((k.frames || [])[i]) > 0 ? '' : '<span>–</span>') + '</div><b>' + KVND(KNUM(r[ci('Doanh thu')])) + '</b></div>').join('');
+    const totv = rows.reduce((a, r) => a + KNUM(r[ci('Doanh thu')]), 0);
+    const prods = (m.products || []).length ? m.products.map(p => '<div class="tt-pr" title="' + esc(p.name + ' · ' + p.rev) + '">' + (p.img ? '<img src="' + esc(p.img) + '">' : '<span>&#128230;</span>') + '</div>').join('') : (ks.length ? ks.map(c => '<div class="tt-pr" title="' + esc(c.productName || '') + '"><span>&#128230;</span></div>').join('') : '<span class="muted">chưa có</span>');
+    const logo = m.avatar ? '<img class="tt-logo" src="' + esc(m.avatar) + '">' : '<div class="tt-logo ph">' + esc((k.brand || '?').slice(0, 1)) + '</div>';
+    return '<div class="tt-row" data-kopen="' + esc(k.id) + '"><div class="tt-c tt-shop">' + logo + '<div><b>' + esc(k.brand || k.title) + '</b><div class="muted" style="font-size:11.5px">' + rows.length + ' video · ' + esc(k.market) + ' · ' + when(k.createdAt) + '</div><div style="margin-top:3px">' + kMini(k) + kPipeChip(k) + '</div></div></div>' +
+      '<div class="tt-c">' + ((m.cats || []).length ? m.cats.map(c => '<span class="tt-cat">' + esc(c) + '</span>').join('') : '<span class="muted" style="font-size:12px">chưa lấy</span>') + '</div>' +
+      '<div class="tt-c"><div class="tt-prs">' + prods + '</div></div>' +
+      '<div class="tt-c"><div class="tt-rev">' + esc(m.rev || '–') + '</div><div class="muted" style="font-size:11.5px">' + (m.rev ? 'doanh thu 30 ngày' : 'chưa lấy') + '</div><div class="muted" style="font-size:11.5px">top ' + rows.length + ' video: ' + KVND(totv) + '</div></div>' +
+      '<div class="tt-c"><div class="tt-ads">' + top3 + '</div></div></div>';
+  };
+  const need = top.some(k => !k.shopMeta);
+  return '<div class="pb-h" style="margin:14px 0 8px"><h3 style="margin:0">Thương hiệu đã quét</h3><span class="sp"></span>' + (need ? '<span class="muted" style="font-size:12px">Một số thương hiệu chưa có ngành hàng, ảnh sản phẩm, doanh thu.</span> ' : '') + '<button class="sec" data-krun="meta">Cập nhật thông tin shop</button></div>' +
+    '<div class="tt-table"><div class="tt-th0"><div>Shop</div><div>Ngành hàng</div><div>Sản phẩm bán chạy</div><div>Doanh thu</div><div>3 ad ra tiền nhất</div></div>' + top.map(row).join('') + '</div>';
+}
+// các khối của trang Tổng quan, tính từ cùng dữ liệu với dashboard
+function kParts(Q){
+  const {vs, tot, sold, top1, top3, ads, SL, BT, sec, tx, pc, ins, heatHtml} = Q;
+  const P = {};
+  P.kpis = '<div class="tt-kpis"><div class="kpi"><b>' + KVND(tot) + '</b><span>Tổng doanh thu ' + vs.length + ' video</span></div><div class="kpi"><b>' + Math.round(sold).toLocaleString('vi-VN') + '</b><span>Tổng lượt bán</span></div><div class="kpi"><b>' + KVND(tot / (sold || 1)) + '</b><span>Giá trị đơn trung bình</span></div><div class="kpi"><b>' + pc(top1) + '</b><span>Video #1 / tổng</span></div><div class="kpi"><b>' + pc(top3) + '</b><span>Top 3 / tổng</span></div></div>';
+  P.ins = '<div class="keybox"><div class="pb-l" style="color:var(--acc)">Nhận định nhanh (tự tính từ số liệu)</div><ul style="margin:4px 0 0 18px;padding:0">' + ins.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>';
+  P.heat = heatHtml;
+  const N = SL.length;
+  if (!N){ P.flow = '<div class="note">Chưa có video nào được chép lời nên chưa tách được kịch bản. Chạy bước 2 (Chép lời video) rồi nhờ Claude phân tích, mục này sẽ tự hiện.</div>'; P.rep = '<div class="note">Chưa có dữ liệu.</div>'; P.hook = '<div class="note">Chưa có dữ liệu hook.</div>'; }
+  else {
+    const has = (o, key) => { const b = (o.e.analysis.beats || []).find(z => String(z.beat || '').toLowerCase().indexOf(key) === 0); return b && b.present !== false && b.present !== 'false' ? (b.note || 'có') : ''; };
+    const cnt = {}; BT.forEach(b => { cnt[b[0]] = SL.filter(o => has(o, b[0])).length; });
+    const mx = Math.max.apply(null, SL.map(q => q.e.duration || 0)) || 1;
+    const legend = '<div class="fl-leg">' + BT.map((b, i) => '<span><i style="background:' + BEATCOL[i] + '"></i>' + b[1] + '</span>').join('') + '<span><i style="background:#CFCBE3"></i>Chưa gán</span></div>';
+    const hd = '<div class="fl-row fl-hd"><div></div><div class="fl-dots">' + BEATAB.map((a, i) => '<em title="' + BT[i][1] + '" style="color:' + BEATCOL[i] + '">' + a + '</em>').join('') + '</div><div>Nhịp video theo thời gian (màu = beat)</div></div>';
+    const rowsH = SL.map(o => {
+      const dots = BT.map((b, i) => { const n = has(o, b[0]); return n ? '<i class="on" title="' + esc(b[1] + ': ' + n) + '" style="background:' + BEATCOL[i] + '"></i>' : '<i title="' + esc(b[1] + ': không có') + '"></i>'; }).join('');
+      const st = ((o.e.audio || {}).structure || []).map(z => ({r: sec(z.t), w: tx(z)})).filter(z => z.r);
+      const dur = o.e.duration || mx;
+      const tl = st.length ? '<div class="tl" style="width:' + Math.max(10, dur / mx * 100) + '%">' + st.map((z, i) => { const bi = kBeatOf(z.w, i), c = bi >= 0 ? BEATCOL[bi] : '#CFCBE3'; return '<i title="' + esc((bi >= 0 ? BT[bi][1] + ': ' : '') + z.w + ' (' + z.r[0] + '-' + z.r[1] + 's)') + '" style="width:' + ((z.r[1] - z.r[0]) / dur * 100) + '%;background:' + c + '">' + (bi >= 0 ? BEATAB[bi] : '') + '</i>'; }).join('') + '</div>' : '<span class="muted">Chưa có mốc thời gian</span>';
+      return '<div class="fl-row"><div class="fl-id"><b>#' + o.x.n + '</b><span>' + Math.round(o.e.duration || 0) + 's · ' + pc(o.x.rev) + '</span></div><div class="fl-dots">' + dots + '</div><div>' + tl + '</div></div>';
+    }).join('');
+    const foot = '<div class="fl-row fl-ft"><div class="fl-id"><b>Lặp lại</b></div><div class="fl-dots">' + BT.map(b => { const c = cnt[b[0]], r = c / N; return '<em class="' + (c === 0 ? 'z' : r >= 0.6 && N >= 3 ? 'h' : '') + '" title="' + b[1] + '">' + c + '/' + N + '</em>'; }).join('') + '</div><div class="muted" style="font-size:11.5px">Xanh = lặp lại ở từ 60% video · đỏ = chưa ai dùng. Màu từng đoạn gán tự động theo từ khóa trong mô tả, chỉ để dễ nhìn.</div></div>';
+    P.flow = legend + '<div class="fl">' + hd + rowsH + foot + '</div>';
+    const rep = BT.filter(b => cnt[b[0]] / N >= 0.6 && N >= 3).map(b => b[1]), none = BT.filter(b => !cnt[b[0]]).map(b => b[1]);
+    const offOpen = SL.filter(o => /tặng|mua|ưu đãi|giảm|giá|combo|freeship/i.test(tx((o.e.audio || {}).hook_first3s) + ' ' + tx((((o.e.audio || {}).structure || [])[0])))).length;
+    const durs = SL.map(o => o.e.duration || 0).filter(Boolean), si = [];
+    si.push(rep.length ? 'Beat xuất hiện ở từ 60% video trở lên: ' + rep.join(', ') + '.' : 'Chưa có beat nào lặp lại ở đa số video (mẫu còn nhỏ).');
+    if (none.length) si.push('Chưa video nào dùng: ' + none.join(', ') + '. Đây là phần LIGHTSOUL có thể làm khác.');
+    si.push(offOpen + '/' + N + ' video mở đầu bằng offer hoặc giá (tặng, mua, ưu đãi), phần còn lại mở bằng cảnh đời thường hoặc trend.');
+    if (durs.length) si.push('Độ dài: ' + Math.round(Math.min.apply(null, durs)) + 's đến ' + Math.round(Math.max.apply(null, durs)) + 's.');
+    si.push('Mẫu: ' + N + '/' + vs.length + ' video đã chép lời. Chỉ coi là "lặp lại" khi thấy ở từ 3 video trở lên; số video còn ít nên đây là gợi ý để test, chưa phải kết luận.');
+    P.rep = '<div class="keybox" style="margin:0"><div class="pb-l" style="color:var(--acc)">Yếu tố lặp lại (tự tính)</div><ul style="margin:4px 0 0 18px;padding:0">' + si.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>';
+    const vis = a => { const d = a && a.audio && a.audio.visual_draft; const v = (a && a.analysis && a.analysis.visual) || (d && (d.visual || d)); const f = Array.isArray(v) ? v[0] : null; return f ? (typeof f === 'string' ? f : (f.scene || f.what || f.desc || f.description || '')) : (typeof v === 'string' ? v : ''); };
+    P.hook = '<div style="overflow-x:auto"><table class="dtab"><tr><th>#</th><th>Concept</th><th>Lời (3 giây đầu)</th><th>Visual (3 giây đầu)</th><th>Loại</th></tr>' + vs.map((x, i) => { const e = (ads || [])[i], h = (e && e.analysis && e.analysis.hook) || {}; if (!e) return ''; return '<tr><td><b>#' + x.n + '</b></td><td>' + esc(String(h.concept || '').slice(0, 110) || '-') + '</td><td>' + esc(String(h.text || tx((e.audio || {}).hook_first3s) || '').slice(0, 150) || '-') + '</td><td>' + esc(String(vis(e)).slice(0, 130) || '-') + '</td><td>' + (h.type ? '<span class="pb-chip">' + esc(String(h.type).slice(0, 22)) + '</span>' : '') + '</td></tr>'; }).join('') + '</table></div>';
+  }
+  return P;
+}
+function kCards(k, vs, ads){
+  const det = k.details || [], rows = k.rows || [], cols = k.columns || [], ci = n => cols.indexOf(n);
+  return '<div class="tt-cards">' + rows.map((r, i) => {
+    const d0 = det[i], dd = d0 && !d0.pending ? d0 : null, rl = kRel(d0), v = vs[i] || {};
+    const title = (dd && dd.title) || String(r[ci('Caption')] || '').slice(0, 90);
+    const chips = (v.aw ? '<span class="pb-chip">' + esc(v.aw) + '</span>' : '') + (v.fmt ? '<span class="pb-chip">' + esc(String(v.fmt).slice(0, 26)) + '</span>' : '') + '<span class="pb-chip ' + rl[0] + '">' + rl[1] + '</span>';
+    return '<div class="tt-vc"><div class="tt-vth" data-kth="' + esc(k.id) + '|' + i + '">' + (((k.frames || [])[i]) > 0 ? '' : '<span>Chưa có khung hình</span>') + '<em>#' + esc(r[0] || i + 1) + '</em></div><div class="tt-vb"><div class="tt-vt">' + esc(title) + '</div><div class="tt-vr"><b>' + KVND(KNUM(r[ci('Doanh thu')])) + '</b><span>' + esc(r[ci('Lượt bán')]) + ' bán · ' + esc(r[ci('Lượt xem')]) + ' xem · ' + esc(r[ci('Giây')]) + 's</span></div><div class="tt-vc2">' + chips + '</div>' +
+      '<div style="margin-top:8px">' + (dd ? '<button class="pri" data-kdet="' + esc(k.id) + '|' + i + '">Xem phân tích</button>' : (((k.frames || [])[i]) ? '<button class="sec" data-kdet="' + esc(k.id) + '|' + i + '">Xem khung hình</button>' : '<span class="muted">Chờ phân tích</span>')) + '</div></div></div>';
+  }).join('') + '</div>';
+}
+function kOfferKind(s){ s = String(s || '').toLowerCase(); return /freeship|voucher|mã giảm/.test(s) ? 'Freeship / voucher' : /combo|thùng|set |mua \d|mua nhiều/.test(s) ? 'Combo / mua nhiều' : /tặng|quà|kèm/.test(s) ? 'Quà tặng kèm' : /giá|rẻ|đồng giá|\d+k|\d+ ?cành|bình giữ/.test(s) ? 'Giá thấp / đồng giá' : s ? 'Khác' : ''; }
+function kStratParts(notes){
+  notes = String(notes || ''); const re = /^[ \t]*\**[ \t]*([1-5])\.[ \t]*\**[ \t]*([^\n*]{3,90}?)[ \t]*\**[ \t]*$/gm, mk = []; let m;
+  while ((m = re.exec(notes))) mk.push({i: m.index, l: m[0].length, n: +m[1], t: m[2].trim()});
+  if (mk.length < 4) return {pre: '', secs: [], raw: notes};
+  return {pre: notes.slice(0, mk[0].i).trim(), secs: mk.map((x, j) => ({n: x.n, t: x.t, body: notes.slice(x.i + x.l, j + 1 < mk.length ? mk[j + 1].i : notes.length).trim()})), raw: ''};
+}
+// ===== Kịch bản: kết luận trước, bằng chứng sau (mẫu kịch bản, khung chung dạng Gantt, nhịp từng video chuẩn hóa) =====
+function kFlowV2(Q){
+  const {SL, BT, sec, tx, pc} = Q, N = SL.length;
+  if (!N) return null;
+  const has = (o, key) => { const b = (o.e.analysis.beats || []).find(z => String(z.beat || '').toLowerCase().indexOf(key) === 0); return b && b.present !== false && b.present !== 'false'; };
+  const cnt = BT.map(b => SL.filter(o => has(o, b[0])).length);
+  const V = SL.map(o => {
+    const st = ((o.e.audio || {}).structure || []).map(z => ({r: sec(z.t), w: tx(z)})).filter(z => z.r);
+    const dur = o.e.duration || (st.length ? st[st.length - 1].r[1] : 0) || 1;
+    const segs = st.map((z, i) => ({b: kBeatOf(z.w, i), ss: z.r[0], es: z.r[1], s: z.r[0] / dur * 100, e: Math.min(100, z.r[1] / dur * 100), w: z.w}));
+    const seq = []; segs.forEach(g => { if (g.b >= 0 && seq[seq.length - 1] !== g.b) seq.push(g.b); });
+    return {o, dur, segs, seq};
+  });
+  // thống kê theo beat
+  const S = BT.map((b, i) => {
+    const us = V.map(v => ({v, g: v.segs.filter(g => g.b === i)})).filter(x => x.g.length);
+    const avg = a => a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0;
+    return {i, name: b[1], n: us.length, c: cnt[i], s: avg(us.map(x => Math.min.apply(null, x.g.map(g => g.s)))), e: avg(us.map(x => Math.max.apply(null, x.g.map(g => g.e)))), ss: avg(us.map(x => Math.min.apply(null, x.g.map(g => g.ss)))), len: avg(us.map(x => x.g.reduce((p, g) => p + (g.es - g.ss), 0)))};
+  });
+  // mẫu kịch bản phổ biến
+  const P = {};
+  V.forEach(v => { if (!v.seq.length) return; const k = v.seq.join(','); const o = P[k] || (P[k] = {seq: v.seq, n: 0, rev: 0, ids: []}); o.n++; o.rev += v.o.x.rev; o.ids.push('#' + v.o.x.n); });
+  const pats = Object.values(P).filter(p => p.seq.length >= 2).sort((a, b) => b.rev - a.rev).slice(0, 4);
+  const totRev = V.reduce((p, v) => p + v.o.x.rev, 0) || 1;
+  const chip = i => '<span class="fx-c" style="background:' + BEATCOL[i] + '">' + BT[i][1] + '</span>';
+  const patH = pats.length ? '<div class="fx-pats">' + pats.map((p, k) => '<div class="fx-pat"><div class="fx-pn">' + (k + 1) + '</div><div class="fx-pb"><div class="fx-seq">' + p.seq.map(chip).join('<i>→</i>') + '</div><div class="fx-meta"><b>' + p.n + ' video</b> · <b>' + (p.rev / totRev * 100).toFixed(0).replace('.', ',') + '% doanh thu</b> <span>' + p.ids.join(' ') + '</span></div></div></div>').join('') + '</div>' : '';
+  // kết luận
+  const ins = [];
+  const ord = S.filter(s => s.n >= Math.max(2, N * 0.4)).sort((a, b) => a.s - b.s);
+  if (ord.length >= 2) ins.push('<b>Thứ tự chung của các video:</b> ' + ord.map(s => BT[s.i][1]).join(' → ') + '. Đây là khung bạn có thể dùng làm xương sống cho kịch bản test.');
+  if (pats[0]) ins.push('<b>Mẫu kịch bản ra nhiều tiền nhất:</b> ' + pats[0].seq.map(i => BT[i][1]).join(' → ') + ' (' + pats[0].n + '/' + N + ' video, ' + (pats[0].rev / totRev * 100).toFixed(0) + '% doanh thu).');
+  const H = S[0], O = S[6], C = S[8];
+  if (H.n) ins.push('<b>Hook:</b> có ở ' + H.n + '/' + N + ' video, dài trung bình ' + H.len.toFixed(0) + ' giây đầu. Người xem phải thấy lý do ở nhịp này.');
+  if (O.n){ const top = V.slice().sort((a, b) => b.o.x.rev - a.o.x.rev), t3 = top.slice(0, 3), rest = top.slice(3); const first = vv => { const a = vv.map(v => { const g = v.segs.find(g => g.b === 6); return g ? g.ss : null; }).filter(x => x != null); return a.length ? a.reduce((p, q) => p + q, 0) / a.length : null; }; const a3 = first(t3), ar = first(rest);
+    ins.push('<b>Offer / giá:</b> xuất hiện lần đầu khoảng giây ' + O.ss.toFixed(0) + ' (' + O.s.toFixed(0) + '% độ dài video)' + (a3 != null && ar != null ? '; 3 video doanh thu cao nhất đưa offer ở giây ' + a3.toFixed(0) + ', các video còn lại ở giây ' + ar.toFixed(0) + '.' : '.')); }
+  if (C.n){ const late = V.filter(v => { const g = v.segs.filter(g => g.b === 8); return g.length && Math.max.apply(null, g.map(x => x.e)) >= 90 && Math.min.apply(null, g.map(x => x.s)) >= 70; }).length; ins.push('<b>CTA:</b> ' + C.n + '/' + N + ' video có, ' + late + ' video đặt ở 30% cuối, dài trung bình ' + C.len.toFixed(0) + ' giây.'); }
+  const none = BT.filter((b, i) => !cnt[i] && !S[i].n).map(b => b[1]);
+  if (none.length) ins.push('<b>Chưa ai dùng:</b> ' + none.join(', ') + '. Đây là chỗ LIGHTSOUL có thể làm khác.');
+  ins.push('<span class="muted">Mẫu: ' + N + ' video đã chép lời. Beat gán tự động theo từ khóa trong mô tả từng đoạn nên chỉ là gợi ý để test, chưa phải kết luận.</span>');
+  const insH = '<ul class="fx-ins">' + ins.map(t => '<li>' + t + '</li>').join('') + '</ul>';
+  // khung chung dạng Gantt (trung bình, chuẩn hóa 0-100% thời lượng)
+  const order = S.filter(s => s.n).sort((a, b) => a.s - b.s).concat(S.filter(s => !s.n));
+  const gantt = '<div class="gt"><div class="gt-ax"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100% thời lượng</span></div>' + order.map(s => s.n
+    ? '<div class="gt-r"><div class="gt-n"><i style="background:' + BEATCOL[s.i] + '"></i>' + s.name + '</div><div class="gt-t"><div class="gt-b" style="left:' + s.s + '%;width:' + Math.max(3, s.e - s.s) + '%;background:' + BEATCOL[s.i] + '"></div></div><div class="gt-x"><b>' + s.n + '/' + N + '</b> video · giây ' + s.ss.toFixed(0) + '–' + (s.ss + s.len).toFixed(0) + '</div></div>'
+    : '<div class="gt-r off"><div class="gt-n"><i style="background:#555"></i>' + s.name + '</div><div class="gt-t"></div><div class="gt-x">' + (s.c ? 'có ở ' + s.c + '/' + N + ' (không rõ mốc giờ)' : 'chưa ai dùng') + '</div></div>').join('') + '</div>';
+  // nhịp từng video (chuẩn hóa)
+  const rows = V.map(v => '<div class="vb-r"><div class="vb-id"><b>#' + v.o.x.n + '</b><span>' + pc(v.o.x.rev) + ' · ' + Math.round(v.dur) + 's</span></div><div class="vb-t">' + (v.segs.length ? v.segs.map(g => '<i title="' + esc((g.b >= 0 ? BT[g.b][1] + ': ' : '') + g.w + ' (' + g.ss + '-' + g.es + 's)') + '" style="width:' + Math.max(0.5, g.e - g.s) + '%;background:' + (g.b >= 0 ? BEATCOL[g.b] : '#555') + '">' + (g.e - g.s >= 9 ? (g.b >= 0 ? BT[g.b][1] : esc(String(g.w).slice(0, 22))) : '') + '</i>').join('') : '<span class="muted">Chưa có mốc thời gian</span>') + '</div></div>').join('');
+  const leg = '<div class="fl-leg">' + BT.map((b, i) => '<span><i style="background:' + BEATCOL[i] + '"></i>' + b[1] + '</span>').join('') + '</div>';
+  return {ins: insH, pat: patH, gantt, rows: leg + '<div class="vb">' + rows + '</div>'};
+}
+
+
+function kStratTable(body){
+  const lines = String(body || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const rows = lines.map(l => { l = l.replace(/^[•\-\*]\s*/, ''); const m = /^(.{2,70}?):\s+(.+)$/.exec(l); const act = /^Việc cần làm|^Tuân thủ|^Thứ tự đề xuất/i.test(l); return m ? '<tr class="' + (act ? 'act' : '') + '"><th>' + esc(m[1]) + '</th><td>' + esc(m[2]) + '</td></tr>' : '<tr class="' + (act ? 'act' : '') + '"><td colspan="2">' + esc(l) + '</td></tr>'; }).join('');
+  return '<table class="st-t">' + rows + '</table>';
+}
+function kBody(k, ads){
+  const Q = kDash(k, ads, 'parts');
+  const brand = k.parent ? (KALO.find(x => x.id === k.parent) || k) : k, m = brand.shopMeta || {};
+  if (!Q) return '<div class="note">Chưa có số liệu doanh thu để dựng trang tổng quan.</div>';
+  const P = Q.P;
+  const cat = '<div class="tt-cats"><div class="tt-lb">Ngành hàng</div><div>' + ((m.cats || []).length ? m.cats.map(c => '<span class="tt-cat">' + esc(c) + '</span>').join('') : '<span class="muted">Chưa lấy (bấm "Cập nhật thông tin shop" ở danh sách thương hiệu)</span>') + '</div>' + (m.rev ? '<div class="tt-lb" style="margin-top:8px">Doanh thu shop 30 ngày</div><div class="tt-rev">' + esc(m.rev) + '</div>' : '') + '</div>';
+  if (KTAB === 'st'){
+    const sp = kStratParts(k.notes), has = kStat(k).strat;
+    const stk = (g, col) => g.length ? Q.stack(g, col) + Q.gtab(g, col) : '';
+    const vis = {
+      1: '<div class="dcard"><h4>Tầng nhận thức</h4>' + stk(Q.gAw.filter(x => x.n), Q.awCol) + '</div><div class="dcard"><h4>Format</h4>' + stk(Q.gF, Q.pal) + '</div><div class="dcard"><h4>Angle</h4>' + stk(Q.gA, Q.pal) + '</div>',
+      2: '<div class="dcard"><h4>Doanh thu từng video</h4>' + Q.vs.map(x => '<div class="dbar"><span class="dl">#' + x.n + '</span><div class="dtrack"><i style="width:' + (x.rev / Q.maxRev * 100) + '%;background:' + (KAWC[x.aw] || '#7C6FD0') + '"></i></div><span class="dv">' + KVND(x.rev) + ' · ' + Q.pc(x.rev) + '</span></div>').join('') + '</div>',
+      3: (() => { const g = {}; Q.vs.forEach((x, i) => { const e = (ads || [])[i], t = (e && e.analysis && e.analysis.tags && e.analysis.tags.offer) || ''; const kk = kOfferKind(t) || 'Chưa phân loại'; const o = g[kk] || (g[kk] = {t: kk, n: 0, rev: 0, sold: 0, ids: []}); o.n++; o.rev += x.rev; o.sold += x.sold; o.ids.push('#' + x.n); }); const arr = Object.values(g).sort((a, b) => b.rev - a.rev); return '<div class="dcard"><h4>Doanh thu theo kiểu offer (gán tự động theo từ khóa)</h4>' + Q.stack(arr, Q.pal) + Q.gtab(arr, Q.pal) + '</div>'; })(),
+      4: Q.opp ? '<div class="dcard"><h4>Ô trống có thể test (tầng × format)</h4><div class="opps" style="grid-template-columns:1fr">' + Q.opp + '</div></div>' : '<div class="dcard"><h4>Ô trống</h4><div class="muted">Chưa đủ dữ liệu phân loại để chỉ ra ô trống.</div></div>',
+    };
+    const parts = sp.secs.length ? sp.secs.map(s => {
+      let left = kStratTable(s.body);
+      if (s.n === 5){ const hs = s.body.split(/(?=^[ \t]*Hướng [A-Z]\.)/m).map(z => z.trim()).filter(Boolean); if (hs.length > 1){ left = '<div class="tt-plans">' + hs.map(z => { const mm = /^Hướng ([A-Z])\.?\s*([^\n]*)\n?([\s\S]*)$/.exec(z); return mm ? '<div class="tt-plan"><b>' + mm[1] + '</b><div><div class="tt-pt">' + esc(mm[2]) + '</div><div class="tt-sx">' + nl(mm[3]) + '</div></div></div>' : '<div class="tt-sx">' + nl(z) + '</div>'; }).join('') + '</div>'; } }
+      return '<div class="card tt-sec"><div class="tt-sh"><b>' + s.n + '</b>' + esc(s.t) + '</div><div class="tt-sg"><div>' + left + '</div><div class="tt-sv">' + (vis[s.n] || '') + '</div></div></div>';
+    }).join('') : (has ? '<div class="keybox">' + nl(sp.raw) + '</div>' : '<div class="note">Chưa có bản chiến lược. Sau khi phân tích video, Claude sẽ ghi vào đây.' + (k.notes ? '<div style="margin-top:6px">' + nl(k.notes) + '</div>' : '') + '</div>');
+    return '<h3 style="margin-top:0">' + (k.parent ? 'Bản chiến lược sản phẩm' : 'Bản chiến lược thương hiệu') + '</h3>' + P.kpis + (sp.pre ? '<div class="keybox"><div class="pb-l" style="color:var(--acc)">Tóm tắt</div>' + nl(sp.pre) + '</div>' : '') + parts;
+  }
+  const F = kFlowV2(Q);
+  let heatMain = P.heat || '', heatOpp = ''; const oi = heatMain.indexOf('<h4 style="margin:14px 0 6px">'); if (oi > 0){ heatOpp = heatMain.slice(oi).replace(/^<h4[^>]*>[^<]*<\/h4>/, ''); heatMain = heatMain.slice(0, oi); }
+  return '<div class="tt-top">' + cat + P.kpis + '</div>' + P.ins +
+    '<div class="card tt-cd tt-big"><h4 class="tt-h tt-hbig">Bản đồ khoảng trống: tầng nhận thức × format</h4>' + (heatMain || '<div class="note">Chưa gắn tầng nhận thức và format cho đủ video.</div>') + '</div>' +
+    (heatOpp ? '<div class="card tt-cd"><h4 class="tt-h">Cơ hội test gợi ý (xếp theo mức tập trung doanh thu quanh ô trống)</h4><div class="tt-opps">' + heatOpp + '</div></div>' : '') +
+    '<div class="tt-2"><div class="card tt-cd"><h4 class="tt-h">Rút ra từ kịch bản</h4>' + (F ? F.ins : '<div class="note">Chưa có video nào được chép lời nên chưa tách được kịch bản.</div>') + '</div>' +
+    (F && F.pat ? '<div class="card tt-cd"><h4 class="tt-h">Các mẫu kịch bản (xếp theo doanh thu)</h4>' + F.pat + '</div>' : '<div></div>') + '</div>' +
+    (F ? '<div class="card tt-cd"><h4 class="tt-h">Nhịp từng video</h4><div class="muted" style="margin:-4px 0 10px;font-size:13px">Sắp theo doanh thu giảm dần. Mọi video được kéo về cùng độ dài để so thứ tự beat.</div>' + F.rows + '</div>' : '') +     '<div class="tt-2b"><div class="card tt-cd"><h4 class="tt-h">Concept hook (lời + visual)</h4>' + P.hook + '</div><div class="card tt-cd"><h4 class="tt-h">Yếu tố lặp lại</h4>' + P.rep + '</div></div>' +
+    '<div class="dgrid" style="margin-top:0">' + Q.dcards + '</div>' +
+    '<h3>' + (k.rows || []).length + ' video ra tiền nhất</h3>' + kCards(k, Q.vs, ads);
+}
+
 async function loadKalo(){
   try{ const d = await api('kalo_list'); KALO = d.items || [];
     const jm = j => { const t = (j.kalo && j.kalo.type) || 'brandvideo'; return t === 'discover' ? 'shop' : t; };
@@ -583,9 +932,7 @@ async function loadKalo(){
     if (KOPEN && KMODE !== 'brandvideo'){ setKMode('brandvideo'); } else if (document.querySelectorAll('[data-kmode]').length) { document.querySelectorAll('[data-kmode]').forEach(t => { const n = t.querySelector('.n'); if (n) n.textContent = KMODE_N(t.dataset.kmode, KALO); }); }
     const kids = id => bv.filter(x => x.parent === id).sort((a, b) => (a.productRank || 0) - (b.productRank || 0));
     const top = bv.filter(k => !k.parent);
-    const folders = top.length ? '<h3 style="margin:14px 0 8px">Thư mục thương hiệu</h3><div class="fgrid">' + top.map(k => {
-      const n = (k.rows || []).length, ks = kids(k.id);
-      return '<div class="fcard" data-kopen="' + esc(k.id) + '"><div style="font-size:34px;line-height:1">&#128193;</div><b>' + esc(k.brand || k.title) + '</b><div class="muted">' + n + ' video · ' + (ks.length ? ks.length + ' sản phẩm · ' : 'chưa quét sản phẩm · ') + esc(k.market) + ' · ' + esc(k.period) + '</div><div style="margin:8px 0 2px">' + kMini(k) + ' <span class="muted" style="font-size:11px">thương hiệu</span></div>' + ks.map(c => '<div style="margin:2px 0">' + kMini(c) + ' <span class="muted" style="font-size:11px">sản phẩm ' + (c.productRank || '') + '</span></div>').join('') + '<div class="muted" style="font-size:12px;margin-top:4px">' + when(k.createdAt) + kPipeChip(k) + '</div></div>'; }).join('') + '</div>' : '';
+    const folders = top.length ? kBrandList(top, kids) : '';
     const cmpB = /^cmp:/.test(KOPEN) ? bv.find(k => k.id === KOPEN.slice(4)) : null;
     const cur = cmpB ? null : (KOPEN ? bv.find(k => k.id === KOPEN) : null);
     const brand = cmpB || (cur && (cur.parent ? bv.find(x => x.id === cur.parent) : cur));
@@ -596,14 +943,17 @@ async function loadKalo(){
       if (cmpB){
         $('klist').innerHTML = errJobs + pend + '<div class="card">' + head + (ks.length >= 2 ? kCompare(brand, ks) : '') + '</div>';
       } else {
-        const hide = (cur.columns || []).map(c => c === 'Link'), isP = !!cur.parent, n = (cur.rows || []).length, st = kStepList(cur), nextTodo = st.find(x => x[2] !== 'ok');
+        const isP = !!cur.parent, n = (cur.rows || []).length, st = kStepList(cur), nextTodo = st.find(x => x[2] !== 'ok'), hide = (cur.columns || []).map(c => c === 'Link');
         const act = '<div class="kact">' + (!isP && !ks.length ? '<button class="pri" data-krun="products">Quét 2 sản phẩm mạnh nhất</button>' : '') + '<button class="' + (nextTodo && nextTodo[1] === 'Chép lời' ? 'pri' : 'sec') + '" data-krun="transcribe">Chép lời video (Gemini)</button><button class="sec" data-krun="attach">Gắn video gốc vào Kho ad</button><button class="' + (nextTodo && /Phân tích|Chiến lược/.test(nextTodo[1]) ? 'pri' : 'sec') + '" data-kcopy="' + esc(cur.id) + '">Copy lệnh cho Claude phân tích</button></div>';
-        $('klist').innerHTML = errJobs + pend + '<div class="card">' + head + '<div style="margin:6px 0 0"><b>' + (isP ? 'Sản phẩm ' + (cur.productRank || '') + ': ' + esc(cur.productName || '') : 'Tổng quan thương hiệu') + '</b>' + (isP ? ' <span class="muted">· ' + esc((cur.productStats || {}).rev || '') + ' · ' + esc((cur.productStats || {}).sold || '') + ' lượt bán · đơn giá TB ' + esc((cur.productStats || {}).aov || '') + '</span>' : '') + '</div>' + kSteps(cur) + act +
-          (!isP && ks.length ? '<h3>Sản phẩm chủ lực (theo doanh thu 30 ngày)</h3><div class="fgrid">' + ks.map(c => '<div class="fcard" data-kopen="' + esc(c.id) + '"><div style="font-size:34px;line-height:1">&#128230;</div><b style="font-size:14px">Sản phẩm ' + (c.productRank || '') + '</b><div style="font-size:13px;margin:2px 0">' + esc((c.productName || '').slice(0, 90)) + '</div><div class="muted">' + esc((c.productStats || {}).rev || '') + ' · ' + (c.rows || []).length + ' video</div><div style="margin:6px 0">' + kMini(c) + '</div></div>').join('') + '</div>' : '') +
-          '<div id="kdash">' + kDash(cur) + '</div>' +
-          '<h3>' + (isP ? 'Bản chiến lược sản phẩm' : 'Bản chiến lược thương hiệu') + '</h3>' + (kStat(cur).strat ? kStrat(cur.notes) : '<div class="note">Chưa có bản chiến lược. Sau khi phân tích 10 video, Claude sẽ ghi vào đây.' + (cur.notes ? '<div style="margin-top:6px">' + nl(cur.notes) + '</div>' : '') + '</div>') +
-          '<h3>' + n + ' video ra tiền nhất</h3><div style="overflow-x:auto"><table><tr>' + (cur.columns || []).map((c, i) => hide[i] ? '' : '<th>' + esc(c) + '</th>').join('') + '<th>Độ tin cậy</th><th>Phân tích chi tiết</th></tr>' +
-          (cur.rows || []).map((r, i) => { const dd0 = (cur.details || [])[i], dd = dd0 && !dd0.pending ? dd0 : null, rl = kRel(dd0); return '<tr>' + r.map((c, j) => hide[j] ? '' : '<td>' + KCELL(c) + '</td>').join('') + '<td><span class="pb-chip ' + rl[0] + '">' + rl[1] + '</span></td><td style="white-space:nowrap">' + (dd ? '<button class="pri" data-kdet="' + esc(cur.id) + '|' + i + '">Xem phân tích</button>' : (((cur.frames || [])[i]) ? '<button class="sec" data-kdet="' + esc(cur.id) + '|' + i + '">Xem khung hình</button>' : '<span class="muted">Chờ phân tích</span>')) + '</td></tr>'; }).join('') + '</table></div></div>';
+        const bm = brand.shopMeta || {};
+        const logo = bm.avatar ? '<img class="tt-logo" src="' + esc(bm.avatar) + '">' : '<div class="tt-logo ph">' + esc((brand.brand || '?').slice(0, 1)) + '</div>';
+        const ni = (label, kid, tab, on, sub) => '<div class="tt-ni' + (on ? ' on' : '') + (sub ? ' sub' : '') + '" data-kopen="' + esc(kid) + '"' + (tab ? ' data-ktab="' + tab + '"' : '') + '>' + label + '</div>';
+        const nav = '<div class="tt-nav">' + ni('Tổng quan', brand.id, '', cur.id === brand.id && KTAB === 'ov') + ni('Chiến lược thương hiệu', brand.id, 'st', cur.id === brand.id && KTAB === 'st') + (ks.length ? '<div class="tt-ns">Sản phẩm chủ lực</div>' + ks.map(c => ni('Sản phẩm ' + (c.productRank || '') + ': ' + esc((c.productName || '').replace(/^\[[^\]]*\]\s*/, '').slice(0, 26)), c.id, '', cur.id === c.id && KTAB === 'ov') + (cur.id === c.id ? ni('Chiến lược sản phẩm ' + (c.productRank || ''), c.id, 'st', KTAB === 'st', 1) : '')).join('') : '') + (ks.length >= 2 ? '<div class="tt-ns">So sánh</div>' + ni('So sánh 2 sản phẩm', 'cmp:' + brand.id, '', false) : '') + '</div>';
+        const head2 = '<div class="tt-head">' + logo + '<div><div class="tt-hn">' + esc(brand.brand || brand.title) + (isP ? ' <span class="muted" style="font-weight:500">› Sản phẩm ' + (cur.productRank || '') + '</span>' : '') + '</div><div class="muted">' + esc(brand.market) + ' · ' + esc(brand.period) + ' · quét ' + when(brand.createdAt) + '</div></div><span class="sp"></span><button class="sec" id="kback">← Tất cả thương hiệu</button> <button class="sec del" data-kd="' + esc(cur.id) + '">Xóa ' + (isP ? 'thư mục sản phẩm' : 'thư mục thương hiệu') + '</button></div>';
+        const ops = '<details class="tt-ops"><summary><b>Quy trình và thao tác</b> &nbsp;' + kMini(cur) + '</summary>' + kSteps(cur) + act + '</details>';
+        const ph = isP ? '<div class="tt-ph"><b>Sản phẩm ' + (cur.productRank || '') + ': ' + esc(cur.productName || '') + '</b><span class="muted"> · ' + esc((cur.productStats || {}).rev || '') + ' · ' + esc((cur.productStats || {}).sold || '') + ' lượt bán · đơn giá TB ' + esc((cur.productStats || {}).aov || '') + '</span></div>' : '';
+        $('klist').innerHTML = errJobs + pend + '<div class="card tt-detail">' + head2 + kPipe(brand) + '<div class="tt-wrap">' + nav + '<div class="tt-main">' + ops + ph + '<div id="kdash">' + kBody(cur) + '</div>' + '<details class="tt-raw"><summary>Bảng số liệu gốc (' + n + ' video, có caption)</summary><div style="overflow-x:auto"><table><tr>' + (cur.columns || []).map((c, i) => hide[i] ? '' : '<th>' + esc(c) + '</th>').join('') + '<th>Độ tin cậy</th><th>Phân tích chi tiết</th></tr>' +
+          (cur.rows || []).map((r, i) => { const dd0 = (cur.details || [])[i], dd = dd0 && !dd0.pending ? dd0 : null, rl = kRel(dd0); return '<tr>' + r.map((c, j) => hide[j] ? '' : '<td>' + KCELL(c) + '</td>').join('') + '<td><span class="pb-chip ' + rl[0] + '">' + rl[1] + '</span></td><td style="white-space:nowrap">' + (dd ? '<button class="pri" data-kdet="' + esc(cur.id) + '|' + i + '">Xem phân tích</button>' : (((cur.frames || [])[i]) ? '<button class="sec" data-kdet="' + esc(cur.id) + '|' + i + '">Xem khung hình</button>' : '<span class="muted">Chờ phân tích</span>')) + '</td></tr>'; }).join('') + '</table></div></details>' + '</div></div></div>';
         kDashLive(cur);
       }
       $('kback').onclick = () => { KOPEN = ''; history.replaceState(null, '', location.pathname); loadKalo(); };
@@ -615,11 +965,12 @@ async function loadKalo(){
         (k.notes ? '<div class="keybox">' + nl(k.notes) + '</div>' : '') + '<div style="overflow-x:auto"><table><tr>' + (k.columns || []).map(c => '<th>' + esc(c) + '</th>').join('') + (hasDet ? '<th>Phân tích chi tiết</th>' : '') + '</tr>' +
         (k.rows || []).map((r, i) => '<tr>' + r.map(c => '<td>' + KCELL(c) + '</td>').join('') + (hasDet ? '<td>' + (k.details[i] ? '<button class="sec" data-kdet="' + esc(k.id) + '|' + i + '">Xem phân tích</button>' : '<span class="muted">Chờ phân tích</span>') + '</td>' : '') + '</tr>').join('') + '</table></div></div>'; }).join('') || empty;
     }
-    document.querySelectorAll('[data-kopen]').forEach(b => b.onclick = () => { KOPEN = b.dataset.kopen; history.replaceState(null, '', '#kalo=' + encodeURIComponent(KOPEN)); loadKalo(); });
+    document.querySelectorAll('[data-kopen]').forEach(b => b.onclick = () => { KOPEN = b.dataset.kopen; KTAB = b.dataset.ktab || 'ov'; history.replaceState(null, '', '#kalo=' + encodeURIComponent(KOPEN)); loadKalo(); });
     document.querySelectorAll('[data-kd]').forEach(b => b.onclick = async () => { if (confirm('Xóa?')) { await api('kalo_del', {id: b.dataset.kd}); KOPEN = (KALO.find(x => x.id === b.dataset.kd) || {}).parent || ''; loadKalo(); } });
     document.querySelectorAll('[data-kdet]').forEach(b => b.onclick = () => { const [id, i] = b.dataset.kdet.split('|'); showDet(id, +i); });
     document.querySelectorAll('[data-krun]').forEach(b => b.onclick = () => kRun(b.dataset.krun, b.dataset.kid));
     document.querySelectorAll('[data-krerun]').forEach(b => b.onclick = () => kRerun(b.dataset.krerun));
+    kThumbLoad();
     document.querySelectorAll('[data-kcopy]').forEach(b => b.onclick = () => { const k = KALO.find(x => x.id === b.dataset.kcopy) || {}; const t = 'Phân tích thư mục "' + (k.title || k.id) + '" (id: ' + k.id + ') trên trang quet theo skill lightsoul-kalo-brand-scan: đọc lời thoại đã chép (nếu có), viết phân tích từng video, lưu Kho ad, rồi viết bản chiến lược 5 phần.'; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = 'Đã copy, dán cho Claude'; }).catch(() => prompt('Copy lệnh này:', t)); });
     const m = /#kd=([^|&]+)\|(\d+)/.exec(location.hash); if (m && !KDONE){ KDONE = true; KOPEN = decodeURIComponent(m[1]); showDet(KOPEN, +m[2]); }
     else { const f = /#kalo=([^&|]+)/.exec(location.hash); if (f && !KDONE){ KDONE = true; KOPEN = decodeURIComponent(f[1]); loadKalo(); } }
@@ -642,20 +993,33 @@ function showDet(id, i){
   const links = (d.links || []).map(l => '<a class="sec" style="text-decoration:none;margin-right:8px;display:inline-block" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + '</a>').join('');
   const emo = (d.emotion || []).length ? '<h3>Cảm xúc người xem theo thời gian (ước lượng)</h3><table><tr><th style="width:70px">Mốc</th><th style="width:70px">Mức</th><th>Cảm xúc</th></tr>' + d.emotion.map(e => '<tr><td>' + esc(e.time) + '</td><td>' + esc(e.level) + '/10</td><td>' + esc(e.label) + '</td></tr>').join('') + '</table>' : '';
   const ad = (d.adaptations || []).map(a => '<div class="kcol" style="margin-top:10px"><h4>Áp dụng cho ' + esc(a.product) + '</h4><div class="hk">' + esc(a.hook) + '</div>' + ((a.script || []).length ? '<table>' + a.script.map(s => '<tr><td style="width:110px"><b>' + esc(s.beat) + '</b></td><td>' + esc(s.line) + '</td></tr>').join('') + '</table>' : '') + (a.note ? '<div class="muted" style="margin-top:6px">' + nl(a.note) + '</div>' : '') + '</div>').join('');
-  $('kmbody').innerHTML = '<div class="pb-h"><b style="font-size:16px">#' + esc(row[0] || i + 1) + ' · ' + esc(d.title || '') + '</b><span class="pb-chip ' + kRel(d0)[0] + '">' + kRel(d0)[1] + '</span>' + (d.awareness ? '<span class="pb-chip">' + esc(d.awareness) + '</span>' : '') + '<span class="sp"></span><button class="sec" id="kmx">Đóng</button></div>' +
-    (links ? '<div style="margin:6px 0 10px">' + links + '</div>' : '') + (stats ? '<div class="kpis">' + stats + '</div>' : '') +
-    '<div id="kfr"></div>' +
-    (d.key_factor ? '<div class="key"><b>Yếu tố tạo ra tiền</b><div>' + nl(d.key_factor) + '</div></div>' : '') +
-    '<div class="kcols">' + box('Persona', ly.persona) + box('Angle', ly.angle) + box('Hook (3 giây đầu)', ly.hook) + box('Format', ly.format) + box('Offer', ly.offer) + box('Proof', ly.proof) + '</div>' +
-    (m.sentence ? '<h3>Cơ chế (một câu, không gắn sản phẩm)</h3><div class="keybox">' + nl(m.sentence) + '</div>' : '') +
-    '<div class="kcols">' + lst('Giữ lại', m.keep) + lst('Đổi', m.change) + lst('Bỏ', m.drop) + lst('Cần dữ liệu thật', m.needs) + '</div>' +
-    emo + (ad ? '<h3>Áp dụng cho LIGHTSOUL</h3>' + ad : '') + (d.notes ? '<div class="note" style="margin-top:12px">' + nl(d.notes) + '</div>' : '');
+  const ctx = JSON.stringify(d0 || ''), am = /#ad=([A-Za-z0-9_]+)/.exec(ctx), adId = am ? am[1] : '';
+  const R2 = 'https://pub-2756dc962ff8409c8d174969d56d0751.r2.dev/';
+  const dmc = (t, v) => v ? '<div class="dm-c"><div class="dm-l">' + esc(t) + '</div><div class="dm-v">' + esc(v) + '</div></div>' : '';
+  const dml = (t, a, cls) => a && a.length ? '<div class="dm-col ' + (cls || '') + '"><h4>' + esc(t) + '</h4><ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '';
+  const kp = (d.stats || []).map(s => '<div class="dm-k"><b>' + esc(s.value) + '</b><span>' + esc(s.label) + '</span></div>').join('');
+  const tk = (d.links || []).map(l => '<a class="dm-b" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + ' &#8599;</a>').join('');
+  const emo2 = (d.emotion || []).length ? '<h4 class="dm-h">Cảm xúc người xem theo thời gian (ước lượng)</h4><div class="dm-emo">' + d.emotion.map(e => '<div class="dm-er"><span class="dm-et">' + esc(e.time) + '</span><span class="dm-ebar"><i style="width:' + Math.max(4, Math.min(10, +e.level || 0) * 10) + '%"></i></span><span class="dm-el">' + esc(e.label) + '</span></div>').join('') + '</div>' : '';
+  const ad2 = (d.adaptations || []).map(a => '<div class="dm-ad"><div class="dm-l">Áp dụng cho ' + esc(a.product) + '</div><div class="dm-v">' + esc(a.hook) + '</div>' + ((a.script || []).length ? '<table class="dtab">' + a.script.map(s => '<tr><td style="width:110px"><b>' + esc(s.beat) + '</b></td><td>' + esc(s.line) + '</td></tr>').join('') + '</table>' : '') + (a.note ? '<div class="muted" style="margin-top:6px">' + nl(a.note) + '</div>' : '') + '</div>').join('');
+  $('kmbody').innerHTML = '<div class="dm-top"><div class="dm-wrap"><div class="dm-vid"><div class="dm-vbox">' + (adId ? '<video id="dmv" controls playsinline preload="metadata" src="' + R2 + encodeURIComponent(adId) + '.mp4"></video>' : '') + '<div id="dmn" class="dm-nov" style="display:' + (adId ? 'none' : 'flex') + '">Chưa có video gốc, xem khung hình bên dưới</div></div><div id="kfr" class="dm-th"></div></div>' +
+    '<div class="dm-info"><div class="dm-hd"><div class="dm-t">' + esc(d.title || '') + '</div><button class="dm-x" id="kmx">&#10005;</button></div>' +
+    '<div class="dm-m">#' + esc(row[0] || i + 1) + ' · ' + esc(k.brand || k.title || '') + ' · ' + kRel(d0)[1] + '</div>' + (kp ? '<div class="dm-ks">' + kp + '</div>' : '') +
+    '<div class="dm-g">' + dmc('Tầng nhận thức', d.awareness) + dmc('Format', ly.format) + dmc('Angle (lý do mua)', ly.angle) + dmc('Persona (nói với ai)', ly.persona) + dmc('Hook (3 giây đầu)', ly.hook) + dmc('Offer / lý do mua', ly.offer) + '</div>' +
+    (ly.proof ? '<div class="dm-g" style="margin-top:10px">' + dmc('Proof (bằng chứng)', ly.proof) + '</div>' : '') +
+    (d.key_factor ? '<div class="dm-key"><div class="dm-kt">Vì sao ad này hiệu quả?</div>' + nl(d.key_factor) + '</div>' : '') + '</div></div></div>' +
+    (m.sentence ? '<h4 class="dm-h">Cơ chế (một câu, không gắn sản phẩm)</h4><div class="dm-key" style="margin-top:0">' + nl(m.sentence) + '</div>' : '') +
+    '<div class="dm-cols">' + dml('Giữ lại', m.keep, 'g') + dml('Đổi', m.change, 'y') + dml('Bỏ', m.drop, 'r') + dml('Cần dữ liệu thật', m.needs) + '</div>' +
+    emo2 + (ad2 ? '<h4 class="dm-h">Áp dụng cho LIGHTSOUL</h4>' + ad2 : '') + (d.notes ? '<div class="note" style="margin-top:12px">' + nl(d.notes) + '</div>' : '') +
+    '<div class="dm-act">' + tk + '<button class="dm-b" id="dmcp">Copy link</button></div>';
   $('kmodal').classList.remove('hidden');
   $('kmx').onclick = () => $('kmodal').classList.add('hidden');
+  $('dmcp').onclick = () => { const u = location.origin + location.pathname + '#kd=' + encodeURIComponent(id) + '|' + i; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => { $('dmcp').textContent = 'Đã copy'; }).catch(() => prompt('Copy link:', u)); };
+  const vd = $('dmv'); if (vd) vd.onerror = () => { vd.style.display = 'none'; $('dmn').style.display = 'flex'; };
   if (((k.frames || [])[i]) > 0){
-    $('kfr').innerHTML = '<div class="muted">Đang tải khung hình video...</div>';
+    $('kfr').innerHTML = '<div class="muted">Đang tải khung hình...</div>';
     api('kalo_frames_get', {id, index: i}).then(f => { const fr = (f && f.frames) || []; if (!$('kfr')) return;
-      $('kfr').innerHTML = fr.length ? '<h3>Khung hình video (theo thời gian)</h3><div class="kfr">' + fr.map(x => '<figure><img src="' + esc(x.d) + '"><figcaption>' + esc(x.t) + 's</figcaption></figure>').join('') + '</div>' : ''; }).catch(() => { if ($('kfr')) $('kfr').innerHTML = ''; });
+      $('kfr').innerHTML = fr.length ? fr.map(x => '<figure data-t="' + (+x.t || 0) + '"><img src="' + esc(x.d) + '"><figcaption>' + esc(x.t) + 's</figcaption></figure>').join('') : '';
+      $('kfr').querySelectorAll('figure').forEach(fg => fg.onclick = () => { const v = $('dmv'); if (v && v.style.display !== 'none'){ v.currentTime = +fg.dataset.t || 0; v.play().catch(() => {}); } }); }).catch(() => { if ($('kfr')) $('kfr').innerHTML = ''; });
   }
 }
 $('kmodal').onclick = e => { if (e.target === $('kmodal')) $('kmodal').classList.add('hidden'); };
