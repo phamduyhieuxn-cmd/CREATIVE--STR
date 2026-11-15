@@ -1575,6 +1575,13 @@ function wklFiltered(){
     const d = bbAdDims(x);
     if (WKL.tier !== '' && awIdx(d.awareness) !== Number(WKL.tier)) return false;
     if (WKL.brand && wklInfo(x).slug !== WKL.brand) return false;
+    if (bbF.src && (bbF.src === 'own') !== (x.kind === 'own')) return false;
+    if (bbF.fk && fmKey(d.format) !== bbF.fk) return false;
+    if (bbF.awp && bbNorm(d.awareness).indexOf(bbF.awp) !== 0) return false;
+    if (bbF.persona && d.persona !== bbF.persona) return false;
+    if (bbF.angle && d.angle !== bbF.angle) return false;
+    if (bbF.aw && bbNorm(d.awareness) !== bbF.aw) return false;
+    if (bbF.format && d.format !== bbF.format) return false;
     if (q && !(String(x.title) + ' ' + d.angle + ' ' + d.persona + ' ' + d.format + ' ' + (((x.analysis || {}).hook || {}).text || '')).toLowerCase().includes(q)) return false;
     return true;
   });
@@ -1622,12 +1629,15 @@ function wklMount(){
     (WKL.view === 'cards' ? '<label style="font-size:13px;display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" data-wkg ' + (WKL.group ? 'checked' : '') + '> Gom theo thương hiệu</label>' : '') +
     '<span style="position:relative"><button data-wktool class="sec" style="padding:7px 14px;font-size:13px">Công cụ ▾</button><div data-wkmenu style="display:none;position:absolute;right:0;top:36px;background:var(--card,#1a1b25);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:260px;z-index:40;box-shadow:0 8px 24px rgba(0,0,0,.4)"></div></span></div></div>';
   const list = wklFiltered();
-  box.innerHTML = bar + '<div class="muted" style="font-size:12.5px;margin-bottom:10px">Hiển thị ' + list.length + '/' + lib.length + ' ad</div>' + wklBody(list);
+  const act = []; if (bbF.fk) act.push('Format: ' + bbF.fk); if (bbF.awp) act.push('Tầng: ' + bbF.awp.charAt(0) + bbF.awp.slice(1).toLowerCase()); if (bbF.aw) act.push('Tầng: ' + bbF.aw.charAt(0) + bbF.aw.slice(1).toLowerCase()); if (bbF.persona) act.push('Persona: ' + bbF.persona); if (bbF.angle) act.push('Angle: ' + bbF.angle); if (bbF.format) act.push('Format: ' + bbF.format); if (bbF.src) act.push(bbF.src === 'own' ? 'Chỉ ad của tôi' : 'Chỉ ad bên ngoài');
+  const banner = act.length ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(245,158,11,.14);border:1px solid #F59E0B;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13px"><b>Đang lọc từ ma trận:</b> ' + esc(bbTrunc(act.join(' · '), 160)) + '<span style="flex:1"></span><button data-wkclr class="sec" style="padding:4px 12px;font-size:12.5px">Bỏ lọc</button></div>' : '';
+  box.innerHTML = bar + banner + '<div class="muted" style="font-size:12.5px;margin-bottom:10px">Hiển thị ' + list.length + '/' + lib.length + ' ad</div>' + wklBody(list);
   // Công cụ: dùng lại các nút cũ (đã ẩn) để không mất chức năng
   const orig = [...g.querySelectorAll('button')].filter(b => /^(1\.|2\.|3\.)|Xuất JSON|Xuất CSV|Xuất thư viện|Nhập JSON/.test(b.textContent.trim()));
   const menu = box.querySelector('[data-wkmenu]');
   orig.forEach(b => { const it = document.createElement('button'); it.className = 'sec'; it.style.cssText = 'display:block;width:100%;text-align:left;margin:3px 0;padding:8px 10px;font-size:13px'; it.textContent = b.textContent.trim(); it.onclick = () => { menu.style.display = 'none'; b.click(); }; menu.appendChild(it); });
   if (!orig.length) menu.innerHTML = '<div class="muted" style="padding:8px">Chưa có công cụ.</div>';
+  const clr = box.querySelector('[data-wkclr]'); if (clr) clr.onclick = () => { bbF = bbFNew(); wklMount(); };
   box.querySelectorAll('[data-wkt]').forEach(b => b.onclick = () => { WKL.tab = b.dataset.wkt; wklMount(); });
   box.querySelectorAll('[data-wkv]').forEach(b => b.onclick = () => { WKL.view = b.dataset.wkv; wklMount(); });
   const q = box.querySelector('[data-wkq]'); q.oninput = () => { WKL.q = q.value; const pos = q.selectionStart; wklMount(); const n = box.querySelector('[data-wkq]'); n.focus(); n.setSelectionRange(pos, pos); };
@@ -1660,8 +1670,8 @@ function renderStats(){
   el.innerHTML = wk + '<details style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:800;margin-bottom:10px">Thống kê tổng quan và ma trận Format × Tầng</summary>' + bbRepoDash(L) + '</details>';
   try{ wkBind(el, L); }catch(e){ console.error('wkBind', e); }
   el.querySelectorAll('[data-mxl]').forEach(b => b.onclick = () => { bbMxLayer = b.dataset.mxl; renderLib(); });
-  el.querySelectorAll('[data-mx]').forEach(c => c.onclick = () => { const p = c.dataset.mx.split('|'); bbF = bbFNew(); bbF.fk = p[0]; bbF.awp = p[1]; if (bbMxLayer !== 'all') bbF.src = bbMxLayer; renderLib(); const t = document.querySelector('.ftable'); if (t) t.scrollIntoView({block: 'start'}); });
-  el.querySelectorAll('[data-dist]').forEach(b => b.onclick = () => { const p = b.dataset.dist.split('|'); const k = p[0] === 'awareness' ? 'aw' : p[0]; const v = decodeURIComponent(p[1]); const sl = document.getElementById('rf-' + k); if (sl){ bbF[k] = v; sl.value = v; applyRepoFilter(); sl.scrollIntoView({block: 'center'}); } });
+  el.querySelectorAll('[data-mx]').forEach(c => c.onclick = () => { const p = c.dataset.mx.split('|'); bbF = bbFNew(); bbF.fk = p[0]; bbF.awp = p[1]; if (bbMxLayer !== 'all') bbF.src = bbMxLayer; WKL.tab = 'all'; WKL.tier = ''; WKL.brand = ''; WKL.q = ''; renderLib(); const t = $('wkl'); if (t) t.scrollIntoView({block: 'start'}); });
+  el.querySelectorAll('[data-dist]').forEach(b => b.onclick = () => { const p = b.dataset.dist.split('|'); const k = p[0] === 'awareness' ? 'aw' : p[0]; const v = decodeURIComponent(p[1]); bbF = bbFNew(); bbF[k] = v; WKL.tab = 'all'; WKL.tier = ''; WKL.brand = ''; WKL.q = ''; renderLib(); const t = $('wkl'); if (t) t.scrollIntoView({block: 'start'}); });
 }
 function renderLib(){
   $('libtop').classList.remove('hidden'); renderStats();
