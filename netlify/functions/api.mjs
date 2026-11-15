@@ -166,7 +166,7 @@ export default async (req) => {
           brand: String(k.brand || "").slice(0, 80), status: String(k.status || "").slice(0, 20), jobId: String(k.jobId || "").slice(0, 60), shopId: String(k.shopId || "").slice(0, 40), vids: Array.isArray(k.vids) ? k.vids.slice(0, 60).map((v) => String(v || "").slice(0, 30)) : undefined, frames: Array.isArray(k.frames) ? k.frames.slice(0, 60).map((n) => Number(n) || 0) : undefined };
         // thư mục sản phẩm nằm trong thư mục thương hiệu: parent = mã thư mục thương hiệu
         if (k.parent) { item.parent = String(k.parent).slice(0, 80); item.productName = String(k.productName || "").slice(0, 300); item.productRank = Number(k.productRank) || 0; item.productStats = k.productStats && typeof k.productStats === "object" ? { rev: String(k.productStats.rev || "").slice(0, 30), sold: String(k.productStats.sold || "").slice(0, 30), aov: String(k.productStats.aov || "").slice(0, 30) } : undefined; }
-        if (k.id) { const old = await scans.get("kalo/" + String(k.id), { type: "json" }); if (old) { item.createdAt = old.createdAt || item.createdAt; if (item.vids === undefined) item.vids = old.vids; if (item.frames === undefined) item.frames = old.frames; if (!Array.isArray(k.details)) k.details = old.details; if (!k.notes && old.notes) item.notes = old.notes; if (old.pipe) item.pipe = old.pipe; } }
+        if (k.id) { const old = await scans.get("kalo/" + String(k.id), { type: "json" }); if (old) { item.createdAt = old.createdAt || item.createdAt; if (item.vids === undefined) item.vids = old.vids; if (item.frames === undefined) item.frames = old.frames; if (!Array.isArray(k.details)) k.details = old.details; if (!k.notes && old.notes) item.notes = old.notes; if (old.pipe) item.pipe = old.pipe; for (const f of ["dropped", "refreshedAt", "refreshLog", "shopMeta"]) if (old[f] !== undefined) item[f] = old[f]; } }
         // phân tích chi tiết từng dòng (mảng cùng độ dài rows, phần tử null = chưa có)
         if (Array.isArray(k.details) && JSON.stringify(k.details).length < 900000) item.details = k.details.slice(0, 60);
         await scans.setJSON("kalo/" + item.id, item);
@@ -231,6 +231,44 @@ export default async (req) => {
         }
         await scans.setJSON("kalo/" + cur.id, cur);
         return json({ ok: true });
+      }
+      // cập nhật thư mục thương hiệu khi top 10 đổi: giữ phân tích + khung hình của video còn trong top, thêm video mới, đưa video rớt xuống "dropped"
+      if (b.action === "kalo_refresh_merge") {
+        const cur = await scans.get("kalo/" + String(b.id), { type: "json" });
+        if (!cur) return json({ error: "Không tìm thấy" }, 404);
+        const nv = (Array.isArray(b.vids) ? b.vids : []).slice(0, 60).map((v) => String(v || "").slice(0, 30));
+        const nr = (Array.isArray(b.rows) ? b.rows : []).slice(0, 300);
+        if (!nv.length || nv.length !== nr.length) return json({ error: "vids và rows không khớp" }, 400);
+        const ov = cur.vids || [], od = cur.details || [], of = cur.frames || [];
+        const map = nv.map((v) => (v ? ov.indexOf(v) : -1));
+        const details = nv.map((_, j) => (map[j] >= 0 ? od[map[j]] || null : null));
+        const frames = nv.map((_, j) => (map[j] >= 0 ? Number(of[map[j]]) || 0 : 0));
+        const dropped = Array.isArray(cur.dropped) ? cur.dropped : [];
+        const keep = new Set(map.filter((i) => i >= 0));
+        const dropIdx = [];
+        ov.forEach((v, i) => { if (!keep.has(i) && (v || (cur.rows || [])[i])) dropIdx.push(i); });
+        for (const i of dropIdx) { const r = (cur.rows || [])[i]; if (!r) continue; dropped.unshift({ vid: ov[i] || "", row: r, detail: od[i] || null, rank: i + 1, at: now }); }
+        // chuyển khung hình sang vị trí mới (đọc hết trước, ghi sau để không đè nhau)
+        const blobs = {};
+        await Promise.all(ov.map(async (_, i) => { if (keep.has(i) && Number(of[i]) > 0) blobs[i] = await scans.get("kframes/" + cur.id + "/" + i, { type: "json" }); }));
+        const changed = map.some((o, j) => o >= 0 && o !== j);
+        if (changed) {
+          await Promise.all(ov.map((_, i) => scans.delete("kframes/" + cur.id + "/" + i).catch(() => {})));
+          await Promise.all(map.map((o, j) => (o >= 0 && blobs[o] ? scans.setJSON("kframes/" + cur.id + "/" + j, blobs[o]) : null)));
+        } else {
+          await Promise.all(dropIdx.map((i) => scans.delete("kframes/" + cur.id + "/" + i).catch(() => {})));
+        }
+        if (cur.columns && cur.columns.length) cur.rows = nr; else { cur.columns = (b.columns || []).map(String); cur.rows = nr; }
+        cur.vids = nv; cur.details = details; cur.frames = frames; cur.dropped = dropped.slice(0, 40);
+        if (b.period) cur.period = String(b.period).slice(0, 80);
+        const added = nv.map((_, j) => j).filter((j) => map[j] < 0);
+        cur.refreshedAt = now;
+        cur.refreshLog = ((cur.refreshLog || []).slice(-9)).concat([{ at: now, added: added.length, dropped: dropIdx.length }]);
+        cur.status = "scanned";
+        cur.notes = String(cur.notes || "").replace(/\n*CẬP NHẬT \d[^\n]*\n?$/, "") + "\nCẬP NHẬT " + new Date(now + 7 * 3600000).toISOString().slice(0, 10) + ": " + added.length + " video mới vào top, " + dropIdx.length + " video rớt top. Video mới cần phân tích lại; bản chiến lược cần viết lại nếu top đổi nhiều.";
+        cur.notes = cur.notes.slice(0, 9000);
+        await scans.setJSON("kalo/" + cur.id, cur);
+        return json({ ok: true, added, dropped: dropIdx.length });
       }
       // Tiện ích Chrome nhận việc Kalodata (chỉ loại top video của thương hiệu)
       if (b.action === "kalo_claim") {
