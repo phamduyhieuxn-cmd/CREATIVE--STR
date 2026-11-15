@@ -218,6 +218,17 @@ export default async (req) => {
         if (Array.isArray(b.frames)) cur.frames = b.frames.slice(0, 60).map((n) => Number(n) || 0);
         if (b.status != null) cur.status = String(b.status).slice(0, 20);
         if (b.notes != null) cur.notes = String(b.notes).slice(0, 9000);
+        // thông tin shop lấy từ Kalodata: ảnh, ngành hàng, doanh thu, 3 sản phẩm bán chạy (ảnh nhỏ dạng data URL)
+        if (b.shopMeta && typeof b.shopMeta === "object") {
+          const m = b.shopMeta;
+          cur.shopMeta = {
+            at: Number(m.at) || now,
+            avatar: String(m.avatar || "").slice(0, 60000),
+            rev: String(m.rev || "").slice(0, 30),
+            cats: (Array.isArray(m.cats) ? m.cats : []).slice(0, 8).map((x) => String(x).slice(0, 60)),
+            products: (Array.isArray(m.products) ? m.products : []).slice(0, 3).map((p) => ({ name: String(p.name || "").slice(0, 100), rev: String(p.rev || "").slice(0, 30), img: String(p.img || "").slice(0, 60000) })),
+          };
+        }
         await scans.setJSON("kalo/" + cur.id, cur);
         return json({ ok: true });
       }
