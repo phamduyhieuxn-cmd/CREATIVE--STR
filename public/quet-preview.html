@@ -804,13 +804,15 @@ function kFlowV2(Q){
   // mẫu kịch bản phổ biến
   const P = {};
   V.forEach(v => { if (!v.seq.length) return; const k = v.seq.join(','); const o = P[k] || (P[k] = {seq: v.seq, n: 0, rev: 0, ids: []}); o.n++; o.rev += v.o.x.rev; o.ids.push('#' + v.o.x.n); });
-  const pats = Object.values(P).sort((a, b) => b.rev - a.rev).slice(0, 4);
+  const pats = Object.values(P).filter(p => p.seq.length >= 2).sort((a, b) => b.rev - a.rev).slice(0, 4);
   const totRev = V.reduce((p, v) => p + v.o.x.rev, 0) || 1;
   const chip = i => '<span class="fx-c" style="background:' + BEATCOL[i] + '">' + BT[i][1] + '</span>';
   const patH = pats.length ? '<div class="fx-pats">' + pats.map((p, k) => '<div class="fx-pat"><div class="fx-pn">' + (k + 1) + '</div><div class="fx-pb"><div class="fx-seq">' + p.seq.map(chip).join('<i>→</i>') + '</div><div class="fx-meta"><b>' + p.n + ' video</b> · <b>' + (p.rev / totRev * 100).toFixed(0).replace('.', ',') + '% doanh thu</b> <span>' + p.ids.join(' ') + '</span></div></div></div>').join('') + '</div>' : '';
   // kết luận
   const ins = [];
-  if (pats[0]) ins.push('<b>Mẫu kịch bản ra tiền nhất:</b> ' + pats[0].seq.map(i => BT[i][1]).join(' → ') + ' (' + pats[0].n + '/' + N + ' video, ' + (pats[0].rev / totRev * 100).toFixed(0) + '% doanh thu).');
+  const ord = S.filter(s => s.n >= Math.max(2, N * 0.4)).sort((a, b) => a.s - b.s);
+  if (ord.length >= 2) ins.push('<b>Thứ tự chung của các video:</b> ' + ord.map(s => BT[s.i][1]).join(' → ') + '. Đây là khung bạn có thể dùng làm xương sống cho kịch bản test.');
+  if (pats[0]) ins.push('<b>Mẫu kịch bản ra nhiều tiền nhất:</b> ' + pats[0].seq.map(i => BT[i][1]).join(' → ') + ' (' + pats[0].n + '/' + N + ' video, ' + (pats[0].rev / totRev * 100).toFixed(0) + '% doanh thu).');
   const H = S[0], O = S[6], C = S[8];
   if (H.n) ins.push('<b>Hook:</b> có ở ' + H.n + '/' + N + ' video, dài trung bình ' + H.len.toFixed(0) + ' giây đầu. Người xem phải thấy lý do ở nhịp này.');
   if (O.n){ const top = V.slice().sort((a, b) => b.o.x.rev - a.o.x.rev), t3 = top.slice(0, 3), rest = top.slice(3); const first = vv => { const a = vv.map(v => { const g = v.segs.find(g => g.b === 6); return g ? g.ss : null; }).filter(x => x != null); return a.length ? a.reduce((p, q) => p + q, 0) / a.length : null; }; const a3 = first(t3), ar = first(rest);
@@ -826,9 +828,9 @@ function kFlowV2(Q){
     ? '<div class="gt-r"><div class="gt-n"><i style="background:' + BEATCOL[s.i] + '"></i>' + s.name + '</div><div class="gt-t"><div class="gt-b" style="left:' + s.s + '%;width:' + Math.max(3, s.e - s.s) + '%;background:' + BEATCOL[s.i] + '"></div></div><div class="gt-x"><b>' + s.n + '/' + N + '</b> video · giây ' + s.ss.toFixed(0) + '–' + (s.ss + s.len).toFixed(0) + '</div></div>'
     : '<div class="gt-r off"><div class="gt-n"><i style="background:#555"></i>' + s.name + '</div><div class="gt-t"></div><div class="gt-x">' + (s.c ? 'có ở ' + s.c + '/' + N + ' (không rõ mốc giờ)' : 'chưa ai dùng') + '</div></div>').join('') + '</div>';
   // nhịp từng video (chuẩn hóa)
-  const rows = V.map(v => '<div class="vb-r"><div class="vb-id"><b>#' + v.o.x.n + '</b><span>' + pc(v.o.x.rev) + ' · ' + Math.round(v.dur) + 's</span></div><div class="vb-t">' + (v.segs.length ? v.segs.map(g => '<i title="' + esc((g.b >= 0 ? BT[g.b][1] + ': ' : '') + g.w + ' (' + g.ss + '-' + g.es + 's)') + '" style="width:' + Math.max(0.5, g.e - g.s) + '%;background:' + (g.b >= 0 ? BEATCOL[g.b] : '#555') + '">' + (g.e - g.s >= 9 && g.b >= 0 ? BT[g.b][1] : '') + '</i>').join('') : '<span class="muted">Chưa có mốc thời gian</span>') + '</div></div>').join('');
+  const rows = V.map(v => '<div class="vb-r"><div class="vb-id"><b>#' + v.o.x.n + '</b><span>' + pc(v.o.x.rev) + ' · ' + Math.round(v.dur) + 's</span></div><div class="vb-t">' + (v.segs.length ? v.segs.map(g => '<i title="' + esc((g.b >= 0 ? BT[g.b][1] + ': ' : '') + g.w + ' (' + g.ss + '-' + g.es + 's)') + '" style="width:' + Math.max(0.5, g.e - g.s) + '%;background:' + (g.b >= 0 ? BEATCOL[g.b] : '#555') + '">' + (g.e - g.s >= 9 ? (g.b >= 0 ? BT[g.b][1] : esc(String(g.w).slice(0, 22))) : '') + '</i>').join('') : '<span class="muted">Chưa có mốc thời gian</span>') + '</div></div>').join('');
   const leg = '<div class="fl-leg">' + BT.map((b, i) => '<span><i style="background:' + BEATCOL[i] + '"></i>' + b[1] + '</span>').join('') + '</div>';
-  return {ins: insH + patH, gantt, rows: leg + '<div class="vb">' + rows + '</div>'};
+  return {ins: insH, pat: patH, gantt, rows: leg + '<div class="vb">' + rows + '</div>'};
 }
 
 function kBody(k, ads){
@@ -856,7 +858,7 @@ function kBody(k, ads){
   const F = kFlowV2(Q);
   let heatMain = P.heat || '', heatOpp = ''; const oi = heatMain.indexOf('<h4 style="margin:14px 0 6px">'); if (oi > 0){ heatOpp = heatMain.slice(oi).replace(/^<h4[^>]*>[^<]*<\/h4>/, ''); heatMain = heatMain.slice(0, oi); }
   return '<div class="tt-top">' + cat + P.kpis + '</div>' + P.ins +
-    '<div class="tt-2"><div class="card tt-cd"><h4 class="tt-h">Bản đồ khoảng trống: tầng nhận thức × format</h4>' + (heatMain || '<div class="note">Chưa gắn tầng nhận thức và format cho đủ video.</div>') + '</div>' +
+    '<div class="tt-2"><div><div class="card tt-cd"><h4 class="tt-h">Bản đồ khoảng trống: tầng nhận thức × format</h4>' + (heatMain || '<div class="note">Chưa gắn tầng nhận thức và format cho đủ video.</div>') + '</div>' + (F && F.pat ? '<div class="card tt-cd"><h4 class="tt-h">Các mẫu kịch bản (xếp theo doanh thu)</h4>' + F.pat + '</div>' : '') + '</div>' +
     '<div class="card tt-cd"><h4 class="tt-h">Rút ra từ kịch bản</h4>' + (F ? F.ins : '<div class="note">Chưa có video nào được chép lời nên chưa tách được kịch bản.</div>') + '</div></div>' +
     (F ? '<div class="tt-2c"><div class="card tt-cd"><h4 class="tt-h">Khung kịch bản chung: beat nào, vào lúc nào</h4><div class="muted" style="margin:-4px 0 10px;font-size:13px">Mỗi hàng là một beat. Thanh cho thấy beat đó thường bắt đầu và kết thúc ở đâu trong video (trung bình, tính theo % thời lượng).</div>' + F.gantt + '</div><div class="card tt-cd"><h4 class="tt-h">Nhịp từng video</h4><div class="muted" style="margin:-4px 0 10px;font-size:13px">Sắp theo doanh thu giảm dần. Mọi video được kéo về cùng độ dài để so sánh thứ tự beat.</div>' + F.rows + '</div></div>' : '') + (heatOpp ? '<div class="card tt-cd"><h4 class="tt-h">Cơ hội test gợi ý (xếp theo mức tập trung doanh thu quanh ô trống)</h4><div class="tt-opps">' + heatOpp + '</div></div>' : '') +
     '<div class="tt-2b"><div class="card tt-cd"><h4 class="tt-h">Concept hook (lời + visual)</h4>' + P.hook + '</div><div class="card tt-cd"><h4 class="tt-h">Yếu tố lặp lại</h4>' + P.rep + '</div></div>' +
