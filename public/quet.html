@@ -266,6 +266,7 @@ tbody tr:hover td{background:#1C1C1C!important}
 .pb-rl,.pb-t th{background:#141414!important;color:#9A9A9A!important}.job:hover,.job.on{background:#1C1C1C!important;border-color:#C6F432!important}
 .ktab{background:#1E1E1E!important;color:#E6E6E6!important;border-color:#333!important}.ktab.on{background:#C6F432!important;color:#0E0E0E!important}
 [style*="background:#fff"],[style*="background:#FAF9FF"],[style*="background:#F6F4FC"]{background:#171717!important;color:#F2F2F2}
+.tt-ad{cursor:pointer;border-radius:12px;padding:3px;transition:background .12s,transform .12s}.tt-ad:hover{background:#262626;transform:translateY(-2px)}.tt-ad:hover .tt-th{outline:2px solid #C6F432}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></head>
 <body>
@@ -770,7 +771,7 @@ function kThumbLoad(){
 function kBrandList(top, kids){
   const row = k => {
     const m = k.shopMeta || {}, ks = kids(k.id), cols = k.columns || [], ci = n => cols.indexOf(n), rows = k.rows || [];
-    const top3 = rows.slice(0, 3).map((r, i) => '<div class="tt-ad"><div class="tt-th" data-kth="' + esc(k.id) + '|' + i + '">' + (((k.frames || [])[i]) > 0 ? '' : '<span>–</span>') + '</div><b>' + KVND(KNUM(r[ci('Doanh thu')])) + '</b></div>').join('');
+    const top3 = rows.slice(0, 3).map((r, i) => '<div class="tt-ad" data-kdet="' + esc(k.id) + '|' + i + '" title="Bấm để xem phân tích"><div class="tt-th" data-kth="' + esc(k.id) + '|' + i + '">' + (((k.frames || [])[i]) > 0 ? '' : '<span>–</span>') + '</div><b>' + KVND(KNUM(r[ci('Doanh thu')])) + '</b></div>').join('');
     const totv = rows.reduce((a, r) => a + KNUM(r[ci('Doanh thu')]), 0);
     const prods = (m.products || []).length ? m.products.map(p => '<div class="tt-pr" title="' + esc(p.name + ' · ' + p.rev) + '">' + (p.img ? '<img src="' + esc(p.img) + '">' : '<span>&#128230;</span>') + '</div>').join('') : (ks.length ? ks.map(c => '<div class="tt-pr" title="' + esc(c.productName || '') + '"><span>&#128230;</span></div>').join('') : '<span class="muted">chưa có</span>');
     const logo = m.avatar ? '<img class="tt-logo" src="' + esc(m.avatar) + '">' : '<div class="tt-logo ph">' + esc((k.brand || '?').slice(0, 1)) + '</div>';
@@ -976,7 +977,7 @@ async function loadKalo(){
     }
     document.querySelectorAll('[data-kopen]').forEach(b => b.onclick = () => { KOPEN = b.dataset.kopen; KTAB = b.dataset.ktab || 'ov'; history.replaceState(null, '', '#kalo=' + encodeURIComponent(KOPEN)); loadKalo(); });
     document.querySelectorAll('[data-kd]').forEach(b => b.onclick = async () => { if (confirm('Xóa?')) { await api('kalo_del', {id: b.dataset.kd}); KOPEN = (KALO.find(x => x.id === b.dataset.kd) || {}).parent || ''; loadKalo(); } });
-    document.querySelectorAll('[data-kdet]').forEach(b => b.onclick = () => { const [id, i] = b.dataset.kdet.split('|'); showDet(id, +i); });
+    document.querySelectorAll('[data-kdet]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const [id, i] = b.dataset.kdet.split('|'); showDet(id, +i); });
     document.querySelectorAll('[data-krun]').forEach(b => b.onclick = () => kRun(b.dataset.krun, b.dataset.kid));
     document.querySelectorAll('[data-krerun]').forEach(b => b.onclick = () => kRerun(b.dataset.krerun));
     kThumbLoad();
