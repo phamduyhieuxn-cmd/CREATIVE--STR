@@ -366,7 +366,8 @@ h2{font-size:17px!important;letter-spacing:-.02em}
   <button class="tab on" data-t="new">Phân tích mới</button>
   <button class="tab" data-t="lib">Kho ad (<span id="cnt">0</span>)</button>
   <button class="tab" data-t="own">Ad của tôi (<span id="cnt2">0</span>)</button>
-  <button class="tab" data-t="exp">Lắp ghép</button>
+  <button class="tab" data-t="exp">Biến thể</button>
+  <button class="tab" data-t="bang">Bảng ý tưởng</button>
   <button class="tab" data-t="set">Kết nối Gemini</button>
   <a href="quet.html" style="padding:9px 16px;font-size:14px;color:#4B3F8F;font-weight:700;text-decoration:none;border-bottom:3px solid transparent">Quét đối thủ ↗</a>
   <a href="playbook.html" style="padding:9px 16px;font-size:14px;color:#4B3F8F;font-weight:700;text-decoration:none;border-bottom:3px solid transparent">Playbook Meta Ads ↗</a>
@@ -454,6 +455,7 @@ h2{font-size:17px!important;letter-spacing:-.02em}
 
 
 <section id="exps" class="hidden"><div id="expbox"></div></section>
+<section id="bangs" class="hidden"><iframe id="bangf" title="Bảng ý tưởng" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:1px solid #2A2A2A;border-radius:12px;background:#0E0E0E"></iframe></section>
 
 <section id="set" class="hidden">
   <div class="card" style="max-width:720px">
@@ -524,6 +526,8 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   $('lib').classList.toggle('hidden', !isLibTab);
   $('set').classList.toggle('hidden', b.dataset.t !== 'set');
   $('exps').classList.toggle('hidden', b.dataset.t !== 'exp');
+  $('bangs').classList.toggle('hidden', b.dataset.t !== 'bang');
+  if (b.dataset.t === 'bang'){ if (!$('bangf').getAttribute('src')) $('bangf').src = 'bang.html?embed=1'; }
   if (b.dataset.t === 'exp'){ renderExpPage(); refresh().then(renderExpPage); }
   if (isLibTab) { setMode(b.dataset.t); $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); refresh().then(renderLib); }
 });
@@ -934,12 +938,153 @@ const bbLegend = '<p class="muted" style="margin:0 0 10px;font-size:12px">Màu s
 
 function bbEnsureBB(){ if (!BB) BB = {id: 'bb_library', kind: 'bb', title: 'Building Blocks', analysis: {}, blocks: [], win: [], exps: []}; }
 function bbRe(){ if (!$('exps').classList.contains('hidden')) renderExpPage(); else if (libMode === 'own') renderStats.call(null); else renderLib(); }
+// ===== BIẾN THỂ TỰ ĐỘNG (sinh theo luật, không gọi AI) =====
+let vgAd = '', vgFocus = 'auto', vgLoading = false;
+const VG_GROUPS = [['auto', 'Tự chọn theo số liệu'], ['hook', 'Hook'], ['script', 'Thân video'], ['promise', 'Lời hứa và chữ'], ['cta', 'CTA và offer']];
+const VG_METRIC = {hook: 'Hook rate (xem 3 giây)', script: 'Giữ chân giữa video', promise: 'CTR', cta: 'Số tin nhắn, chi phí mỗi tin nhắn, CR chốt', format: 'Hook rate và giữ chân', aw: 'Toàn bộ phễu'};
+const vgBeat = (a, n) => { const b = ((a && a.beats) || []).find(r => String(r.beat || '').toLowerCase() === n.toLowerCase()); return b && b.present !== false ? (String(b.note || '').trim() || 'có') : ''; };
+const vgSlug = (s, id) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^a-zA-Z0-9 ]/g, ' ').trim().split(/\s+/).slice(0, 3).map(w => w.slice(0, 3).toUpperCase()).join('').slice(0, 8) + String(id || '').replace(/[^a-zA-Z0-9]/g, '').slice(-3).toUpperCase() || 'AD';
+function vgCtx(x){
+  const a = x.analysis || {}, d = bbAdDims(x), hk = a.hook || {}, t = a.tags || {};
+  return {x, a, d, own: x.kind === 'own', hookText: String(hk.text || '').trim(), hookType: String(hk.type || '').trim(), first3s: String(hk.first3s || '').trim(),
+    problem: vgBeat(a, 'Problem'), promise: vgBeat(a, 'Promise'), mech: vgBeat(a, 'Mechanism'), objection: vgBeat(a, 'Objection'), proof: vgBeat(a, 'Proof'), offer: vgBeat(a, 'Offer') || String(t.offer || '').trim(), risk: vgBeat(a, 'Risk reversal'), cta: vgBeat(a, 'CTA'),
+    aw: awIdx(d.awareness), title: String(x.title || '').replace(/\s+/g, ' ').trim()};
+}
+function vgCardRows(c){
+  const r = (l, v, keep, m) => [l, v, keep, m];
+  return [
+    r('Persona', c.d.persona, 'Giữ', 'Tất cả'), r('Angle', c.d.angle, 'Giữ', 'CTR, tin nhắn'), r('Tầng nhận thức', c.d.awareness, 'Giữ', 'Tất cả'), r('Format', c.d.format, 'Giữ', 'Giữ chân'),
+    r('Hook: khung hình đầu', c.first3s, 'Có thể đổi', 'Hook rate'), r('Hook: câu nói hoặc chữ đầu', c.hookText, 'Có thể đổi', 'Hook rate'), r('Hook: loại', c.hookType, 'Có thể đổi', 'Hook rate'),
+    r('Vấn đề (Problem)', c.problem, 'Có thể đổi', 'Giữ chân'), r('Lời hứa (Promise)', c.promise, 'Có thể đổi', 'CTR'), r('Cơ chế (Mechanism)', c.mech, 'Có thể đổi', 'Giữ chân'),
+    r('Bằng chứng (Proof)', c.proof, 'Có thể đổi', 'CTR'), r('Offer', c.offer, 'Có thể đổi', 'Tin nhắn, chốt đơn'), r('Bảo đảm', c.risk, 'Có thể đổi', 'Chốt đơn'), r('CTA', c.cta, 'Có thể đổi', 'Tin nhắn')
+  ];
+}
+function vgRules(c){
+  const per = c.d.persona, ang = c.d.angle, V = [];
+  const add = (g, k, detail, from, to, why) => V.push({g, k, detail, from: from || '(chưa ghi trong phân tích)', to, hyp: 'Đổi ' + detail.toLowerCase() + ' để cải thiện ' + VG_METRIC[g].toLowerCase() + ' vì ' + why + '.'});
+  // Nấc 1: hook
+  add('hook', 'H1', 'Khung hình đầu', c.first3s, 'Sản phẩm đã hoạt động ngay giây đầu (đèn sáng, đang xoay), thao tác đặt xuống để sau', 'người xem thấy kết quả trước khi quyết định lướt');
+  add('hook', 'H2', 'Chữ đầu', c.hookText, per ? 'Chữ đầu gọi đúng người xem: ' + bbTrunc(per, 70) : 'Chữ đầu gọi đúng người xem (cần điền Persona cho ad này trước)', 'người xem dừng lại khi thấy mình, không phải khi thấy tên sản phẩm');
+  const types = [[/hành vi|quen thuộc/i, 'hành vi quen thuộc của người xem'], [/phản trực giác|ngược/i, 'điều phản trực giác'], [/con số|số liệu/i, 'một con số cụ thể có thật'], [/người nhận|tình huống/i, 'tình huống của người nhận quà'], [/offer|ưu đãi|giảm/i, 'ưu đãi (chỉ khi ưu đãi đang chạy thật)']];
+  types.filter(t => !t[0].test(c.hookType + ' ' + c.hookText)).slice(0, 2).forEach((t, i) => add('hook', 'H' + (3 + i), 'Loại hook', c.hookType, 'Hook mở bằng ' + t[1] + ', viết thành câu khẳng định', 'kết quả giữa các loại hook lệch nhau nhiều và không đoán trước được'));
+  add('hook', 'H5', 'Âm thanh 3 giây đầu', '', 'Đảo cách mở: nếu đang chỉ có chữ thì thêm giọng đọc câu hook, nếu đang có giọng thì thử chỉ chữ và nhạc vào ngay', 'một phần người xem bật tiếng và một phần tắt tiếng');
+  // Nấc 2: thân video
+  if (c.proof) add('script', 'S1', 'Thứ tự cảnh', 'Proof nằm sau: ' + bbTrunc(c.proof, 60), 'Đưa cảnh bằng chứng lên ngay sau hook', 'người xem tin sớm hơn nên ở lại lâu hơn');
+  else add('script', 'S1', 'Bằng chứng', 'Chưa có cảnh bằng chứng', 'Thêm một cảnh thật: gói quà thật, review có tên, cảnh người nhận hoặc quy trình làm', 'ad chưa có gì để người xem tin');
+  if (c.promise && c.mech) add('script', 'S2', 'Thứ tự lời hứa và cơ chế', 'Cơ chế rồi mới tới lời hứa (kiểm tra lại trong video)', 'Nói lời hứa trước, giải thích cơ chế sau', 'người xem cần biết mình được gì trước khi nghe vì sao');
+  if (c.problem) add('script', 'S3', 'Độ dài đoạn vấn đề', bbTrunc(c.problem, 70), 'Cắt đoạn vấn đề còn 10 đến 15 giây', 'đoạn vấn đề dài là chỗ người xem hay rời đi');
+  add('script', 'S4', 'Ngôi kể và giọng', '', 'Đổi sang ngôi thứ nhất, thì quá khứ, giọng nhật ký (giữ nguyên persona, angle, cơ chế)', 'giọng người thật kể lại giữ người xem tốt hơn giọng giới thiệu');
+  add('script', 'S5', 'Nhịp cắt và thẻ chữ', '', 'Mỗi thẻ chữ 2 đến 4 giây, tối đa 12 chữ, cắt bỏ cảnh lặp', 'nhịp chậm làm tụt giữ chân ở giữa video');
+  // Nấc 3: lời hứa và chữ
+  add('promise', 'P1', 'Thời điểm nói lời hứa', c.promise, 'Nói rõ lời hứa trong 5 giây đầu', 'người xem chưa hiểu mình được gì thì không bấm');
+  add('promise', 'P2', 'Chữ ngoài video', '', 'Viết lại primary text và headline cùng một lập luận với hook; thử lấy câu nguyên văn của khách làm headline', 'chữ và video lệch nhau làm người xem không bấm');
+  if (c.aw >= 0 && c.aw <= 1) add('promise', 'P3', 'Thời điểm sản phẩm xuất hiện', '', 'Cho sản phẩm xuất hiện sớm hơn, ngay sau câu nêu vấn đề', 'người xem cần thấy giải pháp trước khi mất kiên nhẫn');
+  // Nấc 3: CTA và offer
+  add('cta', 'C1', 'CTA', c.cta, 'CTA cứng: nêu giá, bước tiếp theo (nhắn tin để chọn màu) và lý do làm ngay nếu có thật', 'CTA mềm thuần cảm xúc là điểm yếu lặp lại nhiều nhất trong dữ liệu LIGHTSOUL');
+  add('cta', 'C2', 'Vị trí tên sản phẩm', '', 'Chỉ nhắc tên sản phẩm ở cuối, không chèn giữa mạch cảm xúc', 'chèn tên sản phẩm giữa video từng làm giữ chân rớt');
+  add('cta', 'O1', 'Cách trình bày offer', c.offer, 'Đổi cách nêu ưu đãi: phần trăm sang số tiền cụ thể, hoặc sang quà đi kèm hay set (chỉ dùng ưu đãi đang có thật)', 'cùng một ưu đãi nhưng cách nêu khác cho tỷ lệ nhắn tin khác');
+  if (!c.risk) add('cta', 'O2', 'Bảo đảm', 'Chưa có', 'Thêm một câu bảo đảm (đổi trả, bảo hành), chỉ khi chính sách có thật', 'người xem ngại rủi ro khi mua quà qua mạng');
+  // Nấc 4: format và tầng nhận thức (thay đổi lớn, coi như ad mới)
+  const FN = ['Trình diễn sản phẩm', 'Kể chuyện, giọng người thật', 'So sánh', 'Quà và offer', 'Giải trí, native'];
+  FIT_CLASS.map((f, i) => ({f, i})).filter(o => !o.f.re.test(c.d.format || '') && !(o.i === 0 && /show\s*off|trình diễn|khoe/i.test(c.d.format || '')) && (c.aw < 0 || o.f.l[c.aw] === 2)).slice(0, 3).forEach((o, n) => { add('format', 'F' + (n + 1), 'Format', c.d.format, 'Quay lại cùng persona và angle bằng ' + o.f.n + (c.aw >= 0 ? '. ' + o.f.t[c.aw] : ''), 'cùng một thông điệp trong format khác tiếp cận được nhóm người xem khác'); V[V.length - 1].sh = FN[o.i]; });
+  if (c.aw >= 0) [c.aw - 1, c.aw + 1].filter(i => i >= 0 && i <= 4).forEach((i, n) => { add('aw', 'A' + (n + 1), 'Tầng nhận thức', c.d.awareness, 'Viết lại cho người xem ở tầng ' + AW_ST[i][1] + (i < c.aw ? ': mở bằng vấn đề hoặc loại giải pháp, tên sản phẩm đến sau' : ': đi thẳng vào ưu đãi, giá và CTA'), 'mỗi tầng là một nhóm người xem khác, tầng hiện tại có thể đã cạn'); V[V.length - 1].sh = AW_ST[i][1]; });
+  const SH = {H1: 'Đèn sáng ngay', H2: 'Gọi đúng người xem', H5: 'Đảo giọng và chữ', S2: 'Lời hứa trước', S3: 'Rút còn 10-15 giây', S4: 'Giọng nhật ký', S5: 'Nhịp nhanh hơn', P1: 'Hứa trong 5 giây', P2: 'Chữ khớp hook', P3: 'Sản phẩm xuất hiện sớm', C1: 'CTA nêu giá', C2: 'Tên sản phẩm để cuối', O1: 'Đổi cách nêu ưu đãi', O2: 'Thêm bảo đảm'};
+  V.forEach(v => { if (v.sh) return; if (v.detail === 'Loại hook'){ const t = v.to.replace('Hook mở bằng ', '').replace(', viết thành câu khẳng định', '').replace(/ \(.*\)/, ''); v.sh = t.charAt(0).toUpperCase() + t.slice(1); } else if (v.k === 'S1') v.sh = v.detail === 'Bằng chứng' ? 'Thêm proof thật' : 'Proof lên đầu'; else v.sh = SH[v.k] || v.detail; });
+  return V;
+}
+function vgOkText(g){ const t = getThr(), R = bbRules(); return (g === 'hook' ? 'Hook rate từ ' + t.hook + '%' : g === 'script' ? 'Giữ chân từ ' + t.hold + '%' : g === 'promise' ? 'CTR từ ' + t.ctr + '%' : g === 'format' || g === 'aw' ? 'Hook rate từ ' + t.hook + '% và CP/tin nhắn tối đa ' + bbN(R.maxCpm) : 'CP/tin nhắn tối đa ' + bbN(R.maxCpm) + ' và mua/tin nhắn từ ' + R.minPm + '%') + ', đọc sau khi chi đủ ' + R.minSpend + ' triệu'; }
+function vgExpOf(c, v){ const code = vgSlug(c.title, c.x.id) + '_' + v.k; return {code, name: v.detail + ': ' + bbTrunc(v.to, 60), ad: c.title, angle: c.d.angle || '', persona: c.d.persona || '', awareness: c.d.awareness || '', format: c.d.format || '', testvar: 'detail', test: v.detail, change: bbTrunc(v.from, 90) + ' → ' + v.to, keep: ['Persona', 'Angle', 'Tầng nhận thức', 'Format', 'footage, nhạc và mọi chi tiết khác'], hyp: v.hyp, ok: vgOkText(v.g), copy: '', p: 'Trung bình', owner: '', src: 'Tự động', status: 'plan', result: ''}; }
+// ===== BẢNG TRỘN: đổi 1 ô ra biến thể, đổi nhiều ô ra ý tưởng mới =====
+const MX_COLS = [['persona', 'Persona', '#3B82F6', 'P'], ['angle', 'Angle', '#A855F7', 'G'], ['awareness', 'Tầng nhận thức', '#F97316', 'A'], ['format', 'Format', '#10B981', 'F'], ['hook', 'Hook', '#EC4899', 'H'], ['cta', 'CTA và offer', '#EAB308', 'C']];
+const MX_METRIC = {persona: 'CP/tin nhắn và mua/tin nhắn', angle: 'CTR và CP/tin nhắn', awareness: 'toàn bộ phễu', format: 'hook rate và giữ chân', hook: 'hook rate', cta: 'số tin nhắn và CR chốt'};
+let mxSel = {}, mxFor = null, mxMsg = '';
+const mxEq = (a, b) => fmKey(a) === fmKey(b);
+function mxBase(c){ return {persona: c.d.persona || '', angle: c.d.angle || '', awareness: c.aw >= 0 ? AW_ST[c.aw][1] : (c.d.awareness || ''), format: c.d.format || '', hook: c.first3s || c.hookText || '', cta: c.cta || c.offer || ''}; }
+function mxOptions(c, base){
+  const O = {};
+  const dim = k => { const m = {}; lib.forEach(x => { if (x.kind === 'bb' || !x.analysis || !x.analysis.tags) return; const v = String(bbAdDims(x)[k] || '').replace(/\s+/g, ' ').trim(); if (!v) return; const e = m[fmKey(v)] = m[fmKey(v)] || {v, n: 0, own: 0}; e.n++; if (x.kind === 'own') e.own++; }); return Object.values(m).sort((p, q) => (q.own - p.own) || (q.n - p.n)).slice(0, 7).map(e => ({v: e.v, tip: e.n + ' ad trong kho' + (e.own ? ', ' + e.own + ' ad của tôi' : ''), own: e.own > 0})); };
+  ['persona', 'angle', 'format'].forEach(k => O[k] = dim(k));
+  O.awareness = AW_ST.map(a => ({v: a[1]}));
+  const V = c ? vgRules(c) : [];
+  O.hook = V.filter(v => v.g === 'hook').map(v => ({v: v.sh, tip: v.to}));
+  if (!O.hook.length) O.hook = ['Đèn sáng ngay', 'Gọi đúng người xem', 'Hành vi quen thuộc', 'Điều phản trực giác', 'Con số cụ thể', 'Tình huống người nhận'].map(v => ({v}));
+  O.cta = V.filter(v => v.g === 'cta').map(v => ({v: v.sh, tip: v.to}));
+  if (!O.cta.length) O.cta = ['CTA nêu giá', 'Tên sản phẩm để cuối', 'Đổi cách nêu ưu đãi', 'Thêm bảo đảm'].map(v => ({v}));
+  if (base) MX_COLS.forEach(d => { const k = d[0], b = base[k]; O[k] = O[k].filter(o => !b || !mxEq(o.v, b)); O[k].unshift({v: b, base: true}); });
+  return O;
+}
+function mxFit(format, aw){ const i = awIdx(aw); if (i < 0 || !format) return null; const cl = /show\s*off|trình diễn|khoe/i.test(format) ? FIT_CLASS[0] : FIT_CLASS.find(q => q.re.test(format)); return cl ? {level: ['lệch', 'tạm', 'hợp'][cl.l[i]], note: cl.t[i]} : null; }
+function mxState(){
+  const x = lib.find(l => l.id === vgAd), ok = x && x.analysis && x.analysis.tags && !x._partial, c = ok ? vgCtx(x) : null, base = c ? mxBase(c) : null;
+  if (mxFor !== (c ? x.id : '')){ mxFor = c ? x.id : ''; mxSel = base ? Object.assign({}, base) : {}; mxMsg = ''; }
+  const O = mxOptions(c, base), diff = base ? MX_COLS.filter(d => !mxEq(mxSel[d[0]], base[d[0]])) : MX_COLS.filter(d => mxSel[d[0]]);
+  return {x, c, base, O, diff};
+}
+function vgPanel(){
+  const own = lib.filter(x => x.kind === 'own'), ext = lib.filter(x => x.kind !== 'own' && x.kind !== 'bb');
+  const opt = x => '<option value="' + esc(x.id) + '"' + (x.id === vgAd ? ' selected' : '') + '>' + esc(bbTrunc(String(x.title).replace(/\s+/g, ' '), 80)) + '</option>';
+  let h = '<div style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px"><select id="vgsel" style="width:100%;padding:7px 9px"><option value="">Không chọn ad gốc (lên ý tưởng từ đầu)</option>' + (own.length ? '<optgroup label="Ad của tôi">' + own.map(opt).join('') + '</optgroup>' : '') + (ext.length ? '<optgroup label="Ad bên ngoài">' + ext.map(opt).join('') + '</optgroup>' : '') + '</select>';
+  const x0 = lib.find(l => l.id === vgAd);
+  if (x0 && (vgLoading || x0._partial)) return h + '<p class="muted" style="margin:8px 0 0">Đang tải phân tích của ad...</p></div>';
+  if (x0 && !(x0.analysis && x0.analysis.tags)) return h + '<p class="muted" style="margin:8px 0 0">Ad này chưa có phân tích nên chưa dùng làm ad gốc được.</p></div>';
+  const S = mxState(), base = S.base;
+  if (S.c){ const dg = S.c.own ? diagnose(S.x.metrics, getThr()) : null; if (dg) h += '<div style="margin:10px 0 0;font-size:13px"><b>' + esc(dg.title) + '.</b> <span class="muted">' + esc(dg.why) + ' ' + esc(dg.fix) + '</span></div>'; }
+  h += '<div style="display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));gap:10px;margin-top:12px;overflow-x:auto">' + MX_COLS.map(d => {
+    const k = d[0], col = d[2];
+    return '<div><div style="font-weight:800;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;border-bottom:3px solid ' + col + ';padding-bottom:4px;margin-bottom:6px">' + d[1] + '</div>' + S.O[k].map((o, i) => {
+      const on = o.base ? (base && mxEq(mxSel[k], base[k])) : (mxSel[k] && mxEq(mxSel[k], o.v)), changed = on && !o.base && base;
+      return '<button data-mx="' + k + '|' + i + '" title="' + esc(o.tip || o.v || '') + '" style="display:block;width:100%;text-align:left;cursor:pointer;margin-bottom:5px;border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.35;font-weight:' + (on ? 700 : 500) + ';border:1px ' + (o.base && !o.v ? 'dashed' : 'solid') + ' ' + (on ? col : 'var(--line)') + ';background:' + (changed ? col : on ? 'rgba(128,128,128,.18)' : 'transparent') + ';color:' + (changed ? '#111' : 'inherit') + '">' + (o.base ? '★ ' : '') + (o.v ? esc(bbTrunc(o.v, 46)) : '<span style="color:#F59E0B">chưa ghi</span>') + (o.own ? ' <span style="color:var(--ok)">●</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }).join('') + '</div>';
+  const n = S.diff.length, names = S.diff.map(d => d[1]).join(', ');
+  const fit = mxFit(mxSel.format, mxSel.awareness), same = lib.filter(l => l.kind !== 'bb' && l.analysis && l.analysis.tags && ['persona', 'angle', 'format'].every(k => mxSel[k] && mxEq(bbAdDims(l)[k], mxSel[k])) && awIdx(bbAdDims(l).awareness) === awIdx(mxSel.awareness)).length;
+  const line = MX_COLS.map(d => '<span style="border-bottom:2px solid ' + d[2] + ';padding-bottom:1px">' + (mxSel[d[0]] ? esc(bbTrunc(mxSel[d[0]], 40)) : '<span class="muted">?</span>') + '</span>').join(' <span class="muted">·</span> ');
+  const SEGS = [['Người xem', ['persona', 'awareness']], ['0-3 giây · mở đầu', ['hook']], ['Thân video', ['angle', 'format']], ['Kết', ['cta']]];
+  const phone = (vals, cmp, title) => '<div style="flex:none"><div class="muted" style="text-align:center;margin-bottom:5px;font-weight:700">' + title + '</div><div style="width:220px;border:1px solid var(--line);border-radius:18px;padding:9px;background:var(--card)">' + SEGS.map(sg => { const ch = cmp ? sg[1].filter(k => !mxEq(vals[k], cmp[k])) : [], col = ch.length ? MX_COLS.find(d => d[0] === ch[0])[2] : ''; return '<div style="border:' + (col ? '2px solid ' + col : '1px solid var(--line)') + ';border-radius:10px;padding:7px 9px;margin-bottom:7px;min-height:58px"><div class="muted" style="font-size:11px;display:flex;justify-content:space-between"><span>' + sg[0] + '</span>' + (col ? '<b style="color:' + col + '">ĐỔI</b>' : '') + '</div>' + sg[1].map(k => { const d = MX_COLS.find(q => q[0] === k), c2 = cmp && !mxEq(vals[k], cmp[k]); return '<div style="font-size:12.5px;line-height:1.4;margin-top:3px;' + (c2 ? 'font-weight:700;color:' + d[2] : '') + '"><span class="muted" style="font-size:11px;font-weight:400">' + d[1] + ': </span>' + (vals[k] ? esc(bbTrunc(vals[k], 60)) : '<span style="color:#F59E0B">chưa ghi</span>') + '</div>'; }).join('') + '</div>'; }).join('') + '</div></div>';
+  const phones = '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0">' + (base ? phone(base, null, 'Ad gốc') + '<div class="muted" style="font-size:24px">→</div>' : '') + phone(mxSel, base, base ? (n === 0 ? 'Chưa đổi gì' : n === 1 ? 'Biến thể' : 'Ý tưởng mới') : 'Ý tưởng mới') + '</div>';
+  let kind, tone, note;
+  if (base && n === 0){ kind = 'AD GỐC'; tone = 'var(--mut)'; note = 'Bấm một ô khác trong bất kỳ cột nào để ra biến thể. ★ là ô của ad gốc.'; }
+  else if (base && n === 1){ kind = 'BIẾN THỂ · đổi 1 ô: ' + names; tone = S.diff[0][2]; note = 'Giữ nguyên ' + MX_COLS.filter(d => d !== S.diff[0]).map(d => d[1]).join(', ') + '. Đọc kết quả bằng ' + MX_METRIC[S.diff[0][0]] + '.' + (/persona|angle|awareness|format/.test(S.diff[0][0]) ? ' Đây là thay đổi lớn: cần chỉnh hook và thân video cho khớp.' : ''); }
+  else if (base){ kind = 'Ý TƯỞNG MỚI · đổi ' + n + ' ô: ' + names; tone = '#F59E0B'; note = 'Đổi từ 2 ô trở lên thì không biết ô nào tạo ra kết quả. Coi đây là ad mới (phần 20% thử angle hoặc persona mới), không phải biến thể của ad gốc.'; }
+  else { kind = 'Ý TƯỞNG MỚI'; tone = '#F59E0B'; note = n < 4 ? 'Chọn ít nhất Persona, Angle, Tầng nhận thức và Format để thành một ý tưởng.' : 'Ý tưởng chưa có số liệu, chạy như một thử nghiệm mới.'; }
+  h += '<div style="margin-top:12px;border-left:4px solid ' + tone + ';background:rgba(128,128,128,.08);border-radius:0 10px 10px 0;padding:10px 14px"><div style="font-weight:800;font-size:13px;color:' + tone + '">' + esc(kind) + '</div>' + phones + '<div class="muted">' + esc(note) + '</div>' +
+    (fit ? '<div style="font-size:12.5px;margin-top:4px;color:' + (fit.level === 'hợp' ? 'var(--ok)' : fit.level === 'tạm' ? '#F59E0B' : 'var(--warn)') + '">Format với tầng nhận thức: ' + fit.level + '. <span class="muted">' + esc(fit.note) + '</span></div>' : '') +
+    ((!base || n) && mxSel.persona && mxSel.angle && mxSel.format ? '<div class="muted" style="margin-top:4px">' + (same ? 'Kho ad đã có ' + same + ' ad cùng Persona, Angle, Tầng và Format này.' : 'Kho ad chưa có ad nào cùng Persona, Angle, Tầng và Format này: đây là ô trống.') + '</div>' : '') +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">' + ((base ? n > 0 : n >= 4) ? '<button class="pri" id="mxsave" style="padding:6px 14px;font-size:13px">Lưu vào bảng theo dõi</button>' : '') + (base ? '<button class="sec" data-mxrand="1" style="padding:6px 14px;font-size:13px">Trộn ngẫu nhiên 1 ô</button>' : '') + '<button class="sec" data-mxrand="idea" style="padding:6px 14px;font-size:13px">Ý tưởng mới ngẫu nhiên</button>' + (base && n ? '<button class="ghost" data-mxrand="reset" style="padding:6px 14px;font-size:13px">Về ad gốc</button>' : '') + '<button class="ghost" id="mxcopy" style="padding:6px 14px;font-size:13px">Copy</button><span class="muted" id="mxmsg">' + esc(mxMsg) + '</span></div></div>';
+  return h + '<div class="muted" style="margin-top:8px">★ ô của ad gốc · <span style="color:var(--ok)">●</span> đã có trong ad của tôi · rê chuột vào ô để xem mô tả đầy đủ.</div></div>';
+}
+function vgPick(id){
+  vgAd = id; const x = lib.find(l => l.id === id);
+  if (x && x._partial){ vgLoading = true; api('get', {id: id}).then(f => { Object.assign(x, f); delete x._partial; }).catch(() => {}).then(() => { vgLoading = false; delete x._partial; if (!$('exps').classList.contains('hidden')) renderExpPage(); }); }
+}
+function bindVG(box){
+  const s = box.querySelector('#vgsel'); if (s) s.onchange = () => { vgPick(s.value); renderExpPage(); };
+  if (!box.querySelector('[data-mx]')) return;
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  box.querySelectorAll('[data-mx]').forEach(b => b.onclick = () => { const S = mxState(), p = b.dataset.mx.split('|'), o = S.O[p[0]][Number(p[1])]; mxSel[p[0]] = !S.base && mxSel[p[0]] && mxEq(mxSel[p[0]], o.v) ? '' : o.v; mxMsg = ''; renderExpPage(); });
+  box.querySelectorAll('[data-mxrand]').forEach(b => b.onclick = () => {
+    const S = mxState(), m = b.dataset.mxrand, alt = k => S.O[k].filter(o => !o.base && o.v);
+    if (S.base) mxSel = Object.assign({}, S.base);
+    if (m === '1'){ const d = rnd(MX_COLS.filter(d => alt(d[0]).length)); if (d) mxSel[d[0]] = rnd(alt(d[0])).v; }
+    else if (m === 'idea'){ const ks = ['persona', 'angle', 'format', 'awareness', 'hook'].filter(k => alt(k).length).sort(() => Math.random() - .5).slice(0, S.base ? 2 + Math.floor(Math.random() * 2) : 5); ks.forEach(k => { mxSel[k] = rnd(alt(k)).v; }); }
+    mxMsg = ''; renderExpPage();
+  });
+  const text = S => (S.c ? 'Ad gốc: ' + S.c.title + '\n' : '') + MX_COLS.map(d => d[1] + ': ' + (mxSel[d[0]] || 'chưa chọn') + (S.base && !mxEq(mxSel[d[0]], S.base[d[0]]) ? '  (đổi từ: ' + (S.base[d[0]] || 'chưa ghi') + ')' : '')).join('\n');
+  const cp = box.querySelector('#mxcopy'); if (cp) cp.onclick = async () => { const ok = await copyClip(text(mxState())); cp.textContent = ok ? 'Đã copy' : 'Không copy được'; };
+  const sv = box.querySelector('#mxsave'); if (sv) sv.onclick = async () => {
+    const S = mxState(), n = S.diff.length, one = S.base && n === 1, E = BB.exps = BB.exps || [], snap = JSON.stringify(BB);
+    const pre = (S.c ? vgSlug(S.c.title, S.c.x.id) : 'IDEA') + '_' + (one ? S.diff[0][3] : 'MIX'); let i = 1; while (E.some(e => e.code === pre + i)) i++;
+    const k = one ? S.diff[0][0] : '', chg = S.diff.map(d => d[1] + ': ' + (S.base ? (S.base[d[0]] || 'chưa ghi') + ' → ' : '') + mxSel[d[0]]).join('; ');
+    E.push({code: pre + i, name: (one ? 'Biến thể ' + S.diff[0][1] : 'Ý tưởng mới') + ': ' + bbTrunc(S.diff.map(d => mxSel[d[0]]).join(' + '), 70), ad: S.c ? S.c.title : '', angle: mxSel.angle || '', persona: mxSel.persona || '', awareness: mxSel.awareness || '', format: mxSel.format || '', testvar: /^(persona|angle|awareness|format)$/.test(k) ? k : 'detail', test: one ? S.diff[0][1] : S.diff.map(d => d[1]).join(', '), change: chg, keep: S.base ? MX_COLS.filter(d => S.diff.indexOf(d) < 0).map(d => d[1]) : [], hyp: one ? 'Đổi ' + S.diff[0][1].toLowerCase() + ' sang "' + mxSel[k] + '", giữ nguyên phần còn lại, để cải thiện ' + MX_METRIC[k] + '.' : 'Tổ hợp mới chưa có số liệu, chạy để xem có đáng làm biến thể tiếp không.', ok: vgOkText(k === 'hook' ? 'hook' : k === 'cta' ? 'cta' : 'format'), copy: '', p: 'Trung bình', owner: '', src: 'Bảng trộn', status: 'plan', result: ''});
+    try{ await bbSave(); mxMsg = 'Đã lưu ' + pre + i + '.'; renderExpPage(); }catch(err){ BB = JSON.parse(snap); mxMsg = 'Không lưu được: ' + (err.message || err); renderExpPage(); }
+  };
+}
 function renderExpPage(){
   bbEnsureBB(); const box = $('expbox');
-  box.innerHTML = '<div class="card"><h2>Lắp ghép: ghép biến + khối thành brief, theo dõi thử nghiệm</h2><p class="muted" style="margin:0 0 10px">Lấy 1 biến (Angle, Persona, Format hoặc Tầng nhận thức) từ Kho ad rồi lắp với khối đã validate để ra brief. Thử nghiệm đã lưu được theo dõi bên dưới.</p>' + bbExpTab() + '</div>';
-  bindBB(box);
+  box.innerHTML = '<div class="card"><h2>Bảng trộn: lên ý tưởng và tạo biến thể</h2><p class="muted" style="margin:0 0 10px">Mỗi cột là một thành phần của ad. Đổi 1 ô ra biến thể, đổi nhiều ô ra ý tưởng mới.</p>' + vgPanel() + bbExpTab() + '</div>';
+  bindBB(box); bindVG(box);
 }
-function goExp(){ bbBuilderOpen = true; document.querySelector('.tab[data-t="exp"]').click(); setTimeout(() => { const e = document.getElementById('bbbuilder'); if (e) e.scrollIntoView({block: 'start'}); }, 350); }
+function goExp(){ document.querySelector('.tab[data-t="exp"]').click(); setTimeout(() => { window.scrollTo(0, 0); }, 350); }
 let bbMxLayer = 'all';
 const AW_ST = [['UNAWARE', 'Unaware'], ['PROBLEM', 'Problem aware'], ['SOLUTION', 'Solution aware'], ['PRODUCT', 'Product aware'], ['MOST', 'Most aware']];
 const awIdx = v => { const k = bbNorm(v); for (let i = 0; i < 5; i++) if (k.indexOf(AW_ST[i][0]) === 0) return i; return -1; };
@@ -1005,7 +1150,7 @@ function bbExtSection(){
   const byRole = {}; E.forEach(e => (byRole[e.role] = byRole[e.role] || []).push(e));
   const body = BB_DIMS.map(d => byRole[d[2]] ? '<div style="margin-bottom:14px"><div style="font-weight:800;margin-bottom:6px">' + d[2] + ' <span class="muted" style="font-weight:400;font-size:12px">- ' + byRole[d[2]].length + ' khối từ ad ngoài</span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">' + byRole[d[2]].map(e => {
     const id = e.role + '|' + e.name, open = bbExtOpen === id;
-    return '<div style="background:#fff;border:1px dashed #6B5CE7;border-radius:10px;padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:6px"><b style="font-size:13px;line-height:1.3">' + esc(e.name) + '</b><span class="pill">' + e.ads.length + ' ad</span></div><div class="muted" style="font-size:12px;margin:3px 0 6px">Chưa có số liệu của tôi</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sec" data-extuse="' + esc(id) + '" style="padding:3px 10px;font-size:12px">+ lắp ghép</button><button class="ghost" data-extopen="' + esc(id) + '" style="padding:3px 10px;font-size:12px">' + (open ? 'Ẩn ad' : 'Xem ad') + '</button></div>' + (open ? '<div style="margin-top:6px;font-size:12.5px">' + e.ads.map(a => '<div><a href="#" data-extad="' + esc(a.id) + '" style="color:inherit">' + esc(bbTrunc(a.title, 46)) + '</a></div>').join('') + '</div>' : '') + '</div>';
+    return '<div style="background:#fff;border:1px dashed #6B5CE7;border-radius:10px;padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:6px"><b style="font-size:13px;line-height:1.3">' + esc(e.name) + '</b><span class="pill">' + e.ads.length + ' ad</span></div><div class="muted" style="font-size:12px;margin:3px 0 6px">Chưa có số liệu của tôi</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="ghost" data-extopen="' + esc(id) + '" style="padding:3px 10px;font-size:12px">' + (open ? 'Ẩn ad' : 'Xem ad') + '</button></div>' + (open ? '<div style="margin-top:6px;font-size:12.5px">' + e.ads.map(a => '<div><a href="#" data-extad="' + esc(a.id) + '" style="color:inherit">' + esc(bbTrunc(a.title, 46)) + '</a></div>').join('') + '</div>' : '') + '</div>';
   }).join('') + '</div></div>' : '').join('');
   return '<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:14px"><div style="font-size:15px;font-weight:800;margin-bottom:2px">Khối từ ad bên ngoài (' + E.length + ')</div><p class="muted" style="margin:0 0 10px">Tự lấy từ phân tích của các ad bên ngoài trong Kho ad. Đây là ý tưởng chưa có số liệu của bạn, nên khi lắp ghép chúng luôn là biến test.</p>' + body + '</div>';
 }
@@ -1046,7 +1191,7 @@ function bbRepoTable(list){
   const sortSel = '<select data-rf="sort">' + [['new', 'Mới thêm'], ['spend', 'Chi tiêu cao'], ['pm', 'Mua/tin nhắn cao'], ['hook', 'Hook cao'], ['name', 'Tên A-Z']].map(o => '<option value="' + o[0] + '"' + (bbF.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
   const thead = '<thead><tr class="h1"><th></th><th>Ad (bấm để xem phân tích)</th><th>Persona</th><th>Angle</th><th>Tầng nhận thức</th><th>Format</th><th>Số liệu</th><th></th></tr><tr class="h2"><th></th><th><input type="text" data-rfq value="' + esc(bbF.q) + '" placeholder="Tìm tên ad, angle, persona..."><div class="fr">' + hs('src', [['own', 'Của tôi'], ['ext', 'Bên ngoài']], bbF.src) + hs('cl', [['yes', 'Có phần Claude'], ['no', 'Chưa có Claude']], bbF.cl) + '</div></th><th>' + hs('persona', distinct('persona'), bbF.persona) + '</th><th>' + hs('angle', distinct('angle'), bbF.angle) + '</th><th>' + hs('aw', distinct('awareness'), bbF.aw) + '</th><th>' + hs('format', distinct('format'), bbF.format) + '</th><th>' + sortSel + '</th><th><button class="ghost" data-rfclear>Xóa lọc</button><div id="rf-count"></div></th></tr></thead>';
   const awColor = v => { const k = bbNorm(v); return k.indexOf('PROBLEM') === 0 ? '#FEF3C7' : k.indexOf('SOLUTION') === 0 ? '#DBEAFE' : k.indexOf('PRODUCT') === 0 ? '#DCFCE7' : k.indexOf('MOST') === 0 ? '#FCE7F3' : '#E5E7EB'; };
-  const cell = (a, k) => '<td style="white-space:normal;vertical-align:top;font-size:14px">' + (a.d[k] ? (k === 'awareness' ? '<span style="background:' + awColor(a.d[k]) + ';color:#1a1a1a;border-radius:8px;padding:2px 8px">' + esc(a.d[k]) + '</span>' : esc(bbTrunc(a.d[k], 80))) : '<span class="muted">-</span>') + (a.d[k] ? '<button class="mini" data-repouse="' + esc(a.x.id) + '|' + k + '" title="Lấy làm biến test và mở Lắp ghép">+ lắp ghép</button>' : '') + '</td>';
+  const cell = (a, k) => '<td style="white-space:normal;vertical-align:top;font-size:14px">' + (a.d[k] ? (k === 'awareness' ? '<span style="background:' + awColor(a.d[k]) + ';color:#1a1a1a;border-radius:8px;padding:2px 8px">' + esc(a.d[k]) + '</span>' : esc(bbTrunc(a.d[k], 80))) : '<span class="muted">-</span>') + (a.d[k] ? '<button class="mini" data-repouse="' + esc(a.x.id) + '|' + k + '" title="Mở tab Biến thể với ad này">+ biến thể</button>' : '') + '</td>';
   const rows = A.map(a => {
     const th = (a.x.thumbs || [])[0]; const w = a.w;
     const num = w ? '<div style="font-size:13px;line-height:1.7">Chi <b>' + bbN(Number(w.spend) / 1e6) + ' tr</b><br>Hook <b style="color:' + bbCol('hook', w.hook) + '">' + bbP(w.hook) + '</b><br>Mua/tin nhắn <b style="color:' + bbCol('pm', w.pm) + '">' + bbP(w.pm) + '</b></div>' : '<span class="muted" style="font-size:13px">' + (a.own ? 'chưa có số liệu' : '-') + '</span>';
@@ -1321,7 +1466,7 @@ function bbExpTab(){
       '<div style="margin-top:8px;border-top:1px dashed #E4E0F2;padding-top:8px"><div style="font-size:11.5px;font-weight:700;margin-bottom:4px">Số liệu thực tế</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">' + mi('spend', 'Chi tiêu (triệu)', 90) + mi('cpm', 'CP/tin nhắn (VND)', 100) + mi('hook', 'Hook (%)', 70) + mi('hold', 'Giữ chân (%)', 75) + mi('pm', 'Mua/tin nhắn (%)', 100) + mi('orders', 'Đơn thật', 75) + '<span style="margin-bottom:2px">' + bbVdHtml(e) + '</span></div></div>' +
       '<input type="text" data-expres="' + e._i + '" value="' + esc(e.result || '') + '" placeholder="Kết quả / bài học (hook rate, chi phí tin nhắn...)" style="margin-top:8px;width:100%;padding:5px 8px;font-size:12.5px"></div>';
   };
-  return bbDLs() + bbBuilderPanel() + '<p class="muted" style="margin:0 0 8px">Mỗi thử nghiệm đổi MỘT biến (ô tím). Nhập số liệu thực tế để công cụ so với luật chốt; đổi trạng thái khi bạn quyết định.</p>' + rules + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + chips + '<button class="pri" data-exnew style="padding:5px 12px;font-size:12px;margin-left:auto">+ Thêm thử nghiệm</button></div>' + (bbEdit === 'new' ? bbExForm({}, 'new') : '') + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:12px;align-items:start">' + (L.map(card).join('') || '<p class="muted">Chưa có thử nghiệm nào trong mục này.</p>') + '</div>';
+  return bbDLs() + '<div style="font-size:15px;font-weight:800;margin:4px 0 6px">Bảng theo dõi biến thể</div><p class="muted" style="margin:0 0 8px">Mỗi thử nghiệm đổi MỘT biến (ô tím). Nhập số liệu thực tế để công cụ so với luật chốt; đổi trạng thái khi bạn quyết định.</p>' + rules + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + chips + '<button class="pri" data-exnew style="padding:5px 12px;font-size:12px;margin-left:auto">+ Thêm thử nghiệm</button></div>' + (bbEdit === 'new' ? bbExForm({}, 'new') : '') + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:12px;align-items:start">' + (L.map(card).join('') || '<p class="muted">Chưa có thử nghiệm nào trong mục này.</p>') + '</div>';
 }
 function bbHtml(){
   const head = '<h2>Building Blocks của tôi</h2>';
@@ -1420,10 +1565,7 @@ function bindBB(el){
   el.querySelectorAll('[data-extuse]').forEach(b => b.onclick = e => { e.stopPropagation(); const p = b.dataset.extuse.split('|'), dd = BB_DIMS.find(d => d[2] === p[0]); if (!dd) return; bbCon = bbConNew(); BB_DIMS.forEach(d2 => { if (d2[0] === dd[0]) bbCon[dd[0]] = p.slice(1).join('|'); else { const bv = bbBestVal(d2[2]); bbCon[d2[0]] = bv ? bv.name : ''; } }); bbCon.testvar = dd[0]; goExp(); });
   el.querySelectorAll('[data-repouse]').forEach(b => b.onclick = () => {
     const p = b.dataset.repouse.split('|'); const x = lib.find(l => l.id === p[0]); if (!x) return;
-    const d = bbAdDims(x), key = p[1];
-    bbCon = bbConNew(); bbCon.ad = String(x.title).replace(/\s+/g, ' ').trim();
-    BB_DIMS.forEach(dd => { if (dd[0] === key) bbCon[key] = d[key] || ''; else { const bv = bbBestVal(dd[2]); bbCon[dd[0]] = bv ? bv.name : ''; } });
-    bbCon.testvar = key; goExp();
+    vgPick(x.id); goExp();
   });
   el.querySelectorAll('[data-bn]').forEach(r => r.onclick = () => { bbOpen = bbOpen === r.dataset.bn ? '' : r.dataset.bn; bbRe(); });
   el.querySelectorAll('[data-winsort]').forEach(b => b.onclick = () => { bbWinSort = b.dataset.winsort; bbRe(); });
