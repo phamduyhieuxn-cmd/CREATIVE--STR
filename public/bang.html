@@ -261,6 +261,10 @@ function pruneBraces(){
   const dead=S.nodes.filter(n=>n.type==='brace'&&!(n.m||[]).some(byId));
   if(dead.length){const ids=new Set(dead.map(n=>n.id));S.nodes=S.nodes.filter(n=>!ids.has(n.id));S.edges=S.edges.filter(e=>!ids.has(e.from)&&!ids.has(e.to));sel.forEach(i=>{if(ids.has(i))sel.delete(i)})}
   S.nodes.forEach(n=>{if(n.type==='brace')updBrace(n)});
+  /* xoá biến thể thì nhãn V và màu cam trên ý gốc cũng mất theo */
+  const live={};S.nodes.forEach(v=>{if(v.vtag&&v.vitem)(live[v.vitem]=live[v.vitem]||new Set()).add(v.vtag)});
+  S.nodes.forEach(n=>{if(!n.tags)return;const ok=live[n.id]||new Set(),t=n.tags.filter(x=>ok.has(x));
+    if(t.length!==n.tags.length){if(t.length)n.tags=t;else{delete n.tags;delete n.hl}}});
 }
 function relGeom(a,b){
   const bo=a.type==='brace'?{tip:[a.x+a.w,a.y+a.h/2]}:null;
@@ -524,7 +528,8 @@ function makeVariant(){
   if(br){r=byId(br.m[0])&&rootOf(byId(br.m[0]))}
   else{r=rootOf(n);br=S.nodes.find(b=>b.type==='brace'&&b.m.includes(r.id))||mkBrace([r.id])}
   if(!r)return;
-  const k=S.edges.filter(e=>e.rel&&e.from===br.id).length+1;
+  const prevV=S.edges.filter(e=>e.rel&&e.from===br.id).map(e=>byId(e.to)).filter(Boolean);
+  const k=Math.max(prevV.length,...prevV.map(x=>+((/^V(\d+)/.exec(x.vtag||'')||[])[1]||0)))+1;
   const num=(/^\s*(\d+)/.exec(r.text||'')||[])[1]||'';
   updBrace(br);
   const all=S.nodes.filter(t=>t.type!=='brace'&&(br.m.includes(t.id)||br.m.some(mid=>{const mm=byId(mid);return mm&&subtree(mm).has(t)})));
@@ -545,6 +550,7 @@ function makeVariant(){
   const chg=mk(v,item?'ĐỔI '+itemName:'ĐỔI (chỉ 1 thứ)');chg.hl=true;
   const ov=item?[...kidsOf(item,'e'),...kidsOf(item,'w')][0]:null;
   const nv=mk(chg,(ov?tr(T(ov.text),40):'…')+' ⇒ …');nv.hl=true;
+  v.vtag='V'+k;v.vitem=item?item.id:null;
   if(item){item.hl=true;item.tags=(item.tags||[]).concat('V'+k)}
   S.nodes.forEach(fitNode);placeKids(v,'e');
   const e={id:id(),from:br.id,to:v.id,rel:true,ah:'end',label:'biến thể'};S.edges.push(e);
