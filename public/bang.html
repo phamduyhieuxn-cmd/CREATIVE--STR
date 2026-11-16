@@ -151,6 +151,8 @@ const ICON={
  hand:'<path d="M8 12V6a1.5 1.5 0 013 0v5m0-1V4.5a1.5 1.5 0 013 0V11m0-4a1.5 1.5 0 013 0v7a6 6 0 01-6 6h-1a6 6 0 01-4.6-2.2L4 14.5a1.6 1.6 0 012.4-2L8 14"/>',
  sticky:'<path d="M4 4h16v11l-5 5H4z"/><path d="M15 20v-5h5"/>',
  text:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+ brace:'<path d="M9 4q-3 0-3 3v2q0 3-3 3 3 0 3 3v2q0 3 3 3M13 12h8M18 9l3 3-3 3"/>',
+ variant:'<rect x="4" y="9" width="11" height="11" rx="2"/><path d="M9 5h8a2 2 0 012 2v8M9.5 14.5h6M12.5 11.5v6"/>',
  imply:'<circle cx="5" cy="12" r="2"/><path d="M8 9h7M8 15h7M17 8l4 4-4 4"/>',
  connect:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h4a2 2 0 002-2V7a2 2 0 012-2h2"/>',
  image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 9"/>',
@@ -162,7 +164,7 @@ const ICON={
  table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',
  link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'
 };
-const SPECIAL=new Set(['comment','frame','table','draw']);
+const SPECIAL=new Set(['comment','frame','table','draw','brace']);
 const DEF={comment:[190,48],frame:[360,240],table:[300,120],draw:[10,10],rect:[160,80],round:[160,80],ellipse:[160,90],diamond:[170,110],para:[170,80],hex:[170,90],cyl:[120,110],sticky:[180,160],text:[140,40]};
 const WIDTH_PAD={diamond:.22,ellipse:.13};
 let S={nodes:[],edges:[],view:{x:0,y:0,k:1},title:'Sơ đồ không tên'};
@@ -248,7 +250,32 @@ function roundedPath(p,r){
   }
   return d+'L'+p[p.length-1].join(' ');
 }
+/* ngoặc } là một ý đặc biệt (type brace) ôm các ý trong m; hình dạng tự tính theo vị trí các ý đó */
+function updBrace(b){
+  const ms=(b.m||[]).map(byId).filter(Boolean);if(!ms.length)return false;
+  const t=[];ms.forEach(m=>{t.push(m);if(isMap())subtree(m).forEach(k=>t.push(k))});
+  const top=Math.min(...t.map(n=>n.y))-4,bot=Math.max(...t.map(n=>n.y+n.h))+4,x=Math.max(...t.map(n=>n.x+n.w))+16;
+  b.x=Math.round(x);b.y=Math.round(top);b.w=26;b.h=Math.round(bot-top);return true;
+}
+function pruneBraces(){
+  const dead=S.nodes.filter(n=>n.type==='brace'&&!(n.m||[]).some(byId));
+  if(dead.length){const ids=new Set(dead.map(n=>n.id));S.nodes=S.nodes.filter(n=>!ids.has(n.id));S.edges=S.edges.filter(e=>!ids.has(e.from)&&!ids.has(e.to));sel.forEach(i=>{if(ids.has(i))sel.delete(i)})}
+  S.nodes.forEach(n=>{if(n.type==='brace')updBrace(n)});
+}
 function relGeom(a,b){
+  const bo=a.type==='brace'?{tip:[a.x+a.w,a.y+a.h/2]}:null;
+  if(bo&&b.y>bo.tip[1]+20){
+    const p0=bo.tip,p1=[b.x+b.w/2,b.y-4],dy=p1[1]-p0[1],by=p1[1]-11,c1=[p0[0],p0[1]+dy*.4],c2=[p1[0],by-dy*.4];
+    return{d:`M${p0[0]} ${p0[1]}C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p1[0]} ${by}`,mid:[(p0[0]+3*c1[0]+3*c2[0]+p1[0])/8,(p0[1]+3*c1[1]+3*c2[1]+p1[1])/8],ends:[p0,p1],arrow:`${p1[0]},${p1[1]} ${p1[0]-5.5},${by} ${p1[0]+5.5},${by}`};
+  }
+  if(bo){/* ý đích không nằm dưới: vẫn xuất phát từ đầu nhọn dấu ngoặc, vào cạnh bên của ý đích */
+    const p0=bo.tip,right=b.x+b.w/2>=p0[0],p1=right?[b.x-4,b.y+b.h/2]:[b.x+b.w+4,b.y+b.h/2],dx=p1[0]-p0[0],bx=p1[0]+(right?-11:11),c1=[p0[0]+dx*.5,p0[1]],c2=[bx-dx*.5,p1[1]];
+    return{d:`M${p0[0]} ${p0[1]}C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${bx} ${p1[1]}`,mid:[(p0[0]+3*c1[0]+3*c2[0]+p1[0])/8,(p0[1]+3*c1[1]+3*c2[1]+p1[1])/8],ends:[p0,p1],arrow:`${p1[0]},${p1[1]} ${bx},${p1[1]-5.5} ${bx},${p1[1]+5.5}`};
+  }
+  if(b.y>a.y+a.h+20&&!bo){
+    const p0=[a.x+a.w/2,a.y+a.h+3],p1=[b.x+b.w/2,b.y-4],dy=p1[1]-p0[1],c1=[p0[0],p0[1]+dy*.45],c2=[p1[0],p1[1]-dy*.45],by=p1[1]-11;
+    return{d:`M${p0[0]} ${p0[1]}C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p1[0]} ${by}`,mid:[(p0[0]+3*c1[0]+3*c2[0]+p1[0])/8,(p0[1]+3*c1[1]+3*c2[1]+p1[1])/8],ends:[p0,p1],arrow:`${p1[0]},${p1[1]} ${p1[0]-5.5},${by} ${p1[0]+5.5},${by}`};
+  }
   const ac=[a.x+a.w/2,a.y+a.h/2],bc=[b.x+b.w/2,b.y+b.h/2];
   const q0=border(a,bc[0],bc[1]),q1=border(b,ac[0],ac[1]),dx=q1[0]-q0[0],dy=q1[1]-q0[1],L=Math.hypot(dx,dy)||1;
   const u=[dx/L,dy/L],p0=[q0[0]+u[0]*4,q0[1]+u[1]*4],p1=[q1[0]-u[0]*4,q1[1]-u[1]*4];
@@ -365,6 +392,9 @@ function nodeSVG(n,selected){
     const ph=!(n.text||'').trim()&&!exporting,L=ph?['Viết bình luận…']:wrap(n.text,n.w-52,`13px ${FONT}`);
     n.h=Math.max(44,Math.round(L.length*17+18));
     o=`<rect width="${n.w}" height="${n.h}" rx="12" fill="#4c1d95" stroke="#8b5cf6" stroke-width="${selected?2.4:1.4}"/><path d="M13 11h16v11H21l-4 4v-4h-4z" fill="none" stroke="#c4b5fd" stroke-width="1.6" stroke-linejoin="round" transform="translate(0 ${Math.round(n.h/2-18)})"/><text class="nodeTxt" font-family='${FONT}' font-size="13" style="fill:${ph?'#a78bfa':'#fff'}">`+L.map((l,i)=>`<tspan x="40" y="${15+i*17+7}">${esc(l)}</tspan>`).join('')+'</text>';
+  }else if(n.type==='brace'){
+    const h=n.h,m=h/2,q=Math.max(6,Math.min(14,h/4)),d=`M0 0Q12 0 12 ${q}L12 ${m-q}Q12 ${m} 26 ${m}Q12 ${m} 12 ${m+q}L12 ${h-q}Q12 ${h} 0 ${h}`;
+    o=`<path d="${d}" fill="none" stroke="transparent" stroke-width="16"/><path d="${d}" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`+dash;
   }else if(n.type==='frame'){
     const ph=!(n.text||'').trim()&&!exporting;
     o=`<rect width="${n.w}" height="${n.h}" rx="14" fill="${dk?'rgba(148,163,184,.06)':'rgba(100,116,139,.05)'}" stroke="${selected?'#3b82f6':(dk?'#52525b':'#94a3b8')}" stroke-width="${selected?2:1.5}" stroke-dasharray="${selected?'':'7 5'}" pointer-events="visibleStroke"/><rect x="0" y="-26" width="${Math.max(80,n.w*.6)}" height="26" fill="transparent"/><text class="nodeTxt" x="2" y="-9" font-family='${FONT}' font-size="14" font-weight="700" style="fill:${ph?'#6b7280':(dk?'#d4d4d8':'#475569')}">${esc(ph?'Khung nhóm':n.text)}</text>`;
@@ -392,6 +422,7 @@ function bboxOf(ids){
 function render(){
   const MP=isMap();document.body.classList.toggle('dark',MP);document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',(b.dataset.mode==='map')===MP));
   if(MP)S.nodes.forEach(fitNode);
+  pruneBraces();
   const v=S.view,k=v.k;
   world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${k})`);
   cv.style.backgroundSize=`${24*k}px ${24*k}px`;cv.style.backgroundPosition=`${v.x}px ${v.y}px`;
@@ -447,7 +478,7 @@ let raf=0;function requestRender(){if(raf)return;raf=requestAnimationFrame(()=>{
 const TOOLGROUPS=[
  [['mode:map','Mind map: chữ + nhánh cong',ICON.mm],['mode:flow','Sơ đồ: khối + mũi tên',ICON.flow]],
  [['select','Chọn (V)',ICON.select],['hand','Di chuyển bảng (H hoặc giữ Space)',ICON.hand],['comment','Bình luận (M)',ICON.comment]],
- [['shape','Hình khối (R)',''],['sticky','Ghi chú dán (S)',ICON.sticky],['connect','Nối đường (C)',ICON.connect],['imply','Dấu suy ra ⇒ (Y): kéo từ ý này sang ý kia',ICON.imply],['text','Chữ (T)',ICON.text]],
+ [['shape','Hình khối (R)',''],['sticky','Ghi chú dán (S)',ICON.sticky],['connect','Nối đường (C)',ICON.connect],['imply','Dấu suy ra ⇒ (Y): kéo từ ý này sang ý kia',ICON.imply],['brace','Ngoặc } ôm các ý đang chọn (K), rồi nối mũi tên ⇒ từ ngoặc',ICON.brace],['variant','Tạo biến thể từ ad đang chọn (N)',ICON.variant],['text','Chữ (T)',ICON.text]],
  [['image','Chèn ảnh (I)',ICON.image],['link','Gắn liên kết cho khối đang chọn (Ctrl+K)',ICON.link],['pen','Bút vẽ tay (P)',ICON.pen]],
  [['frame','Khung nhóm (F)',ICON.frame],['table','Bảng ô lưới (B)',ICON.table]]
 ];
@@ -473,7 +504,45 @@ function setLink(){
   if(u){if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;n.link=u}else delete n.link;
   render();commit();
 }
+function mkBrace(ids){
+  const b={id:id(),type:'brace',x:0,y:0,w:26,h:40,text:'',c:0,fs:14,m:[...ids]};S.nodes.push(b);updBrace(b);return b;
+}
+function makeBrace(){
+  if(!isMap()){$('#hint').textContent='Ngoặc chỉ dùng trong chế độ mind map';return}
+  const ids=[...sel].filter(i=>{const n=byId(i);return n&&n.type!=='brace'&&!SPECIAL.has(n.type)});
+  if(!ids.length){$('#hint').textContent='Chọn một hoặc nhiều ý (giữ Shift để chọn nhiều) rồi bấm nút Ngoặc (K)';return}
+  const top=ids.filter(i=>{const n=byId(i),pe=parentEdge(n);return !(pe&&ids.includes(pe.from))});
+  const b=mkBrace(top);sel=new Set([b.id]);selE=null;render();commit();ui();
+  $('#hint').textContent='Đã tạo ngoặc. Bấm nút ⇒ (Y) rồi kéo từ ngoặc sang ý khác để nối mũi tên; có thể nối nhiều mũi tên';
+}
+function makeVariant(){
+  if(!isMap()){$('#hint').textContent='Biến thể chỉ dùng trong chế độ mind map';return}
+  const n=sel.size===1?byId([...sel][0]):null;
+  if(!n){$('#hint').textContent='Bấm chọn ý lớn (hoặc ngoặc) của ad gốc trước, rồi bấm nút Biến thể (N)';return}
+  let br=n.type==='brace'?n:null,r;
+  if(br){r=byId(br.m[0])&&rootOf(byId(br.m[0]))}
+  else{r=rootOf(n);br=S.nodes.find(b=>b.type==='brace'&&b.m.includes(r.id))||mkBrace([r.id])}
+  if(!r)return;
+  const k=S.edges.filter(e=>e.rel&&e.from===br.id).length+1;
+  const num=(/^\s*(\d+)/.exec(r.text||'')||[])[1]||'';
+  updBrace(br);
+  const all=S.nodes.filter(t=>t.type!=='brace'&&(br.m.includes(t.id)||br.m.some(mid=>{const mm=byId(mid);return mm&&subtree(mm).has(t)})));
+  const bottom=Math.max(...all.map(t=>t.y+t.h));let nx=0;
+  S.edges.filter(e=>e.rel&&e.from===br.id).forEach(e=>{const pv=byId(e.to);if(!pv)return;[pv,...subtree(pv)].forEach(t=>{nx=Math.max(nx,t.x+t.w+110)})});
+  const v=addNode('rect',0,0,(num?num+'.':'')+'V'+k+' · đổi …');v.fs=18;fitNode(v);
+  if(k===1)nx=br.x+br.w-v.w/2;
+  v.x=Math.round(nx);v.y=Math.round(bottom+110);
+  const mk=(p,t)=>{const c=addNode('rect',0,0,t);c.side='e';connect(p.id,c.id);return c};
+  const keep=mk(v,'GIỮ NGUYÊN');mk(keep,'Persona · Angle · Tầng nhận thức · Hook (như ad gốc)');
+  const chg=mk(v,'ĐỔI (chỉ 1 thứ)');mk(chg,'… ⇒ …');
+  S.nodes.forEach(fitNode);placeKids(v,'e');
+  const e={id:id(),from:br.id,to:v.id,rel:true,ah:'end',label:'biến thể'};S.edges.push(e);
+  sel=new Set([v.id]);selE=null;render();commit();ui();
+  $('#hint').textContent='Đã tạo '+v.text+'. Bấm đúp vào ý để sửa chữ: ghi thứ đổi và đổi từ gì sang gì';
+}
 function setTool(t){
+  if(t==='variant'){makeVariant();return}
+  if(t==='brace'){makeBrace();return}
   if(t==='image'){$('#imgfile').click();return}
   if(t==='table'){insertTable();return}
   if(t==='link'){setLink();return}
@@ -1060,7 +1129,7 @@ function fit(){
 }
 
 /* ---------- keyboard ---------- */
-const KEYTOOL={v:'select',h:'hand',r:'shape',s:'sticky',t:'text',c:'connect',y:'imply',i:'image',m:'comment',p:'pen',f:'frame',b:'table'};
+const KEYTOOL={v:'select',h:'hand',r:'shape',s:'sticky',t:'text',c:'connect',y:'imply',n:'variant',k:'brace',i:'image',m:'comment',p:'pen',f:'frame',b:'table'};
 window.addEventListener('keydown',e=>{
   if(editing||!e.key||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||''))return;
   const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
@@ -1151,7 +1220,7 @@ $('#open').onclick=()=>$('#file').click();
 function autoLayoutBoard(){
   S.nodes.forEach(n=>{delete n._fk;fitNode(n)});
   let cur=0;
-  S.nodes.filter(n=>!parentEdge(n)).forEach(r=>{
+  S.nodes.filter(n=>!parentEdge(n)&&n.type!=='brace').forEach(r=>{
     const H=Math.max(treeH(r,'e'),treeH(r,'w'));r.x=0;r.y=Math.round(cur+H/2-r.h/2);placeKids(r,'e');placeKids(r,'w');cur+=H+120;
   });
 }
@@ -1260,6 +1329,7 @@ $('#sbq').addEventListener('input',renderTabs);$('#sbq').addEventListener('keydo
 $('#sbtoggle').onclick=()=>{document.body.classList.toggle('sbc');render()};$('#sbclose').onclick=()=>{document.body.classList.add('sbc');render()};
 $('#favb').onclick=()=>{const b=DB.boards[DB.cur];b.fav=!b.fav;persist();renderTabs()};
 
+window.addEventListener('message',ev=>{const m=ev.data;if(!m||m.type!=='lg-variant')return;const r=S.nodes.find(n=>!parentEdge(n)&&S.edges.some(e=>e.from===n.id&&!e.rel));if(r){sel=new Set([r.id]);makeVariant()}});
 /* nhận khối từ Kho ad (trang cha gửi sang) */
 window.addEventListener('message',ev=>{
   const m=ev.data;if(!m||m.type!=='lg-seed'||!m.tree)return;
