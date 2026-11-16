@@ -354,7 +354,7 @@ function shapeBody(n,st){
 function nodeBase(n,selected){
   if(isMap()&&n.type!=='image'){
     const fs=n.fs||14,lh=fs*1.3,ph=!(n.text||'').trim()&&!exporting,lines=ph?['Ý MỚI']:mapLines(n);
-    return`<rect x="-3" y="-3" width="${n.w+6}" height="${n.h+6}" rx="6" fill="transparent" stroke="${selected?'#3b82f6':'transparent'}" stroke-width="1.6" stroke-dasharray="4 3"/><text class="nodeTxt" font-family='${FONT}' font-size="${fs}" font-weight="700" style="fill:${ph?'#6b7280':'#f3f4f6'}" text-anchor="start">`+lines.map((l,i)=>`<tspan x="5" y="${5+fs*.98+i*lh}">${esc(l)}</tspan>`).join('')+'</text>';
+    return`<rect x="-3" y="-3" width="${n.w+6}" height="${n.h+6}" rx="6" fill="transparent" stroke="${selected?'#3b82f6':'transparent'}" stroke-width="1.6" stroke-dasharray="4 3"/><text class="nodeTxt" font-family='${FONT}' font-size="${fs}" font-weight="700" style="fill:${ph?'#6b7280':(n.hl?'#fbbf24':'#f3f4f6')}" text-anchor="start">`+lines.map((l,i)=>`<tspan x="5" y="${5+fs*.98+i*lh}">${esc(l)}</tspan>`).join('')+'</text>'+(n.tags||[]).map((t,i)=>`<g transform="translate(${n.w+8+i*30} ${n.h/2-8})" pointer-events="none"><rect width="26" height="16" rx="8" fill="#f59e0b"/><text x="13" y="12" text-anchor="middle" font-size="10" font-weight="800" style="fill:#1a1a1a" font-family='${FONT}'>${esc(t)}</text></g>`).join('');
   }
   const [fill,stroke]=COLORS[n.c||0];let body='';
   const st=`fill="${fill}" stroke="${stroke}" stroke-width="${selected?2.6:1.6}"`;
@@ -394,7 +394,8 @@ function nodeSVG(n,selected){
     o=`<rect width="${n.w}" height="${n.h}" rx="12" fill="#4c1d95" stroke="#8b5cf6" stroke-width="${selected?2.4:1.4}"/><path d="M13 11h16v11H21l-4 4v-4h-4z" fill="none" stroke="#c4b5fd" stroke-width="1.6" stroke-linejoin="round" transform="translate(0 ${Math.round(n.h/2-18)})"/><text class="nodeTxt" font-family='${FONT}' font-size="13" style="fill:${ph?'#a78bfa':'#fff'}">`+L.map((l,i)=>`<tspan x="40" y="${15+i*17+7}">${esc(l)}</tspan>`).join('')+'</text>';
   }else if(n.type==='brace'){
     const h=n.h,m=h/2,q=Math.max(6,Math.min(14,h/4)),d=`M0 0Q12 0 12 ${q}L12 ${m-q}Q12 ${m} 26 ${m}Q12 ${m} 12 ${m+q}L12 ${h-q}Q12 ${h} 0 ${h}`;
-    o=`<path d="${d}" fill="none" stroke="transparent" stroke-width="16"/><path d="${d}" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`+dash;
+    const rr=(n.m||[]).map(byId).filter(Boolean)[0],lb=rr?'BIẾN THỂ CỦA '+String(rootOf(rr).text||'').replace(/\s+/g,' ').trim().slice(0,32):'';
+    o=(lb?`<text x="0" y="-10" font-family='${FONT}' font-size="12" font-weight="800" style="fill:#f59e0b" pointer-events="none">${esc(lb)}</text>`:'')+`<path d="${d}" fill="none" stroke="transparent" stroke-width="16"/><path d="${d}" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`+dash;
   }else if(n.type==='frame'){
     const ph=!(n.text||'').trim()&&!exporting;
     o=`<rect width="${n.w}" height="${n.h}" rx="14" fill="${dk?'rgba(148,163,184,.06)':'rgba(100,116,139,.05)'}" stroke="${selected?'#3b82f6':(dk?'#52525b':'#94a3b8')}" stroke-width="${selected?2:1.5}" stroke-dasharray="${selected?'':'7 5'}" pointer-events="visibleStroke"/><rect x="0" y="-26" width="${Math.max(80,n.w*.6)}" height="26" fill="transparent"/><text class="nodeTxt" x="2" y="-9" font-family='${FONT}' font-size="14" font-weight="700" style="fill:${ph?'#6b7280':(dk?'#d4d4d8':'#475569')}">${esc(ph?'Khung nhóm':n.text)}</text>`;
@@ -529,12 +530,22 @@ function makeVariant(){
   const all=S.nodes.filter(t=>t.type!=='brace'&&(br.m.includes(t.id)||br.m.some(mid=>{const mm=byId(mid);return mm&&subtree(mm).has(t)})));
   const bottom=Math.max(...all.map(t=>t.y+t.h));let nx=0;
   S.edges.filter(e=>e.rel&&e.from===br.id).forEach(e=>{const pv=byId(e.to);if(!pv)return;[pv,...subtree(pv)].forEach(t=>{nx=Math.max(nx,t.x+t.w+110)})});
-  const v=addNode('rect',0,0,(num?num+'.':'')+'V'+k+' · đổi …');v.fs=18;fitNode(v);
+  /* ý đổi: nếu đang chọn một ý (hoặc ý con) của ad gốc thì biến thể này đổi đúng ý đó */
+  let item=null;
+  if(!n.type||n.type!=='brace'){let c=n,g=0;while(c&&g++<60){const pe=parentEdge(c);if(!pe)break;if(pe.from===r.id){item=c;break}c=byId(pe.from)}}
+  const T=x=>String(x||'').replace(/\s+/g,' ').trim(),tr=(x,m)=>x.length>m?x.slice(0,m-1)+'…':x;
+  const items=[...kidsOf(r,'e'),...kidsOf(r,'w')];
+  const itemName=item?tr(T(item.text),24):'';
+  const v=addNode('rect',0,0,(num?num+'.':'')+'V'+k+' · đổi '+(itemName||'…'));v.fs=18;fitNode(v);
   if(k===1)nx=br.x+br.w-v.w/2;
   v.x=Math.round(nx);v.y=Math.round(bottom+110);
   const mk=(p,t)=>{const c=addNode('rect',0,0,t);c.side='e';connect(p.id,c.id);return c};
-  const keep=mk(v,'GIỮ NGUYÊN');mk(keep,'Persona · Angle · Tầng nhận thức · Hook (như ad gốc)');
-  const chg=mk(v,'ĐỔI (chỉ 1 thứ)');mk(chg,'… ⇒ …');
+  const others=items.filter(x=>x!==item).map(x=>tr(T(x.text),22)).filter(Boolean);
+  const keep=mk(v,'GIỮ NGUYÊN');mk(keep,others.length?others.join(' · ')+' (như ad gốc)':'Các phần còn lại (như ad gốc)');
+  const chg=mk(v,item?'ĐỔI '+itemName:'ĐỔI (chỉ 1 thứ)');chg.hl=true;
+  const ov=item?[...kidsOf(item,'e'),...kidsOf(item,'w')][0]:null;
+  const nv=mk(chg,(ov?tr(T(ov.text),40):'…')+' ⇒ …');nv.hl=true;
+  if(item){item.hl=true;item.tags=(item.tags||[]).concat('V'+k)}
   S.nodes.forEach(fitNode);placeKids(v,'e');
   const e={id:id(),from:br.id,to:v.id,rel:true,ah:'end',label:'biến thể'};S.edges.push(e);
   sel=new Set([v.id]);selE=null;render();commit();ui();
@@ -1329,7 +1340,7 @@ $('#sbq').addEventListener('input',renderTabs);$('#sbq').addEventListener('keydo
 $('#sbtoggle').onclick=()=>{document.body.classList.toggle('sbc');render()};$('#sbclose').onclick=()=>{document.body.classList.add('sbc');render()};
 $('#favb').onclick=()=>{const b=DB.boards[DB.cur];b.fav=!b.fav;persist();renderTabs()};
 
-window.addEventListener('message',ev=>{const m=ev.data;if(!m||m.type!=='lg-variant')return;const r=S.nodes.find(n=>!parentEdge(n)&&S.edges.some(e=>e.from===n.id&&!e.rel));if(r){sel=new Set([r.id]);makeVariant()}});
+window.addEventListener('message',ev=>{const m=ev.data;if(!m||m.type!=='lg-variant')return;const r=S.nodes.find(n=>!parentEdge(n)&&S.edges.some(e=>e.from===n.id&&!e.rel));if(r){const it=m.item?S.nodes.find(n=>{const pe=parentEdge(n);return pe&&pe.from===r.id&&String(n.text||'').toUpperCase().includes(String(m.item).toUpperCase())}):null;sel=new Set([(it||r).id]);makeVariant()}});
 /* nhận khối từ Kho ad (trang cha gửi sang) */
 window.addEventListener('message',ev=>{
   const m=ev.data;if(!m||m.type!=='lg-seed'||!m.tree)return;
