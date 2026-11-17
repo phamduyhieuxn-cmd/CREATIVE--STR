@@ -403,7 +403,7 @@ function nodeSVG(n,selected){
     o=`<rect width="${n.w}" height="${n.h}" rx="12" fill="#4c1d95" stroke="#8b5cf6" stroke-width="${selected?2.4:1.4}"/><path d="M13 11h16v11H21l-4 4v-4h-4z" fill="none" stroke="#c4b5fd" stroke-width="1.6" stroke-linejoin="round" transform="translate(0 ${Math.round(n.h/2-18)})"/><text class="nodeTxt" font-family='${FONT}' font-size="13" style="fill:${ph?'#a78bfa':'#fff'}">`+L.map((l,i)=>`<tspan x="40" y="${15+i*17+7}">${esc(l)}</tspan>`).join('')+'</text>';
   }else if(n.type==='brace'){
     const h=n.h,m=h/2,q=Math.max(6,Math.min(14,h/4)),d=`M0 0Q12 0 12 ${q}L12 ${m-q}Q12 ${m} 26 ${m}Q12 ${m} 12 ${m+q}L12 ${h-q}Q12 ${h} 0 ${h}`;
-    const rr=(n.m||[]).map(byId).filter(Boolean)[0],lb=rr?'BIẾN THỂ CỦA '+String(rootOf(rr).text||'').replace(/\s+/g,' ').trim().slice(0,32):'';
+    const rr=(n.m||[]).map(byId).filter(Boolean)[0],lb='';
     o=(lb?`<text x="0" y="-10" font-family='${FONT}' font-size="12" font-weight="800" style="fill:#f59e0b" pointer-events="none">${esc(lb)}</text>`:'')+`<path d="${d}" fill="none" stroke="transparent" stroke-width="16"/><path d="${d}" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`+dash;
   }else if(n.type==='frame'){
     const ph=!(n.text||'').trim()&&!exporting;
