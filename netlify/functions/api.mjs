@@ -330,7 +330,7 @@ export default async (req) => {
           brand: String(k.brand || "").slice(0, 80), status: String(k.status || "").slice(0, 20), jobId: String(k.jobId || "").slice(0, 60), shopId: String(k.shopId || "").slice(0, 40), vids: Array.isArray(k.vids) ? k.vids.slice(0, 60).map((v) => String(v || "").slice(0, 30)) : undefined, frames: Array.isArray(k.frames) ? k.frames.slice(0, 60).map((n) => Number(n) || 0) : undefined };
         // thư mục sản phẩm nằm trong thư mục thương hiệu: parent = mã thư mục thương hiệu
         if (k.parent) { item.parent = String(k.parent).slice(0, 80); item.productName = String(k.productName || "").slice(0, 300); item.productRank = Number(k.productRank) || 0; item.productStats = k.productStats && typeof k.productStats === "object" ? { rev: String(k.productStats.rev || "").slice(0, 30), sold: String(k.productStats.sold || "").slice(0, 30), aov: String(k.productStats.aov || "").slice(0, 30) } : undefined; }
-        if (k.id) { const old = await scans.get("kalo/" + String(k.id), { type: "json" }); if (old) { item.createdAt = old.createdAt || item.createdAt; if (item.vids === undefined) item.vids = old.vids; if (item.frames === undefined) item.frames = old.frames; if (!Array.isArray(k.details)) k.details = old.details; if (!k.notes && old.notes) item.notes = old.notes; if (old.pipe) item.pipe = old.pipe; for (const f of ["dropped", "refreshedAt", "refreshLog", "shopMeta", "refreshDiff", "autoRefresh", "refreshTriedAt"]) if (old[f] !== undefined) item[f] = old[f]; } }
+        if (k.id) { const old = await scans.get("kalo/" + String(k.id), { type: "json" }); if (old) { item.createdAt = old.createdAt || item.createdAt; if (item.vids === undefined) item.vids = old.vids; if (item.frames === undefined) item.frames = old.frames; if (!Array.isArray(k.details)) k.details = old.details; if (!k.notes && old.notes) item.notes = old.notes; if (old.pipe) item.pipe = old.pipe; for (const f of ["dropped", "refreshedAt", "refreshLog", "shopMeta", "refreshDiff", "autoRefresh", "refreshTriedAt", "productStatsPrev"]) if (old[f] !== undefined) item[f] = old[f]; } }
         // phân tích chi tiết từng dòng (mảng cùng độ dài rows, phần tử null = chưa có)
         if (Array.isArray(k.details) && JSON.stringify(k.details).length < 900000) item.details = k.details.slice(0, 60);
         if (item.refreshDiff) { try { item.notes = await buildChangeSection(item, store); } catch (_) { /* giữ bản chiến lược như Claude gửi */ } }
@@ -395,6 +395,12 @@ export default async (req) => {
         // tự quét lại theo lịch (mỗi 30 ngày) cho thư mục thương hiệu
         if (b.autoRefresh != null) cur.autoRefresh = !!b.autoRefresh;
         if (b.refreshTriedAt != null) cur.refreshTriedAt = Number(b.refreshTriedAt) || 0;
+        // thư mục sản phẩm: chỉ cập nhật doanh số (giữ video và phân tích), lưu lại số cũ để so sánh
+        if (cur.parent && b.productStats && typeof b.productStats === "object") {
+          const s = b.productStats, o = cur.productStats || {};
+          cur.productStatsPrev = { rev: o.rev || "", sold: o.sold || "", aov: o.aov || "", at: o.at || cur.createdAt || 0 };
+          cur.productStats = { rev: String(s.rev || o.rev || "").slice(0, 30), sold: String(s.sold || o.sold || "").slice(0, 30), aov: String(s.aov || o.aov || "").slice(0, 30), at: now };
+        }
         // thông tin shop lấy từ Kalodata: ảnh, ngành hàng, doanh thu, 3 sản phẩm bán chạy (ảnh nhỏ dạng data URL)
         if (b.shopMeta && typeof b.shopMeta === "object") {
           const m = b.shopMeta;
