@@ -422,6 +422,8 @@ export default async (req) => {
         const nv = (Array.isArray(b.vids) ? b.vids : []).slice(0, 60).map((v) => String(v || "").slice(0, 30));
         const nr = (Array.isArray(b.rows) ? b.rows : []).slice(0, 300);
         if (!nv.length || nv.length !== nr.length) return json({ error: "vids và rows không khớp" }, 400);
+        // Kalodata đôi khi hiện tiền đô la: không ghi đè số liệu đồng bằng số đô la
+        if (nr.some((r) => /^\s*(US)?\$/.test(String((r || [])[1] || "")))) return json({ error: "Kalodata đang hiện tiền đô la ($), không cập nhật để giữ số liệu cũ. Đổi tiền tệ sang VND trên Kalodata rồi chạy lại." }, 400);
         const ov = cur.vids || [], od = cur.details || [], of = cur.frames || [];
         const map = nv.map((v) => (v ? ov.indexOf(v) : -1));
         const details = nv.map((_, j) => (map[j] >= 0 ? od[map[j]] || null : null));
@@ -434,6 +436,8 @@ export default async (req) => {
         const oTag = (i) => { const d = od[i] || {}, t = (oEnt[i] && oEnt[i].mechBy === "Claude" && oEnt[i].analysis && oEnt[i].analysis.tags) || {}; return { aw: t.awareness || d.awareness || "", fmt: t.format || d.cat || "", ang: t.angle || "" }; };
         const prevTop = ov.map((v, i) => Object.assign({ vid: v || "", rank: i + 1 }, oTag(i)));
         const prevRev = (cur.rows || []).reduce((s, r) => s + revNum(r[colO("Doanh thu")]), 0);
+        // lần cập nhật trước lỡ ghi bằng đô la: lấy mốc so sánh của lần quét đúng trước đó
+        const pd = cur.refreshDiff && (cur.rows || []).some((r) => /^\s*(US)?\$/.test(String(r[colO("Doanh thu")] || ""))) ? cur.refreshDiff : null;
         // video mới vào top nhưng từng rớt top trước đây: lấy lại phân tích cũ
         nv.forEach((v, j) => { if (map[j] >= 0 || !v) return; const k = dropped.findIndex((x) => x.vid === v); if (k >= 0) { if (dropped[k].detail) details[j] = dropped[k].detail; dropped.splice(k, 1); } });
         const keep = new Set(map.filter((i) => i >= 0));
@@ -460,19 +464,26 @@ export default async (req) => {
         if (idx) linkRows(cur, idx);
         const reused = added.filter((j) => !before[j] && adIdOfDetail(cur.details[j])).length + added.filter((j) => before[j]).length;
         const pendingNew = added.filter((j) => { const d = cur.details[j]; return !d || d.pending; });
-        const prevAt = cur.refreshedAt || cur.createdAt || 0;
+        const prevAt = pd ? pd.prevAt : (cur.refreshedAt || cur.createdAt || 0);
         cur.refreshedAt = now;
         cur.refreshLog = ((cur.refreshLog || []).slice(-9)).concat([{ at: now, added: added.length, dropped: dropIdx.length }]);
         const colN = (n) => (cur.columns || []).indexOf(n);
         cur.refreshDiff = {
-          at: now, prevAt, prevTop, reused,
-          prevRev: prevRev ? revFmt(prevRev) : "", newRev: revFmt((cur.rows || []).reduce((s, r) => s + revNum(r[colN("Doanh thu")]), 0)),
+          at: now, prevAt, prevTop: pd ? pd.prevTop : prevTop, reused: pd ? (pd.reused || 0) + reused : reused,
+          prevRev: pd ? pd.prevRev : (prevRev ? revFmt(prevRev) : ""), newRev: revFmt((cur.rows || []).reduce((s, r) => s + revNum(r[colN("Doanh thu")]), 0)),
           added: added.map((j) => ({ vid: nv[j], rank: j + 1 })),
           dropped: dropIdx.map((i) => ({ vid: ov[i] || "", rank: i + 1, cap: "", rev: "", aw: prevTop[i].aw, fmt: prevTop[i].fmt, ang: prevTop[i].ang })),
           moved: map.map((o, j) => (o >= 0 && o !== j ? { from: o + 1, to: j + 1 } : null)).filter(Boolean),
         };
         // caption và doanh thu cũ của video rớt top lấy từ danh sách dropped vừa ghi
-        cur.refreshDiff.dropped.forEach((x) => { const d = cur.dropped.find((y) => y.vid === x.vid && y.at === now); if (d && d.row) { x.cap = String(d.row[colO("Caption")] || "").slice(0, 80); x.rev = String(d.row[colO("Doanh thu")] || ""); } });
+        if (pd) {
+          const basis = (pd.prevTop || []).map((x) => x.vid);
+          cur.refreshDiff.added = nv.map((v, j) => ({ vid: v, rank: j + 1 })).filter((x) => x.vid && !basis.includes(x.vid));
+          cur.refreshDiff.dropped = (pd.prevTop || []).filter((x) => x.vid && !nv.includes(x.vid)).map((x) => ({ vid: x.vid, rank: x.rank, cap: "", rev: "", aw: x.aw, fmt: x.fmt, ang: x.ang }));
+          cur.refreshDiff.moved = nv.map((v, j) => { const o = basis.indexOf(v); return o >= 0 && o !== j ? { from: o + 1, to: j + 1 } : null; }).filter(Boolean);
+        }
+        cur.refreshDiff.dropped.forEach((x) => { const d = cur.dropped.find((y) => y.vid === x.vid && (pd || y.at === now)); if (d && d.row) { x.cap = String(d.row[colO("Caption")] || "").slice(0, 80); x.rev = String(d.row[colO("Doanh thu")] || ""); } });
+        cur.refreshDiff.dropped.forEach((x) => { if (/^\s*(US)?\$/.test(x.rev || "")) x.rev = ""; });
         cur.status = pendingNew.length ? "scanned" : (cur.status === "done" ? "done" : "scanned");
         cur.notes = await buildChangeSection(cur, store);
         await scans.setJSON("kalo/" + cur.id, cur);
