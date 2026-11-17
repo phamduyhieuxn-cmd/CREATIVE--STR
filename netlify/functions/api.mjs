@@ -176,6 +176,29 @@ export default async (req) => {
         ads: light,
       });
     }
+    // tiện ích chỉ cần vài mục (đang chép lời) và khóa Gemini: không tải cả Kho ad (~10 MB mỗi lần, tốn credit Netlify)
+    if (b.action === "ads_some") {
+      const ids = (Array.isArray(b.ids) ? b.ids : []).slice(0, 200).map(String);
+      const got = await Promise.all(ids.map((id) => store.get(id, { type: "json" }).catch(() => null)));
+      const ads = got.filter(Boolean).map((a) => {
+        if (b.full) return a;
+        const { images, thumbs, frames, ...r } = a;
+        return { id: r.id, vid: r.vid, mechBy: r.mechBy, dupOf: r.dupOf, dupIds: r.dupIds, hasTranscript: !!(r.audio && r.audio.transcript && r.audio.transcript.length) };
+      });
+      // sib: lời đã chép của mục cùng video (cùng thương hiệu + 5 số cuối mã) để tiện ích sao chép, khỏi chép lại bằng Gemini
+      let sibAudio;
+      if (b.sib && ids.length) {
+        const vkey = (id) => String(id).split("_")[1] + "_" + String(id).slice(-5);
+        const want = new Set(ids.map(vkey));
+        const { blobs } = await store.list();
+        const cand = blobs.filter((x) => want.has(vkey(x.key)) && !ids.includes(x.key));
+        sibAudio = {};
+        for (const e of await Promise.all(cand.map((x) => store.get(x.key, { type: "json" }).catch(() => null)))) {
+          if (e && e.audio && e.audio.transcript && e.audio.transcript.length && !sibAudio[vkey(e.id)]) sibAudio[vkey(e.id)] = e.audio;
+        }
+      }
+      return json({ key: process.env.GEMINI_API_KEY || "", model: process.env.GEMINI_MODEL || "gemini-flash-latest", fallback: process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest", ads, sibAudio });
+    }
     if (b.action === "get") {
       const e = await store.get(String(b.id), { type: "json" });
       return e ? json(e) : json({ error: "Không tìm thấy" }, 404);
@@ -436,8 +459,9 @@ export default async (req) => {
         const oTag = (i) => { const d = od[i] || {}, t = (oEnt[i] && oEnt[i].mechBy === "Claude" && oEnt[i].analysis && oEnt[i].analysis.tags) || {}; return { aw: t.awareness || d.awareness || "", fmt: t.format || d.cat || "", ang: t.angle || "" }; };
         const prevTop = ov.map((v, i) => Object.assign({ vid: v || "", rank: i + 1 }, oTag(i)));
         const prevRev = (cur.rows || []).reduce((s, r) => s + revNum(r[colO("Doanh thu")]), 0);
-        // lần cập nhật trước lỡ ghi bằng đô la: lấy mốc so sánh của lần quét đúng trước đó
-        const pd = cur.refreshDiff && (cur.rows || []).some((r) => /^\s*(US)?\$/.test(String(r[colO("Doanh thu")] || ""))) ? cur.refreshDiff : null;
+        // giữ mốc so sánh của lần quét trước đó khi: lần cập nhật trước lỡ ghi bằng đô la, hoặc vừa cập nhật trong 3 ngày
+        // (bấm "Cập nhật top 10" lại ngay thì vẫn so với tháng trước, không thành "0 video mới")
+        const pd = cur.refreshDiff && cur.refreshDiff.prevTop && ((cur.rows || []).some((r) => /^\s*(US)?\$/.test(String(r[colO("Doanh thu")] || ""))) || now - (cur.refreshDiff.at || 0) < 3 * 86400000) ? cur.refreshDiff : null;
         // video mới vào top nhưng từng rớt top trước đây: lấy lại phân tích cũ
         nv.forEach((v, j) => { if (map[j] >= 0 || !v) return; const k = dropped.findIndex((x) => x.vid === v); if (k >= 0) { if (dropped[k].detail) details[j] = dropped[k].detail; dropped.splice(k, 1); } });
         const keep = new Set(map.filter((i) => i >= 0));
