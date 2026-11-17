@@ -4,6 +4,125 @@ import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
 
+// ===== Nhận diện video trùng: mã video gốc TikTok/Kalodata (dự phòng: caption + thời lượng) =====
+const vidOf = (e) => String((e && e.vid) || ((/video\/detail\?id=(\d{8,})/.exec((e && e.source) || "") || /tiktok\.com\/@[^/]*\/video\/(\d{8,})/.exec((e && e.source) || "") || [])[1]) || "");
+const normTxt = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "");
+const isKaloAd = (e) => /^ad_[a-z0-9]+_(b|sp\d)_\d+_/.test(String((e && e.id) || ""));
+// caption lấy từ tên mục "Thương hiệu #3 - caption..." ; chỉ dùng khi caption đủ dài để tránh nhận nhầm
+const capKey = (e) => { const c = normTxt(String((e && e.title) || "").split(" - ").slice(1).join(" - ")).slice(0, 50); return c.length >= 15 && Number(e.duration) > 0 ? c + "|" + Math.round(Number(e.duration)) : ""; };
+// bản gốc của một nhóm trùng: đã có phần Claude > đã chép lời > lưu sớm nhất
+const rankEntry = (e) => (e.mechBy === "Claude" ? 4 : 0) + (e.analysis && e.analysis.pending ? 0 : 2) + (e.audio && e.audio.transcript && e.audio.transcript.length ? 1 : 0);
+const pickCanon = (arr) => arr.slice().sort((a, c) => rankEntry(c) - rankEntry(a) || (a.savedAt || 0) - (c.savedAt || 0))[0];
+// gom nhóm video trùng trong danh sách mục Kho ad (chỉ mục tạo từ Kalodata)
+function dupGroups(ads) {
+  const parent = {}; const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+  const kalo = ads.filter((e) => e && isKaloAd(e) && e.kind !== "own");
+  kalo.forEach((e) => { parent[e.id] = e.id; });
+  // 1) cùng mã video gốc. 2) caption + thời lượng CHỈ dùng khi mục thiếu mã (hai mục có mã khác nhau không bao giờ gộp theo caption:
+  //    caption ở thư mục sản phẩm có lúc lệch hàng so với mã video)
+  const byV = {}, byC = {};
+  kalo.forEach((e) => { const v = vidOf(e); if (!v) return; if (byV[v]) parent[find(e.id)] = find(byV[v]); else byV[v] = e.id; });
+  kalo.forEach((e) => { const k = capKey(e); if (k && vidOf(e) && !byC[k]) byC[k] = e.id; });
+  kalo.forEach((e) => { const k = capKey(e); if (!k || vidOf(e)) return; if (byC[k]) parent[find(e.id)] = find(byC[k]); else byC[k] = e.id; });
+  const g = {}; kalo.forEach((e) => { (g[find(e.id)] = g[find(e.id)] || []).push(e); });
+  return Object.values(g).filter((a) => a.length > 1);
+}
+// phần phân tích ngắn ghi vào dòng của thư mục Kalodata, lấy từ mục Kho ad đã phân tích
+function detailFromEntry(e, title) {
+  const a = e.analysis || {}, t = a.tags || {};
+  return { title: title || String(e.title || "").slice(0, 120), depth: a.depth || "video", awareness: t.awareness || "", cat: t.format || "", key_factor: a.key_factor || "", layers: {}, audio: !!(e.audio && e.audio.transcript && e.audio.transcript.length), mechanism: (a.mechanism && a.mechanism.sentence) || "", links: [{ label: "Phân tích đầy đủ (Kho ad)", url: "https://creativestr.netlify.app/#ad=" + e.id }] };
+}
+const adIdOfDetail = (d) => { const m = d && /#ad=([A-Za-z0-9_]+)/.exec(JSON.stringify(d)); return m ? m[1] : ""; };
+const dmy = (t) => new Date(t + 7 * 3600000).toISOString().slice(0, 10).split("-").reverse().join("/");
+
+// Mục "6. THAY ĐỔI SO VỚI LẦN QUÉT TRƯỚC" của bản chiến lược: tự dựng từ số liệu sau mỗi lần "Cập nhật top 10"
+// và dựng lại mỗi khi phần Claude cho video mới được lưu. Giữ nguyên 5 phần cũ; giữ các dòng "Nhận định Claude:" Claude tự viết.
+const S6_RE = /\n*^[ \t]*\**[ \t]*6\.[ \t]*\**[ \t]*THAY ĐỔI SO VỚI LẦN QUÉT TRƯỚC[^\n]*\n?[\s\S]*$/m;
+async function buildChangeSection(cur, adsStore) {
+  const rd = cur.refreshDiff; if (!rd) return cur.notes || "";
+  const col = (n) => (cur.columns || []).indexOf(n);
+  const ids = (cur.details || []).map(adIdOfDetail);
+  const ents = await Promise.all(ids.map((id) => (id ? adsStore.get(id, { type: "json" }).catch(() => null) : null)));
+  const res = await Promise.all(ents.map((e) => (e && e.dupOf ? adsStore.get(e.dupOf, { type: "json" }).catch(() => e) : e)));
+  const tg = (e) => { const t = (e && e.mechBy === "Claude" && e.analysis && e.analysis.tags) || null; return t ? { aw: t.awareness || "", fmt: t.format || "", ang: t.angle || "" } : null; };
+  const nowTags = (cur.vids || []).map((_, i) => tg(res[i]));
+  const prev = rd.prevTop || [];
+  const set = (arr, k) => new Set(arr.filter(Boolean).map((x) => String(x[k] || "").trim()).filter(Boolean));
+  const L = [];
+  L.push("6. THAY ĐỔI SO VỚI LẦN QUÉT TRƯỚC");
+  L.push("Lần quét này: " + dmy(rd.at) + (rd.prevAt ? " · lần trước: " + dmy(rd.prevAt) : "") + " · " + (rd.added || []).length + " video mới vào top, " + (rd.dropped || []).length + " video rớt top" + (rd.reused ? ", " + rd.reused + " video mới đã có sẵn trong Kho ad (dùng lại phân tích)" : "") + ".");
+  if (rd.prevRev || rd.newRev) L.push("Doanh thu top video: " + (rd.prevRev || "?") + " → " + (rd.newRev || "?") + ".");
+  const pending = [];
+  (rd.added || []).forEach((a) => {
+    const j = (cur.vids || []).indexOf(a.vid); if (j < 0) return;
+    const r = (cur.rows || [])[j] || [], t = nowTags[j];
+    if (!t) pending.push("#" + (j + 1));
+    L.push("• Video mới vào top: #" + (j + 1) + " " + String(r[col("Caption")] || "").slice(0, 60) + " · doanh thu " + (r[col("Doanh thu")] || "?") + (t ? " · " + [t.aw, t.fmt, t.ang].filter(Boolean).join(" · ") : " · chờ Claude phân tích"));
+  });
+  (rd.dropped || []).forEach((d) => L.push("• Rớt khỏi top: hạng cũ #" + d.rank + " " + String(d.cap || "").slice(0, 60) + (d.rev ? " · doanh thu cũ " + d.rev : "") + (d.aw || d.fmt ? " · " + [d.aw, d.fmt].filter(Boolean).join(" · ") : "")));
+  const moved = (rd.moved || []).filter((m) => Math.abs(m.from - m.to) >= 2).slice(0, 6);
+  if (moved.length) L.push("Đổi hạng đáng kể: " + moved.map((m) => "#" + m.from + "→#" + m.to).join(", ") + ".");
+  const diff = (k, label) => {
+    const a = set(prev, k), b = set(nowTags, k);
+    const add = [...b].filter((x) => !a.has(x)), gone = [...a].filter((x) => !b.has(x));
+    if (add.length) L.push(label + " mới: " + add.slice(0, 5).join("; ") + ".");
+    if (gone.length) L.push(label + " không còn trong top: " + gone.slice(0, 5).join("; ") + ".");
+  };
+  diff("aw", "Tầng nhận thức"); diff("fmt", "Format"); diff("ang", "Angle");
+  if (pending.length) L.push("Còn " + pending.length + " video mới chờ Claude phân tích (" + pending.join(", ") + "); mục này tự cập nhật khi phần Claude được lưu.");
+  else if ((rd.added || []).length) L.push("Đã phân tích đủ video mới.");
+  else L.push("Top không có video mới: chỉ cập nhật số liệu (doanh thu, lượt bán, thứ hạng), không cần phân tích lại.");
+  const hist = (cur.refreshLog || []).slice(-4, -1);
+  if (hist.length) L.push("Lịch sử cập nhật trước: " + hist.map((h) => dmy(h.at) + " (+" + h.added + "/-" + h.dropped + ")").join(", ") + ".");
+  const old = String(cur.notes || "");
+  const m = S6_RE.exec(old);
+  const keep = m ? (m[0].match(/^[ \t]*Nhận định Claude:[^\n]*$/gm) || []) : [];
+  const base = (m ? old.slice(0, m.index) : old).replace(/\n*CẬP NHẬT \d{4}-\d\d-\d\d:[^\n]*$/, "").trimEnd();
+  let sec = L.concat(keep.map((x) => x.trim())).join("\n");
+  const room = 9000 - base.length - 2; if (sec.length > room) sec = sec.slice(0, Math.max(0, room));
+  return (base ? base + "\n\n" : "") + sec;
+}
+// chỉ mục Kho ad theo mã video và theo caption+thời lượng (luôn trỏ về bản gốc nếu mục là bản trùng)
+async function adIndex(adsStore) {
+  const { blobs } = await adsStore.list();
+  const ads = (await Promise.all(blobs.map((x) => adsStore.get(x.key, { type: "json" }).catch(() => null)))).filter((e) => e && isKaloAd(e) && e.kind !== "own");
+  const byId = {}, byV = {}, byC = {};
+  ads.forEach((e) => { byId[e.id] = e; });
+  const canon = (e) => (e.dupOf && byId[e.dupOf] ? byId[e.dupOf] : e);
+  const better = (a, c) => !a || rankEntry(c) > rankEntry(a);
+  ads.forEach((e) => { const c = canon(e), v = vidOf(e), k = capKey(e); if (v && better(byV[v], c)) byV[v] = c; if (k && better(byC[k], c)) byC[k] = c; });
+  return { byId, byV, byC };
+}
+// dòng chưa có mục Kho ad mà video đã có sẵn trong Kho ad (cùng mã, hoặc cùng caption + thời lượng): trỏ dòng về mục sẵn có, không tạo mục mới
+function linkRows(it, idx) {
+  const col = (n) => (it.columns || []).indexOf(n);
+  const rows = it.rows || []; let n = 0;
+  if (!Array.isArray(it.details)) it.details = new Array(rows.length).fill(null);
+  rows.forEach((r, i) => {
+    const d = it.details[i];
+    if (d && (adIdOfDetail(d) || d.skipped)) return;
+    const v = (it.vids || [])[i];
+    const k = capKey({ title: "x - " + String(r[col("Caption")] || "").slice(0, 70), duration: r[col("Giây")] });
+    const e = v ? idx.byV[v] : (k && idx.byC[k]); // có mã video thì chỉ khớp theo mã
+    if (!e) return;
+    const title = (d && d.title) || String(e.title || "").slice(0, 120);
+    it.details[i] = e.mechBy === "Claude" ? detailFromEntry(e, title) : { title, depth: "quick", pending: true, awareness: "", cat: "", key_factor: "", layers: {}, links: [{ label: "Phân tích đầy đủ (Kho ad)", url: "https://creativestr.netlify.app/#ad=" + e.id }] };
+    n++;
+  });
+  return n;
+}
+const revNum = (s) => { s = String(s || "").toLowerCase(); const v = parseFloat(s.replace(/[^\d,.]/g, "").replace(/\./g, "").replace(",", ".")) || 0; return v * (/tỉ|ty|b\b/.test(s) ? 1e9 : /tr|m\b/.test(s) ? 1e6 : /k|n\b/.test(s) ? 1e3 : 1); };
+const revFmt = (v) => (v >= 1e9 ? (v / 1e9).toFixed(2).replace(".", ",") + " tỉ" : (v / 1e6).toFixed(1).replace(".", ",") + " tr");
+async function refreshChangeFor(scans, adsStore, filter) {
+  const { blobs } = await scans.list({ prefix: "kalo/" });
+  for (const x of blobs) {
+    const it = await scans.get(x.key, { type: "json" });
+    if (!it || !it.refreshDiff || !filter(it)) continue;
+    it.notes = await buildChangeSection(it, adsStore);
+    await scans.setJSON("kalo/" + it.id, it);
+  }
+}
+
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "Chỉ nhận POST" }, 405);
 
@@ -66,7 +185,12 @@ export default async (req) => {
       if (!e || !e.id || !e.analysis) return json({ error: "Thiếu id hoặc analysis" }, 400);
       delete e._partial;
       e.savedAt = e.savedAt || Date.now();
+      if (!e.vid && vidOf(e)) e.vid = vidOf(e);
       await store.setJSON(String(e.id), e);
+      // phần Claude cho một video mới vào top vừa được lưu: dựng lại mục "Thay đổi so với lần quét trước" của thương hiệu
+      if (e.mechBy === "Claude" && e.vid) {
+        try { const scans = getStore({ name: "scans", consistency: "strong" }); await refreshChangeFor(scans, store, (it) => (it.refreshDiff.added || []).some((a) => a.vid === e.vid)); } catch (_) { /* không chặn việc lưu */ }
+      }
       return json({ ok: true });
     }
     if (b.action === "del") {
@@ -76,6 +200,46 @@ export default async (req) => {
         await Promise.all(blobs.map((x) => videos.delete(x.key)));
       } catch (_) { /* không có video thì bỏ qua */ }
       return json({ ok: true });
+    }
+    // Gộp video trùng trong Kho ad: giữ 1 bản gốc, các bản trùng gắn dupOf (KHÔNG xoá dữ liệu nào),
+    // dòng của thư mục Kalodata trỏ về bản gốc và dùng chung phần phân tích. dry=true chỉ liệt kê.
+    if (b.action === "dedup") {
+      const { blobs } = await store.list();
+      const ads = (await Promise.all(blobs.map((x) => store.get(x.key, { type: "json" })))).filter((x) => x && x.id !== "bb_library");
+      const groups = dupGroups(ads);
+      const plan = groups.map((g) => { const c = pickCanon(g); return { canon: c.id, title: String(c.title || "").slice(0, 80), claude: c.mechBy === "Claude", dups: g.filter((x) => x.id !== c.id).map((x) => ({ id: x.id, claude: x.mechBy === "Claude", already: x.dupOf === c.id })) }; });
+      const extra = plan.reduce((s, p) => s + p.dups.filter((d) => !d.already).length, 0);
+      if (b.dry) return json({ groups: plan, extra });
+      const map = {}; let wrote = 0;
+      for (const g of groups) {
+        const c = pickCanon(g); let ch = false;
+        if (!c.vid && vidOf(c)) { c.vid = vidOf(c); ch = true; }
+        if (c.dupOf) { delete c.dupOf; ch = true; }
+        if (!(c.audio && c.audio.transcript && c.audio.transcript.length)) { const s = g.find((x) => x.audio && x.audio.transcript && x.audio.transcript.length); if (s) { c.audio = s.audio; ch = true; } }
+        const ids = g.filter((x) => x.id !== c.id).map((x) => x.id);
+        if (JSON.stringify(c.dupIds || []) !== JSON.stringify(ids)) { c.dupIds = ids; ch = true; }
+        if (ch) { await store.setJSON(c.id, c); wrote++; }
+        for (const d of g) {
+          if (d.id === c.id) continue;
+          map[d.id] = c;
+          if (d.dupOf !== c.id) { d.dupOf = c.id; if (!d.vid && vidOf(d)) d.vid = vidOf(d); await store.setJSON(d.id, d); wrote++; }
+        }
+      }
+      // các dòng thư mục Kalodata đang trỏ tới bản trùng: trỏ về bản gốc; bản gốc đã có phần Claude thì chép phần phân tích ngắn sang
+      const scans = getStore({ name: "scans", consistency: "strong" });
+      const kl = await scans.list({ prefix: "kalo/" }); let rows = 0;
+      for (const x of kl.blobs) {
+        const it = await scans.get(x.key, { type: "json" }); if (!it || !Array.isArray(it.details)) continue;
+        let ch = false;
+        it.details = it.details.map((d) => {
+          const id = adIdOfDetail(d); const c = id && map[id]; if (!c) return d;
+          ch = true; rows++;
+          if (c.mechBy === "Claude" && (!d || d.pending || !d.awareness)) return detailFromEntry(c, d && d.title);
+          return JSON.parse(JSON.stringify(d).split("#ad=" + id + '"').join("#ad=" + c.id + '"'));
+        });
+        if (ch) await scans.setJSON("kalo/" + it.id, it);
+      }
+      return json({ ok: true, groups: plan.length, merged: Object.keys(map).length, wrote, rows });
     }
     if (b.action === "vmeta") {
       const m = await videos.get(`${String(b.id)}/meta`, { type: "json" });
@@ -166,9 +330,10 @@ export default async (req) => {
           brand: String(k.brand || "").slice(0, 80), status: String(k.status || "").slice(0, 20), jobId: String(k.jobId || "").slice(0, 60), shopId: String(k.shopId || "").slice(0, 40), vids: Array.isArray(k.vids) ? k.vids.slice(0, 60).map((v) => String(v || "").slice(0, 30)) : undefined, frames: Array.isArray(k.frames) ? k.frames.slice(0, 60).map((n) => Number(n) || 0) : undefined };
         // thư mục sản phẩm nằm trong thư mục thương hiệu: parent = mã thư mục thương hiệu
         if (k.parent) { item.parent = String(k.parent).slice(0, 80); item.productName = String(k.productName || "").slice(0, 300); item.productRank = Number(k.productRank) || 0; item.productStats = k.productStats && typeof k.productStats === "object" ? { rev: String(k.productStats.rev || "").slice(0, 30), sold: String(k.productStats.sold || "").slice(0, 30), aov: String(k.productStats.aov || "").slice(0, 30) } : undefined; }
-        if (k.id) { const old = await scans.get("kalo/" + String(k.id), { type: "json" }); if (old) { item.createdAt = old.createdAt || item.createdAt; if (item.vids === undefined) item.vids = old.vids; if (item.frames === undefined) item.frames = old.frames; if (!Array.isArray(k.details)) k.details = old.details; if (!k.notes && old.notes) item.notes = old.notes; if (old.pipe) item.pipe = old.pipe; for (const f of ["dropped", "refreshedAt", "refreshLog", "shopMeta"]) if (old[f] !== undefined) item[f] = old[f]; } }
+        if (k.id) { const old = await scans.get("kalo/" + String(k.id), { type: "json" }); if (old) { item.createdAt = old.createdAt || item.createdAt; if (item.vids === undefined) item.vids = old.vids; if (item.frames === undefined) item.frames = old.frames; if (!Array.isArray(k.details)) k.details = old.details; if (!k.notes && old.notes) item.notes = old.notes; if (old.pipe) item.pipe = old.pipe; for (const f of ["dropped", "refreshedAt", "refreshLog", "shopMeta", "refreshDiff", "autoRefresh", "refreshTriedAt"]) if (old[f] !== undefined) item[f] = old[f]; } }
         // phân tích chi tiết từng dòng (mảng cùng độ dài rows, phần tử null = chưa có)
         if (Array.isArray(k.details) && JSON.stringify(k.details).length < 900000) item.details = k.details.slice(0, 60);
+        if (item.refreshDiff) { try { item.notes = await buildChangeSection(item, store); } catch (_) { /* giữ bản chiến lược như Claude gửi */ } }
         await scans.setJSON("kalo/" + item.id, item);
         return json({ ok: true, item });
       }
@@ -182,8 +347,17 @@ export default async (req) => {
         det[idx] = b.detail ? JSON.parse(JSON.stringify(b.detail)) : null;
         if (JSON.stringify(det).length > 900000) return json({ error: "Dữ liệu quá lớn" }, 400);
         cur.details = det;
+        if (cur.refreshDiff) { try { cur.notes = await buildChangeSection(cur, store); } catch (_) { /* giữ nguyên */ } }
         await scans.setJSON("kalo/" + cur.id, cur);
         return json({ ok: true });
+      }
+      // trước khi tạo mục Kho ad: dòng nào là video đã có trong Kho ad (cùng mã video gốc) thì trỏ về mục sẵn có
+      if (b.action === "kalo_link_existing") {
+        const cur = await scans.get("kalo/" + String(b.id), { type: "json" });
+        if (!cur) return json({ error: "Không tìm thấy" }, 404);
+        const linked = linkRows(cur, await adIndex(store));
+        if (linked) { if (cur.refreshDiff) cur.notes = await buildChangeSection(cur, store); await scans.setJSON("kalo/" + cur.id, cur); }
+        return json({ ok: true, linked });
       }
       // trạng thái quy trình tự động (quét → gắn video → chép lời → chờ Claude) và lỗi, để hiện trên web
       if (b.action === "kalo_pipe") {
@@ -217,7 +391,10 @@ export default async (req) => {
         if (!cur) return json({ error: "Không tìm thấy" }, 404);
         if (Array.isArray(b.frames)) cur.frames = b.frames.slice(0, 60).map((n) => Number(n) || 0);
         if (b.status != null) cur.status = String(b.status).slice(0, 20);
-        if (b.notes != null) cur.notes = String(b.notes).slice(0, 9000);
+        if (b.notes != null) { cur.notes = String(b.notes).slice(0, 9000); if (cur.refreshDiff) { try { cur.notes = await buildChangeSection(cur, store); } catch (_) { /* giữ nguyên */ } } }
+        // tự quét lại theo lịch (mỗi 30 ngày) cho thư mục thương hiệu
+        if (b.autoRefresh != null) cur.autoRefresh = !!b.autoRefresh;
+        if (b.refreshTriedAt != null) cur.refreshTriedAt = Number(b.refreshTriedAt) || 0;
         // thông tin shop lấy từ Kalodata: ảnh, ngành hàng, doanh thu, 3 sản phẩm bán chạy (ảnh nhỏ dạng data URL)
         if (b.shopMeta && typeof b.shopMeta === "object") {
           const m = b.shopMeta;
@@ -243,7 +420,16 @@ export default async (req) => {
         const map = nv.map((v) => (v ? ov.indexOf(v) : -1));
         const details = nv.map((_, j) => (map[j] >= 0 ? od[map[j]] || null : null));
         const frames = nv.map((_, j) => (map[j] >= 0 ? Number(of[map[j]]) || 0 : 0));
-        const dropped = Array.isArray(cur.dropped) ? cur.dropped : [];
+        let dropped = Array.isArray(cur.dropped) ? cur.dropped : [];
+        // ảnh chụp top cũ (tầng, format, angle từng video) để ghi "Thay đổi so với lần quét trước"
+        const colO = (n) => (cur.columns || []).indexOf(n);
+        const oIds = od.map(adIdOfDetail);
+        const oEnt = await Promise.all(oIds.map((id) => (id ? store.get(id, { type: "json" }).catch(() => null) : null)));
+        const oTag = (i) => { const d = od[i] || {}, t = (oEnt[i] && oEnt[i].mechBy === "Claude" && oEnt[i].analysis && oEnt[i].analysis.tags) || {}; return { aw: t.awareness || d.awareness || "", fmt: t.format || d.cat || "", ang: t.angle || "" }; };
+        const prevTop = ov.map((v, i) => Object.assign({ vid: v || "", rank: i + 1 }, oTag(i)));
+        const prevRev = (cur.rows || []).reduce((s, r) => s + revNum(r[colO("Doanh thu")]), 0);
+        // video mới vào top nhưng từng rớt top trước đây: lấy lại phân tích cũ
+        nv.forEach((v, j) => { if (map[j] >= 0 || !v) return; const k = dropped.findIndex((x) => x.vid === v); if (k >= 0) { if (dropped[k].detail) details[j] = dropped[k].detail; dropped.splice(k, 1); } });
         const keep = new Set(map.filter((i) => i >= 0));
         const dropIdx = [];
         ov.forEach((v, i) => { if (!keep.has(i) && (v || (cur.rows || [])[i])) dropIdx.push(i); });
@@ -262,13 +448,29 @@ export default async (req) => {
         cur.vids = nv; cur.details = details; cur.frames = frames; cur.dropped = dropped.slice(0, 40);
         if (b.period) cur.period = String(b.period).slice(0, 80);
         const added = nv.map((_, j) => j).filter((j) => map[j] < 0);
+        // video mới đã có sẵn trong Kho ad (ở thư mục khác, thư mục sản phẩm, lần quét trước): dùng lại, không tạo mục mới, không phân tích lại
+        const before = details.map((d) => !!adIdOfDetail(d));
+        let idx = null; try { idx = await adIndex(store); } catch (_) { /* không đọc được Kho ad thì để tiện ích tạo mục */ }
+        if (idx) linkRows(cur, idx);
+        const reused = added.filter((j) => !before[j] && adIdOfDetail(cur.details[j])).length + added.filter((j) => before[j]).length;
+        const pendingNew = added.filter((j) => { const d = cur.details[j]; return !d || d.pending; });
+        const prevAt = cur.refreshedAt || cur.createdAt || 0;
         cur.refreshedAt = now;
         cur.refreshLog = ((cur.refreshLog || []).slice(-9)).concat([{ at: now, added: added.length, dropped: dropIdx.length }]);
-        cur.status = "scanned";
-        cur.notes = String(cur.notes || "").replace(/\n*CẬP NHẬT \d[^\n]*\n?$/, "") + "\nCẬP NHẬT " + new Date(now + 7 * 3600000).toISOString().slice(0, 10) + ": " + added.length + " video mới vào top, " + dropIdx.length + " video rớt top. Video mới cần phân tích lại; bản chiến lược cần viết lại nếu top đổi nhiều.";
-        cur.notes = cur.notes.slice(0, 9000);
+        const colN = (n) => (cur.columns || []).indexOf(n);
+        cur.refreshDiff = {
+          at: now, prevAt, prevTop, reused,
+          prevRev: prevRev ? revFmt(prevRev) : "", newRev: revFmt((cur.rows || []).reduce((s, r) => s + revNum(r[colN("Doanh thu")]), 0)),
+          added: added.map((j) => ({ vid: nv[j], rank: j + 1 })),
+          dropped: dropIdx.map((i) => ({ vid: ov[i] || "", rank: i + 1, cap: "", rev: "", aw: prevTop[i].aw, fmt: prevTop[i].fmt, ang: prevTop[i].ang })),
+          moved: map.map((o, j) => (o >= 0 && o !== j ? { from: o + 1, to: j + 1 } : null)).filter(Boolean),
+        };
+        // caption và doanh thu cũ của video rớt top lấy từ danh sách dropped vừa ghi
+        cur.refreshDiff.dropped.forEach((x) => { const d = cur.dropped.find((y) => y.vid === x.vid && y.at === now); if (d && d.row) { x.cap = String(d.row[colO("Caption")] || "").slice(0, 80); x.rev = String(d.row[colO("Doanh thu")] || ""); } });
+        cur.status = pendingNew.length ? "scanned" : (cur.status === "done" ? "done" : "scanned");
+        cur.notes = await buildChangeSection(cur, store);
         await scans.setJSON("kalo/" + cur.id, cur);
-        return json({ ok: true, added, dropped: dropIdx.length });
+        return json({ ok: true, added, dropped: dropIdx.length, reused, pendingNew });
       }
       // Tiện ích Chrome nhận việc Kalodata (chỉ loại top video của thương hiệu)
       if (b.action === "kalo_claim") {

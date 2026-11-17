@@ -678,7 +678,7 @@ const kPipe = (k) => {
 };
 const kPipeChip = (k) => { const p = k && k.pipe; if (!p) return ''; return (p.errors || []).length || p.state === 'error' ? ' <span class="pb-chip hot">có lỗi</span>' : p.state === 'running' ? ' <span class="pb-chip">đang chạy</span>' : ''; };
 function kStrat(notes){
-  notes = String(notes || ''); const re = /^[ \t]*\**[ \t]*([1-5])\.[ \t]*\**[ \t]*([^\n*]{3,90}?)[ \t]*\**[ \t]*$/gm, mk = []; let m;
+  notes = String(notes || ''); const re = /^[ \t]*\**[ \t]*([1-6])\.[ \t]*\**[ \t]*([^\n*]{3,90}?)[ \t]*\**[ \t]*$/gm, mk = []; let m;
   while ((m = re.exec(notes))) mk.push({i: m.index, l: m[0].length, n: m[1], t: m[2].trim()});
   if (mk.length < 4) return '<div class="keybox">' + nl(notes) + '</div>';
   const pre = notes.slice(0, mk[0].i).trim();
@@ -835,7 +835,7 @@ function kCards(k, vs, ads){
 }
 function kOfferKind(s){ s = String(s || '').toLowerCase(); return /freeship|voucher|mã giảm/.test(s) ? 'Freeship / voucher' : /combo|thùng|set |mua \d|mua nhiều/.test(s) ? 'Combo / mua nhiều' : /tặng|quà|kèm/.test(s) ? 'Quà tặng kèm' : /giá|rẻ|đồng giá|\d+k|\d+ ?cành|bình giữ/.test(s) ? 'Giá thấp / đồng giá' : s ? 'Khác' : ''; }
 function kStratParts(notes){
-  notes = String(notes || ''); const re = /^[ \t]*\**[ \t]*([1-5])\.[ \t]*\**[ \t]*([^\n*]{3,90}?)[ \t]*\**[ \t]*$/gm, mk = []; let m;
+  notes = String(notes || ''); const re = /^[ \t]*\**[ \t]*([1-6])\.[ \t]*\**[ \t]*([^\n*]{3,90}?)[ \t]*\**[ \t]*$/gm, mk = []; let m;
   while ((m = re.exec(notes))) mk.push({i: m.index, l: m[0].length, n: +m[1], t: m[2].trim()});
   if (mk.length < 4) return {pre: '', secs: [], raw: notes};
   return {pre: notes.slice(0, mk[0].i).trim(), secs: mk.map((x, j) => ({n: x.n, t: x.t, body: notes.slice(x.i + x.l, j + 1 < mk.length ? mk[j + 1].i : notes.length).trim()})), raw: ''};
@@ -965,7 +965,7 @@ async function loadKalo(){
         const logo = bm.avatar ? '<img class="tt-logo" src="' + esc(bm.avatar) + '">' : '<div class="tt-logo ph">' + esc((brand.brand || '?').slice(0, 1)) + '</div>';
         const ni = (label, kid, tab, on, sub) => '<div class="tt-ni' + (on ? ' on' : '') + (sub ? ' sub' : '') + '" data-kopen="' + esc(kid) + '"' + (tab ? ' data-ktab="' + tab + '"' : '') + '>' + label + '</div>';
         const nav = '<div class="tt-nav">' + ni('Tổng quan', brand.id, '', cur.id === brand.id && KTAB === 'ov') + ni('Chiến lược thương hiệu', brand.id, 'st', cur.id === brand.id && KTAB === 'st') + (ks.length ? '<div class="tt-ns">Sản phẩm chủ lực</div>' + ks.map(c => ni('Sản phẩm ' + (c.productRank || '') + ': ' + esc((c.productName || '').replace(/^\[[^\]]*\]\s*/, '').slice(0, 26)), c.id, '', cur.id === c.id && KTAB === 'ov') + (cur.id === c.id ? ni('Chiến lược sản phẩm ' + (c.productRank || ''), c.id, 'st', KTAB === 'st', 1) : '')).join('') : '') + (ks.length >= 2 ? '<div class="tt-ns">So sánh</div>' + ni('So sánh 2 sản phẩm', 'cmp:' + brand.id, '', false) : '') + '</div>';
-        const head2 = '<div class="tt-head">' + logo + '<div><div class="tt-hn">' + esc(brand.brand || brand.title) + (isP ? ' <span class="muted" style="font-weight:500">› Sản phẩm ' + (cur.productRank || '') + '</span>' : '') + '</div><div class="muted">' + esc(brand.market) + ' · ' + esc(brand.period) + ' · quét ' + when(brand.createdAt) + '</div></div><span class="sp"></span><button class="sec" id="kback">← Tất cả thương hiệu</button> ' + (!isP ? '<button class="pri" data-krun="refresh" data-kid="' + esc(cur.id) + '" title="Quét lại top video, giữ phân tích video cũ, thêm video mới">Cập nhật top 10</button> ' : '') + '<button class="sec del" data-kd="' + esc(cur.id) + '">Xóa ' + (isP ? 'thư mục sản phẩm' : 'thư mục thương hiệu') + '</button></div>';
+        const head2 = '<div class="tt-head">' + logo + '<div><div class="tt-hn">' + esc(brand.brand || brand.title) + (isP ? ' <span class="muted" style="font-weight:500">› Sản phẩm ' + (cur.productRank || '') + '</span>' : '') + '</div><div class="muted">' + esc(brand.market) + ' · ' + esc(brand.period) + ' · quét ' + when(brand.createdAt) + '</div></div><span class="sp"></span><button class="sec" id="kback">← Tất cả thương hiệu</button> ' + (!isP ? '<button class="pri" data-krun="refresh" data-kid="' + esc(cur.id) + '" title="Quét lại top video, giữ phân tích video cũ, chỉ phân tích video mới">Cập nhật top 10</button> <label class="muted" style="font-size:12.5px;display:inline-flex;gap:5px;align-items:center;cursor:pointer" title="Tiện ích Chrome tự bấm Cập nhật top 10 khi lần quét gần nhất đã quá 30 ngày (Chrome chính phải đang mở)"><input type="checkbox" data-kauto="' + esc(cur.id) + '"' + (cur.autoRefresh ? ' checked' : '') + '> Tự quét lại mỗi 30 ngày' + (cur.autoRefresh ? ' (lần tới ' + new Date((cur.refreshedAt || cur.createdAt || Date.now()) + 30 * 86400000).toLocaleDateString('vi-VN') + ')' : '') + '</label> ' : '') + '<button class="sec del" data-kd="' + esc(cur.id) + '">Xóa ' + (isP ? 'thư mục sản phẩm' : 'thư mục thương hiệu') + '</button></div>';
         const ops = '<details class="tt-ops"><summary><b>Quy trình và thao tác</b> &nbsp;' + kMini(cur) + '</summary>' + kSteps(cur) + act + '</details>';
         const ph = isP ? '<div class="tt-ph"><b>Sản phẩm ' + (cur.productRank || '') + ': ' + esc(cur.productName || '') + '</b><span class="muted"> · ' + esc((cur.productStats || {}).rev || '') + ' · ' + esc((cur.productStats || {}).sold || '') + ' lượt bán · đơn giá TB ' + esc((cur.productStats || {}).aov || '') + '</span></div>' : '';
         $('klist').innerHTML = errJobs + pend + '<div class="card tt-detail">' + head2 + kPipe(brand) + '<div class="tt-wrap">' + nav + '<div class="tt-main">' + ops + ph + '<div id="kdash">' + kBody(cur) + '</div>' + kDropped(cur) + '<details class="tt-raw"><summary>Bảng số liệu gốc (' + n + ' video, có caption)</summary><div style="overflow-x:auto"><table><tr>' + (cur.columns || []).map((c, i) => hide[i] ? '' : '<th>' + esc(c) + '</th>').join('') + '<th>Độ tin cậy</th><th>Phân tích chi tiết</th></tr>' +
@@ -986,6 +986,7 @@ async function loadKalo(){
     document.querySelectorAll('[data-kdet]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const [id, i] = b.dataset.kdet.split('|'); showDet(id, +i); });
     document.querySelectorAll('[data-krun]').forEach(b => b.onclick = () => kRun(b.dataset.krun, b.dataset.kid));
     document.querySelectorAll('[data-krerun]').forEach(b => b.onclick = () => kRerun(b.dataset.krerun));
+    document.querySelectorAll('[data-kauto]').forEach(b => b.onchange = async () => { try{ await api('kalo_patch', {id: b.dataset.kauto, autoRefresh: b.checked}); loadKalo(); }catch(e){ b.checked = !b.checked; alert(e.message); } });
     kThumbLoad();
     document.querySelectorAll('[data-kcopy]').forEach(b => b.onclick = () => { const k = KALO.find(x => x.id === b.dataset.kcopy) || {}; const t = 'Phân tích thư mục "' + (k.title || k.id) + '" (id: ' + k.id + ') trên trang quet theo skill lightsoul-kalo-brand-scan: đọc lời thoại đã chép (nếu có), viết phân tích từng video, lưu Kho ad, rồi viết bản chiến lược 5 phần.'; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = 'Đã copy, dán cho Claude'; }).catch(() => prompt('Copy lệnh này:', t)); });
     const m = /#kd=([^|&]+)\|(\d+)/.exec(location.hash); if (m && !KDONE){ KDONE = true; KOPEN = decodeURIComponent(m[1]); showDet(KOPEN, +m[2]); }
@@ -1062,17 +1063,22 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('kmodal').
         items.forEach(it => (it.rows || []).forEach((r, i) => {
           const d = (it.details || [])[i]; const m = d && /#ad=([A-Za-z0-9_]+)/.exec(JSON.stringify(d)); if (!m) return;
           const col = n => (it.columns || []).indexOf(n);
-          const c = vcode(m[1]); const o = byCode[c] || (byCode[c] = { code: c, ids: [], where: [], meta: null });
-          o.ids.push(m[1]); o.where.push((it.parent ? 'sp' + (it.productRank || 1) : 'thuong hieu') + ' #' + r[0]);
+          // gom theo mã video gốc (cùng video ở thương hiệu và sản phẩm chỉ xuất 1 lần); thiếu mã thì theo 5 ký tự cuối
+          const c = (it.vids || [])[i] || vcode(m[1]); const o = byCode[c] || (byCode[c] = { code: vcode(m[1]), ids: [], where: [], meta: null });
+          if (!o.ids.includes(m[1])) o.ids.push(m[1]); o.where.push((it.parent ? 'sp' + (it.productRank || 1) : 'thuong hieu') + ' #' + r[0]);
           if (!o.meta) o.meta = { rev: r[col('Doanh thu')], views: r[col('Lượt xem')], sold: r[col('Lượt bán')], date: r[col('Ngày đăng')], sec: r[col('Giây')], cap: r[col('Caption')] };
         }));
         const codes = Object.keys(byCode); let out = 'BẢN ĐỌC thư mục ' + bid + ': ' + items.length + ' thư mục, ' + codes.length + ' video duy nhất.\nCHỈ KÈM video chưa phân tích bởi Claude' + (onlyAll ? ' (đang xuất TẤT CẢ)' : ' (thêm &all=1 để xuất tất cả)') + '.\nThông tin tổng:\n';
         items.forEach(it => { out += '- ' + (it.parent ? 'sản phẩm ' + it.productRank + ' (' + T(it.productName).slice(0, 50) + ')' : 'thương hiệu ' + T(it.brand)) + ' id=' + it.id + ' | ' + T(it.notes).split('\n')[0].slice(0, 260) + '\n'; });
         out += '\n';
-        let n = 0;
+        let n = 0; const seenAd = new Set();
         for (const c of codes){
           const o = byCode[c]; let e = null; try { const r = await api('get', {id: o.ids[0]}); e = r.entry || r; } catch (_) {}
-          if (!e) { out += '=== [' + c + '] ' + o.ids[0] + ': không đọc được mục Kho ad\n\n'; continue; }
+          if (!e) { out += '=== [' + o.code + '] ' + o.ids[0] + ': không đọc được mục Kho ad\n\n'; continue; }
+          // bản trùng: đọc bản gốc (phân tích dùng chung). Bản gốc đã có phần Claude thì bỏ qua, không phân tích lại.
+          for (let h = 0; e && e.dupOf && h < 3; h++) { try { const r3 = await api('get', {id: e.dupOf}); const e3 = r3.entry || r3; if (e3 && e3.id) { o.ids.unshift(e3.id); e = e3; } else break; } catch (_) { break; } }
+          if (seenAd.has(e.id)) continue; seenAd.add(e.id);
+          if (e.mechBy !== 'Claude') for (const sid of o.ids) { if (sid === e.id) continue; try { const r4 = await api('get', {id: sid}); const e4 = r4.entry || r4; if (e4 && e4.mechBy === 'Claude') { e = e4; break; } } catch (_) {} }
           for (const sid of o.ids.slice(1)) { if (e.audio && e.audio.visual_draft) break; try { const r2 = await api('get', {id: sid}); const e2 = r2.entry || r2; if (e2.audio && e2.audio.visual_draft) { e = e2; break; } } catch (_) {} }
           const done = e.mechBy === 'Claude';
           if (done && !onlyAll) continue;
@@ -1082,7 +1088,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('kmodal').
           const on = Array.isArray(a.onscreen_text) ? a.onscreen_text.map(x => '[' + T(x.t) + '] ' + T(x.text)).join(' | ') : T(a.onscreen_text);
           const st = Array.isArray(a.structure) ? a.structure.map(x => T(x.t) + ': ' + T(x.what)).join(' | ') : '';
           const vd = Array.isArray(a.visual_draft) ? a.visual_draft.map(x => T(x.time) + ' ' + T(x.scene) + ' / ' + T(x.camera) + (x.text_on_screen ? ' / chữ: ' + T(x.text_on_screen) : '')).join('\n  ') : '(không có)';
-          out += '=== [' + c + '] ' + o.ids.join(', ') + ' | ' + o.where.join(', ') + (done ? ' | ĐÃ phân tích' : '') + '\nDoanh thu ' + T(M.rev) + ' | xem ' + T(M.views) + ' | bán ' + T(M.sold) + ' | đăng ' + T(M.date) + ' | ' + T(M.sec) + 's | model ' + T(a.model) + '\nCaption: ' + T(M.cap) + '\nHOOK 3s: ' + T(a.hook_first3s) + '\nLỜI THOẠI:\n' + (tr || '(không có lời thoại)') + '\nChữ trên hình: ' + (on || '-') + '\nGiá: ' + T((a.price_mentions || []).join(' | ')) + '\nOffer: ' + T((a.offer_mentions || []).join(' | ')) + '\nCTA: ' + T(a.cta) + '\nNhạc/âm: ' + T(a.music_sfx) + '\nBình luận hiện: ' + T((a.comments_shown || []).join(' | ')) + '\nCấu trúc: ' + st + '\nVISUAL NHÁP (Gemini, cần đối chiếu khung hình):\n  ' + vd + '\n\n';
+          out += '=== [' + vcode(e.id) + '] ' + o.ids.join(', ') + (c.length > 8 ? ' | mã video ' + c : '') + ' | ' + o.where.join(', ') + (done ? ' | ĐÃ phân tích' : '') + '\nDoanh thu ' + T(M.rev) + ' | xem ' + T(M.views) + ' | bán ' + T(M.sold) + ' | đăng ' + T(M.date) + ' | ' + T(M.sec) + 's | model ' + T(a.model) + '\nCaption: ' + T(M.cap) + '\nHOOK 3s: ' + T(a.hook_first3s) + '\nLỜI THOẠI:\n' + (tr || '(không có lời thoại)') + '\nChữ trên hình: ' + (on || '-') + '\nGiá: ' + T((a.price_mentions || []).join(' | ')) + '\nOffer: ' + T((a.offer_mentions || []).join(' | ')) + '\nCTA: ' + T(a.cta) + '\nNhạc/âm: ' + T(a.music_sfx) + '\nBình luận hiện: ' + T((a.comments_shown || []).join(' | ')) + '\nCấu trúc: ' + st + '\nVISUAL NHÁP (Gemini, cần đối chiếu khung hình):\n  ' + vd + '\n\n';
         }
         box.textContent = out + '--- HẾT: ' + n + ' video ---';
       } else {

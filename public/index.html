@@ -891,7 +891,30 @@ function setMode(m){
   $('empty').textContent = own ? 'Chưa có ad của bạn. Qua tab "Phân tích mới", chọn loại ad "Ad của LIGHTSOUL", hoặc mở một ad trong Kho ad và bấm "Chuyển sang ad của tôi".' : 'Chưa có ad nào. Qua tab "Phân tích mới" để thêm.';
 }
 let BB = null, bbTab = 'blocks', bbPanel = '', bbRole = '', bbStat = '', bbOpen = '';
-function takeBB(j){ const all = (j && j.ads) || []; BB = all.find(x => x.id === 'bb_library') || null; return all.filter(x => x.id !== 'bb_library'); }
+function takeBB(j){ const all = (j && j.ads) || []; BB = all.find(x => x.id === 'bb_library') || null; return dedupLib(all.filter(x => x.id !== 'bb_library')); }
+// Video trùng (cùng mã video gốc TikTok/Kalodata, dự phòng: cùng caption + thời lượng): chỉ giữ 1 bản gốc trong danh sách.
+// Bản trùng không hiện ở "Cần phân tích", không vào lô copy cho Claude; mở link bản trùng sẽ mở bản gốc.
+let DUP = {};
+function dedupLib(ads){
+  DUP = {};
+  const vid = x => String(x.vid || ((/video\/detail\?id=(\d{8,})/.exec(x.source || '') || /tiktok\.com\/@[^/]*\/video\/(\d{8,})/.exec(x.source || '') || [])[1]) || '');
+  const nt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '');
+  const ck = x => { const c = nt(String(x.title || '').split(' - ').slice(1).join(' - ')).slice(0, 50); return c.length >= 15 && Number(x.duration) > 0 ? c + '|' + Math.round(Number(x.duration)) : ''; };
+  const isK = x => /^ad_[a-z0-9]+_(b|sp\d)_\d+_/.test(String(x.id)) && x.kind !== 'own';
+  const rank = x => (x.mechBy === 'Claude' ? 4 : 0) + (x.analysis && x.analysis.pending ? 0 : 2) + (x.audio && x.audio.transcript && x.audio.transcript.length ? 1 : 0);
+  const byId = {}; ads.forEach(x => { byId[x.id] = x; });
+  ads.forEach(x => { if (x.dupOf && byId[x.dupOf]) DUP[x.id] = x.dupOf; });
+  const par = {}, f = i => par[i] === i ? i : (par[i] = f(par[i])), key = {};
+  // gộp theo mã video; caption + thời lượng chỉ dùng cho mục thiếu mã (hai mã khác nhau không bao giờ gộp)
+  const K = ads.filter(x => isK(x) && !DUP[x.id]); K.forEach(x => { par[x.id] = x.id; });
+  K.forEach(x => { const v = vid(x); if (!v) return; if (key['v' + v]) par[f(x.id)] = f(key['v' + v]); else key['v' + v] = x.id; });
+  K.forEach(x => { const c = ck(x); if (c && vid(x) && !key['c' + c]) key['c' + c] = x.id; });
+  K.forEach(x => { const c = ck(x); if (!c || vid(x)) return; if (key['c' + c]) par[f(x.id)] = f(key['c' + c]); else key['c' + c] = x.id; });
+  const g = {}; Object.keys(par).forEach(i => { (g[f(i)] = g[f(i)] || []).push(byId[i]); });
+  Object.values(g).filter(a => a.length > 1).forEach(a => { const c = a.slice().sort((p, q) => rank(q) - rank(p) || (p.savedAt || 0) - (q.savedAt || 0))[0]; a.forEach(x => { if (x !== c) DUP[x.id] = c.id; }); });
+  Object.keys(DUP).forEach(i => { let t = DUP[i], n = 0; while (DUP[t] && n++ < 5) t = DUP[t]; DUP[i] = t; });
+  return ads.filter(x => !DUP[x.id]);
+}
 const bbOk = v => !(v == null || v === '' || isNaN(Number(v)));
 const bbP = v => bbOk(v) ? Number(v).toFixed(1) + '%' : '-';
 const bbN = v => bbOk(v) ? Math.round(Number(v)).toLocaleString('vi-VN') : '-';
@@ -1592,6 +1615,7 @@ function bindBB(el){
 /* ===== Cửa sổ xem nhanh một ad (video bên trái, insight bên phải) ===== */
 const WK_R2 = 'https://pub-2756dc962ff8409c8d174969d56d0751.r2.dev/';
 function wkModal(id){
+  if (DUP[id]) id = DUP[id];
   const x = lib.find(i => i.id === id); if (!x) return;
   const old = document.getElementById('wkm'); if (old) old.remove();
   const a = x.analysis || {}, t = a.tags || {}, hk = a.hook || {}, d = bbAdDims(x), own = x.kind === 'own';
@@ -1826,6 +1850,7 @@ function wklMount(){
   const menu = box.querySelector('[data-wkmenu]');
   orig.forEach(b => { const it = document.createElement('button'); it.className = 'sec'; it.style.cssText = 'display:block;width:100%;text-align:left;margin:3px 0;padding:8px 10px;font-size:13px'; it.textContent = b.textContent.trim(); it.onclick = () => { menu.style.display = 'none'; b.click(); }; menu.appendChild(it); });
   if (!orig.length) menu.innerHTML = '<div class="muted" style="padding:8px">Chưa có công cụ.</div>';
+  { const it = document.createElement('button'); it.className = 'sec'; it.style.cssText = 'display:block;width:100%;text-align:left;margin:3px 0;padding:8px 10px;font-size:13px'; it.textContent = 'Gộp video trùng' + (Object.keys(DUP).length ? ' (' + Object.keys(DUP).length + ' bản trùng đang ẩn)' : ''); it.onclick = () => { menu.style.display = 'none'; dedupRun(); }; menu.appendChild(it); }
   const clr = box.querySelector('[data-wkclr]'); if (clr) clr.onclick = () => { bbF = bbFNew(); wklMount(); };
   box.querySelectorAll('[data-wkt]').forEach(b => b.onclick = () => { WKL.tab = b.dataset.wkt; wklMount(); });
   box.querySelectorAll('[data-wkv]').forEach(b => b.onclick = () => { WKL.view = b.dataset.wkv; wklMount(); });
@@ -1838,6 +1863,18 @@ function wklMount(){
   box.querySelectorAll('[data-wkc]').forEach(c => c.onclick = () => wkModal(c.dataset.wkc));
 }
 
+// Gộp hẳn video trùng trên máy chủ: bản trùng gắn liên kết về bản gốc (không xoá dữ liệu), thư mục Kalodata trỏ về bản gốc
+async function dedupRun(){
+  try{
+    const d = await api('dedup', {dry: true});
+    if (!d.extra){ alert('Không còn video trùng cần gộp (' + (d.groups || []).length + ' nhóm đã gộp trước đó).'); return; }
+    const ex = (d.groups || []).filter(g => g.dups.some(x => !x.already)).slice(0, 6).map(g => '• ' + g.title + ' (' + (g.dups.length + 1) + ' bản)').join('\n');
+    if (!confirm('Tìm thấy ' + d.extra + ' mục là video trùng, thuộc ' + d.groups.length + ' nhóm.\n' + ex + '\n\nGộp: mỗi nhóm giữ 1 bản gốc (ưu tiên bản đã có phần Claude), các bản trùng được ẩn và dùng chung phân tích của bản gốc. Không xoá dữ liệu nào. Tiếp tục?')) return;
+    const r = await api('dedup', {dry: false});
+    alert('Đã gộp ' + r.merged + ' bản trùng vào ' + r.groups + ' bản gốc, cập nhật ' + r.rows + ' dòng trong thư mục Kalodata.');
+    await refresh(); renderLib();
+  }catch(e){ alert('Không gộp được: ' + (e.message || e)); }
+}
 function renderStats(){
   const el = $('stats'); const L = scoped(); const n = L.length;
   if (!n){ el.innerHTML = ''; return; }
@@ -2148,6 +2185,7 @@ function imgGallery(x){
   return '<div style="display:flex;gap:8px;overflow-x:auto">' + L.map((f, i) => '<figure style="margin:0;flex:0 0 auto"><img src="' + f.d + '" style="max-height:520px;max-width:100%;border-radius:8px;display:block"><figcaption class="muted" style="text-align:center">Ảnh ' + (i + 1) + '</figcaption></figure>').join('') + '</div>';
 }
 function showDetail(id, switchTab){
+  if (DUP[id]) id = DUP[id]; // link của bản trùng mở bản gốc (dùng chung phân tích)
   const x = lib.find(i => i.id === id); if (!x) return;
   if (x._partial){ $('libtop').classList.add('hidden'); $('grid').classList.add('hidden'); $('empty').classList.add('hidden'); $('detail').classList.remove('hidden'); $('detail').innerHTML = '<p class="muted">Đang tải...</p>'; api('get', {id: id}).then(f => { Object.assign(x, f); delete x._partial; showDetail(id, switchTab); }).catch(e => { $('detail').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }); return; }
   if (switchTab){
@@ -2392,7 +2430,7 @@ $('impgo').onclick = async () => {
 
 function openHashAd(){
   const m = String(location.hash || '').match(/^#ad=(.+)$/); if (!m) return;
-  const id = decodeURIComponent(m[1]); const x = lib.find(i => i.id === id); if (!x) return;
+  let id = decodeURIComponent(m[1]); if (DUP[id]) id = DUP[id]; const x = lib.find(i => i.id === id); if (!x) return;
   const tb = document.querySelector('.tab[data-t="' + (isOwn(x) ? 'own' : 'lib') + '"]'); if (tb) tb.click();
   setTimeout(() => showDetail(id), 50);
 }
