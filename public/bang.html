@@ -198,9 +198,9 @@ const mapFont=n=>`bold ${n.fs||14}px ${FONT}`;
 function mapLines(n){const raw=(n.text||'').trim()?n.text:'Ý mới';return wrap(raw.toUpperCase(),280,mapFont(n))}
 function fitNode(n){
   if(n.type==='image'||SPECIAL.has(n.type))return;
-  const key=(n.text||'')+'|'+(n.fs||14)+'|m';if(n._fk===key)return;
+  const key=(n.text||'')+'|'+(n.fs||14)+'|m|'+(n.tags||[]).join(',');if(n._fk===key)return;
   const fs=n.fs||14,lh=fs*1.3,L=mapLines(n);mc.font=mapFont(n);
-  n.w=Math.max(28,Math.ceil(Math.max(...L.map(l=>mc.measureText(l).width)))+10);n.h=Math.ceil(L.length*lh)+10;n._fk=key;
+  n.w=Math.max(28,Math.ceil(Math.max(...L.map(l=>mc.measureText(l).width)))+10);n.h=Math.ceil(L.length*lh)+10;n._tw=n.w;if(n.tags&&n.tags.length)n.w+=8+n.tags.length*30-4;n._fk=key;
 }
 const GX=64,GY=10;
 function parentEdge(n){return S.edges.find(e=>e.to===n.id&&!e.rel)}
@@ -272,7 +272,7 @@ function pruneBraces(){
   /* xoá biến thể thì nhãn V và màu cam trên ý gốc cũng mất theo */
   const live={};S.nodes.forEach(v=>{if(v.vtag&&v.vitem)(live[v.vitem]=live[v.vitem]||new Set()).add(v.vtag)});
   S.nodes.forEach(n=>{if(!n.tags)return;const ok=live[n.id]||new Set(),t=n.tags.filter(x=>ok.has(x));
-    if(t.length!==n.tags.length){if(t.length)n.tags=t;else{delete n.tags;delete n.hl}}});
+    if(t.length!==n.tags.length){if(t.length)n.tags=t;else{delete n.tags;delete n.hl}delete n._fk;fitNode(n);const rt=rootOf(n);placeKids(rt,'e');placeKids(rt,'w')}});
 }
 function relGeom(a,b){
   const bo=a.type==='brace'?{tip:[a.x+a.w,a.y+a.h/2]}:null;
@@ -363,7 +363,7 @@ function nodeBase(n,selected){
   if(isMap()&&n.type!=='image'){
     const fs=n.fs||14,lh=fs*1.3,ph=!(n.text||'').trim()&&!exporting,lines=ph?['Ý MỚI']:mapLines(n);
     const pill='';
-    return pill+`<rect x="-3" y="-3" width="${n.w+6}" height="${n.h+6}" rx="6" fill="transparent" stroke="${selected?'#3b82f6':'transparent'}" stroke-width="1.6" stroke-dasharray="4 3"/><text class="nodeTxt" font-family='${FONT}' font-size="${fs}" font-weight="700" style="fill:${ph?'#6b7280':(n.hl?'#fbbf24':'#f3f4f6')}" text-anchor="start">`+lines.map((l,i)=>`<tspan x="5" y="${5+fs*.98+i*lh}">${esc(l)}</tspan>`).join('')+'</text>'+(n.tags||[]).map((t,i)=>`<g transform="translate(${n.w+8+i*30} ${n.h/2-8})" pointer-events="none"><rect width="26" height="16" rx="8" fill="#f59e0b"/><text x="13" y="12" text-anchor="middle" font-size="10" font-weight="800" style="fill:#1a1a1a" font-family='${FONT}'>${esc(t)}</text></g>`).join('');
+    return pill+`<rect x="-3" y="-3" width="${n.w+6}" height="${n.h+6}" rx="6" fill="transparent" stroke="${selected?'#3b82f6':'transparent'}" stroke-width="1.6" stroke-dasharray="4 3"/><text class="nodeTxt" font-family='${FONT}' font-size="${fs}" font-weight="700" style="fill:${ph?'#6b7280':(n.hl?'#fbbf24':'#f3f4f6')}" text-anchor="start">`+lines.map((l,i)=>`<tspan x="5" y="${5+fs*.98+i*lh}">${esc(l)}</tspan>`).join('')+'</text>'+(n.tags||[]).map((t,i)=>`<g transform="translate(${(n._tw||n.w)+8+i*30} ${n.h/2-8})" pointer-events="none"><rect width="26" height="16" rx="8" fill="#f59e0b"/><text x="13" y="12" text-anchor="middle" font-size="10" font-weight="800" style="fill:#1a1a1a" font-family='${FONT}'>${esc(t)}</text></g>`).join('');
   }
   const [fill,stroke]=COLORS[n.c||0];let body='';
   const st=`fill="${fill}" stroke="${stroke}" stroke-width="${selected?2.6:1.6}"`;
@@ -443,7 +443,8 @@ function render(){
     if(DP&&DP.pe===e)return;/* đang kéo: ẩn dây cũ để khỏi vắt chéo */
     const on=selE===e.id,col=e.rel?'#f59e0b':MP?branchCol(e):EDGE_COLS[e.col||0],ah=e.rel?'none':MP?'none':(e.ah||'end');
     let lab='';
-    if(e.label&&!(editing&&editing.edge&&editing.id===e.id)){
+    const fb=byId(e.from);
+    if(e.label&&!(fb&&fb.type==='brace')&&!(editing&&editing.edge&&editing.id===e.id)){
       mc.font=`13px ${FONT}`;const tw=mc.measureText(e.label).width+14;
       lab=`<rect x="${g.mid[0]-tw/2}" y="${g.mid[1]-12}" width="${tw}" height="24" rx="6" fill="#fff" stroke="${on?'#2563eb':'#e3e6ea'}"/><text x="${g.mid[0]}" y="${g.mid[1]+4.5}" text-anchor="middle" font-size="13" font-family='${FONT}' style="fill:#1f2937;pointer-events:none">${esc(e.label)}</text>`;
     }
@@ -557,7 +558,7 @@ function makeVariant(){
   const nv=mk(chg,(ov?tr(T(ov.text),40):'…')+' ⇒ …');nv.hl=true;
   v.vtag='V'+k;v.vitem=item?item.id:null;
   if(item){item.hl=true;item.tags=(item.tags||[]).concat('V'+k)}
-  S.nodes.forEach(fitNode);placeKids(v,'e');
+  S.nodes.forEach(fitNode);placeKids(v,'e');placeKids(r,'e');placeKids(r,'w');
   const e={id:id(),from:br.id,to:v.id,rel:true,ah:'end',label:''};S.edges.push(e);
   sel=new Set([v.id]);selE=null;render();commit();ui();
   $('#hint').textContent='Đã tạo '+v.text+'. Bấm đúp vào ý để sửa chữ: ghi thứ đổi và đổi từ gì sang gì';
