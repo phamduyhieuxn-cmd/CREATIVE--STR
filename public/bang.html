@@ -261,6 +261,14 @@ function pruneBraces(){
   const dead=S.nodes.filter(n=>n.type==='brace'&&!(n.m||[]).some(byId));
   if(dead.length){const ids=new Set(dead.map(n=>n.id));S.nodes=S.nodes.filter(n=>!ids.has(n.id));S.edges=S.edges.filter(e=>!ids.has(e.from)&&!ids.has(e.to));sel.forEach(i=>{if(ids.has(i))sel.delete(i)})}
   S.nodes.forEach(n=>{if(n.type==='brace')updBrace(n)});
+  /* các biến thể của một ngoặc luôn xếp thành một cột đều đặn bên phải ngoặc; chỉ xếp lại khi số biến thể đổi */
+  S.nodes.forEach(b=>{if(b.type!=='brace')return;
+    const vs=S.edges.filter(e=>e.rel&&e.from===b.id).map(e=>byId(e.to)).filter(Boolean);
+    if(b._vc===vs.length)return;b._vc=vs.length;if(!vs.length)return;
+    const GAP=46,hs=vs.map(v=>Math.max(v.h,treeH(v,'e'))),tot=hs.reduce((a,c)=>a+c,0)+GAP*(vs.length-1),x0=b.x+b.w+150;
+    let y=b.y+b.h/2-tot/2;
+    vs.forEach((v,i)=>{v.x=Math.round(x0);v.y=Math.round(y+hs[i]/2-v.h/2);placeKids(v,'e');y+=hs[i]+GAP});
+  });
   /* xoá biến thể thì nhãn V và màu cam trên ý gốc cũng mất theo */
   const live={};S.nodes.forEach(v=>{if(v.vtag&&v.vitem)(live[v.vitem]=live[v.vitem]||new Set()).add(v.vtag)});
   S.nodes.forEach(n=>{if(!n.tags)return;const ok=live[n.id]||new Set(),t=n.tags.filter(x=>ok.has(x));
@@ -268,10 +276,6 @@ function pruneBraces(){
 }
 function relGeom(a,b){
   const bo=a.type==='brace'?{tip:[a.x+a.w,a.y+a.h/2]}:null;
-  if(bo&&b.y>bo.tip[1]+20){
-    const p0=bo.tip,p1=[b.x+b.w/2,b.y-4],dy=p1[1]-p0[1],by=p1[1]-11,c1=[p0[0],p0[1]+dy*.4],c2=[p1[0],by-dy*.4];
-    return{d:`M${p0[0]} ${p0[1]}C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p1[0]} ${by}`,mid:[(p0[0]+3*c1[0]+3*c2[0]+p1[0])/8,(p0[1]+3*c1[1]+3*c2[1]+p1[1])/8],ends:[p0,p1],arrow:`${p1[0]},${p1[1]} ${p1[0]-5.5},${by} ${p1[0]+5.5},${by}`};
-  }
   if(bo){/* ý đích không nằm dưới: vẫn xuất phát từ đầu nhọn dấu ngoặc, vào cạnh bên của ý đích */
     const p0=bo.tip,right=b.x+b.w/2>=p0[0],p1=right?[b.x-4,b.y+b.h/2]:[b.x+b.w+4,b.y+b.h/2],dx=p1[0]-p0[0],bx=p1[0]+(right?-11:11),c1=[p0[0]+dx*.5,p0[1]],c2=[bx-dx*.5,p1[1]];
     return{d:`M${p0[0]} ${p0[1]}C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${bx} ${p1[1]}`,mid:[(p0[0]+3*c1[0]+3*c2[0]+p1[0])/8,(p0[1]+3*c1[1]+3*c2[1]+p1[1])/8],ends:[p0,p1],arrow:`${p1[0]},${p1[1]} ${bx},${p1[1]-5.5} ${bx},${p1[1]+5.5}`};
@@ -358,7 +362,8 @@ function shapeBody(n,st){
 function nodeBase(n,selected){
   if(isMap()&&n.type!=='image'){
     const fs=n.fs||14,lh=fs*1.3,ph=!(n.text||'').trim()&&!exporting,lines=ph?['Ý MỚI']:mapLines(n);
-    return`<rect x="-3" y="-3" width="${n.w+6}" height="${n.h+6}" rx="6" fill="transparent" stroke="${selected?'#3b82f6':'transparent'}" stroke-width="1.6" stroke-dasharray="4 3"/><text class="nodeTxt" font-family='${FONT}' font-size="${fs}" font-weight="700" style="fill:${ph?'#6b7280':(n.hl?'#fbbf24':'#f3f4f6')}" text-anchor="start">`+lines.map((l,i)=>`<tspan x="5" y="${5+fs*.98+i*lh}">${esc(l)}</tspan>`).join('')+'</text>'+(n.tags||[]).map((t,i)=>`<g transform="translate(${n.w+8+i*30} ${n.h/2-8})" pointer-events="none"><rect width="26" height="16" rx="8" fill="#f59e0b"/><text x="13" y="12" text-anchor="middle" font-size="10" font-weight="800" style="fill:#1a1a1a" font-family='${FONT}'>${esc(t)}</text></g>`).join('');
+    const pill='';
+    return pill+`<rect x="-3" y="-3" width="${n.w+6}" height="${n.h+6}" rx="6" fill="transparent" stroke="${selected?'#3b82f6':'transparent'}" stroke-width="1.6" stroke-dasharray="4 3"/><text class="nodeTxt" font-family='${FONT}' font-size="${fs}" font-weight="700" style="fill:${ph?'#6b7280':(n.hl?'#fbbf24':'#f3f4f6')}" text-anchor="start">`+lines.map((l,i)=>`<tspan x="5" y="${5+fs*.98+i*lh}">${esc(l)}</tspan>`).join('')+'</text>'+(n.tags||[]).map((t,i)=>`<g transform="translate(${n.w+8+i*30} ${n.h/2-8})" pointer-events="none"><rect width="26" height="16" rx="8" fill="#f59e0b"/><text x="13" y="12" text-anchor="middle" font-size="10" font-weight="800" style="fill:#1a1a1a" font-family='${FONT}'>${esc(t)}</text></g>`).join('');
   }
   const [fill,stroke]=COLORS[n.c||0];let body='';
   const st=`fill="${fill}" stroke="${stroke}" stroke-width="${selected?2.6:1.6}"`;
@@ -553,7 +558,7 @@ function makeVariant(){
   v.vtag='V'+k;v.vitem=item?item.id:null;
   if(item){item.hl=true;item.tags=(item.tags||[]).concat('V'+k)}
   S.nodes.forEach(fitNode);placeKids(v,'e');
-  const e={id:id(),from:br.id,to:v.id,rel:true,ah:'end',label:'biến thể'};S.edges.push(e);
+  const e={id:id(),from:br.id,to:v.id,rel:true,ah:'end',label:''};S.edges.push(e);
   sel=new Set([v.id]);selE=null;render();commit();ui();
   $('#hint').textContent='Đã tạo '+v.text+'. Bấm đúp vào ý để sửa chữ: ghi thứ đổi và đổi từ gì sang gì';
 }
