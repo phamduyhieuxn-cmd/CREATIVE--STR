@@ -319,6 +319,19 @@ tbody tr:hover td{background:#1C1C1C!important}
     <details style="margin-top:14px"><summary class="muted" style="cursor:pointer">Dán kết quả thủ công (JSON)</summary>
      <textarea id="kjson" placeholder='{"title":"...","kind":"product","market":"VN","period":"30 ngày","columns":["Tên","Doanh thu"],"rows":[["Đèn A","1,2 tỷ"]],"notes":"..."}'></textarea>
      <div style="margin-top:8px"><button class="sec" id="ksave">Lưu</button></div></details></div>
+   <div class="card kform" id="kweek"><h3 style="margin:0 0 6px">Quét tự động</h3>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">Giờ Việt Nam. Chỉ chạy khi máy bật, Chrome mở và đã đăng nhập Kalodata; Chrome tắt đúng giờ thì chạy bù lần mở Chrome tiếp theo. Video đã phân tích không chép lời lại.</div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="kwOn" style="width:auto"> Tìm đối thủ mới mỗi tuần</label>
+    <div style="display:flex;gap:8px;margin-top:6px"><select id="kwDay"><option value="1">Thứ Hai</option><option value="2">Thứ Ba</option><option value="3">Thứ Tư</option><option value="4">Thứ Năm</option><option value="5">Thứ Sáu</option><option value="6">Thứ Bảy</option><option value="0">Chủ nhật</option></select><select id="kwHour"></select></div>
+    <label style="margin-top:10px">Từ khóa (mỗi tuần dùng lần lượt 1 từ khóa, cách nhau dấu phẩy)</label><input type="text" id="kwKeys" placeholder="đèn ngủ, đèn mây, quà tặng">
+    <label style="margin-top:10px">Số đối thủ mới mỗi tuần</label><select id="kwNew"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="kwROn" style="width:auto"> Cập nhật kênh đã quét vào ngày cuối tháng</label>
+    <div style="display:flex;gap:8px;margin-top:6px;align-items:center"><span class="muted" style="font-size:13px;white-space:nowrap">Lúc</span><select id="kwRHour"></select></div>
+    <label style="margin-top:10px">Tối đa bao nhiêu kênh mỗi đợt</label><input type="number" id="kwMax" min="0" max="30" value="10">
+    <label style="margin-top:10px">Bỏ qua kênh vừa quét trong vòng (ngày)</label><input type="number" id="kwDays" min="7" max="60" value="20">
+    <div class="muted" style="font-size:12px;margin-top:6px">Chi phí Gemini: mỗi đối thủ mới khoảng 30 video cần chép lời; mỗi kênh cập nhật chỉ chép lời video mới vào top. Hai lịch trùng tối thì làm đối thủ mới trước, xong mới cập nhật (mỗi kênh cách nhau khoảng 30 phút).</div>
+    <div style="margin-top:12px"><button class="sec" id="kwSave" style="width:100%">Lưu lịch quét</button></div>
+    <div id="kwMsg" class="muted" style="margin-top:8px;font-size:12px"></div></div>
   </aside>
   <div class="kmain"><div class="kintro" id="kintro"></div><div id="klist"></div></div>
  </div>
@@ -556,6 +569,29 @@ $('kgo').onclick = async () => {
 };
 $('ksave').onclick = async () => {
   try{ let t = $('kjson').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); const item = JSON.parse(t); item.by = NAME; await api('kalo_put', {item}); $('kjson').value = ''; loadKalo(); }catch(e){ alert('JSON không hợp lệ: ' + e.message); }
+};
+// Quét tự động hằng tuần: lưu trên máy chủ, tiện ích Chrome đọc và chạy
+let KW_LOADED = false;
+const KW_HRS = Array.from({length: 24}, (_, h) => '<option value="' + h + '">' + h + ' giờ</option>').join('');
+$('kwHour').innerHTML = KW_HRS; $('kwRHour').innerHTML = KW_HRS;
+function kwShow(a){
+  $('kwOn').checked = !!a.onNew; $('kwDay').value = String(a.day ?? 1); $('kwHour').value = String(a.hour ?? 20);
+  $('kwKeys').value = (a.keywords || []).join(', '); $('kwNew').value = String(a.newPerWeek || 1);
+  $('kwROn').checked = !!a.onRefresh; $('kwRHour').value = String(a.refreshHour ?? 20);
+  $('kwMax').value = a.maxRefresh ?? 10; $('kwDays').value = a.refreshDays ?? 20;
+  const kws = a.keywords || [], nextKw = kws.length ? kws[(a.kwIdx || 0) % kws.length] : '';
+  const t = x => new Date(x).toLocaleString('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'});
+  const m = [];
+  if (a.onNew) m.push('Đối thủ mới: bật' + (a.lastNew ? ', lần gần nhất ' + t(a.lastNew) : '') + (nextKw ? ', lần tới dùng từ khóa "' + nextKw + '"' : '') + '.');
+  if (a.onRefresh) m.push('Cập nhật cuối tháng: bật' + (a.lastRefresh ? ', lần gần nhất ' + t(a.lastRefresh) : '') + '.');
+  if (a.lastLog && (a.onNew || a.onRefresh)) m.push(a.lastLog + '.');
+  $('kwMsg').textContent = m.length ? m.join(' ') : 'Đang tắt cả hai.';
+}
+async function kwLoad(){ try{ const d = await api('kalo_auto_get'); KW_LOADED = true; kwShow(d.auto || {}); }catch(e){ $('kwMsg').textContent = e.message; } }
+$('kwSave').onclick = async () => {
+  const auto = {onNew: $('kwOn').checked, day: +$('kwDay').value, hour: +$('kwHour').value, keywords: $('kwKeys').value, newPerWeek: +$('kwNew').value, onRefresh: $('kwROn').checked, refreshHour: +$('kwRHour').value, maxRefresh: +$('kwMax').value, refreshDays: +$('kwDays').value, market: $('km').value};
+  if (auto.onNew && !auto.keywords.trim()){ $('kwMsg').textContent = 'Nhập ít nhất 1 từ khóa để tìm đối thủ mới.'; return; }
+  try{ const d = await api('kalo_auto_put', {auto}); kwShow(d.auto); $('kwMsg').textContent = 'Đã lưu. ' + $('kwMsg').textContent; window.postMessage({lsQuet: 'kalo_new'}, '*'); }catch(e){ $('kwMsg').textContent = e.message; }
 };
 
 if (/#(kd|kalo)=/.test(location.hash)) setTimeout(() => { const t = document.querySelector('.tab[data-t="kalo"]'); if (t) t.click(); }, 0);
@@ -938,6 +974,7 @@ function kBody(k, ads){
 }
 
 async function loadKalo(){
+  if (!KW_LOADED) kwLoad();
   try{ const d = await api('kalo_list'); KALO = d.items || [];
     const jm = j => { const t = (j.kalo && j.kalo.type) || 'brandvideo'; return t === 'discover' ? 'shop' : t; };
     const dayAgo = Date.now() - 86400000;

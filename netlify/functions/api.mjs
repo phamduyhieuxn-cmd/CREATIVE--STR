@@ -264,7 +264,7 @@ export default async (req) => {
         const job = { id: uid("job_"), kind: j.kind || "keywords", title: String(j.title || "Quét mới").slice(0, 120),
           keywords: (j.keywords || []).slice(0, 8).map(String), brand: j.brand ? String(j.brand) : "", pageId: j.pageId ? String(j.pageId) : "", pageLink: j.pageLink ? String(j.pageLink).slice(0, 300) : "",
           country: String(j.country || "VN").toUpperCase().slice(0, 3), max: Math.min(Number(j.max) || 60, 150), top: Math.min(Number(j.top) || 10, 30),
-          match: j.match ? String(j.match) : "", brands: Math.min(Number(j.brands) || 0, 5), status: "pending", createdAt: now, createdBy: String(j.by || "").slice(0, 40), watchId: j.watchId || "", kalo: j.kalo ? { type: String(j.kalo.type || "product"), market: String(j.kalo.market || "VN"), keyword: String(j.kalo.keyword || "").slice(0, 80), rows: Math.min(Number(j.kalo.rows) || 20, 60), alt: String(j.kalo.alt || "").slice(0, 80), from: String(j.kalo.from || "").slice(0, 80) } : null };
+          match: j.match ? String(j.match) : "", brands: Math.min(Number(j.brands) || 0, 5), status: "pending", createdAt: now, createdBy: String(j.by || "").slice(0, 40), watchId: j.watchId || "", kalo: j.kalo ? { type: String(j.kalo.type || "product"), market: String(j.kalo.market || "VN"), keyword: String(j.kalo.keyword || "").slice(0, 80), rows: Math.min(Number(j.kalo.rows) || 20, 60), alt: String(j.kalo.alt || "").slice(0, 80), from: String(j.kalo.from || "").slice(0, 80), newOnly: !!j.kalo.newOnly } : null };
         await scans.setJSON("job/" + job.id, job);
         return json({ ok: true, job });
       }
@@ -483,6 +483,39 @@ export default async (req) => {
         job.status = "running"; job.startedAt = now; job.runner = "ext:" + String(b.name || "");
         await scans.setJSON("job/" + job.id, job);
         return json({ job });
+      }
+      // lịch quét tự động hằng tuần (tiện ích đọc và chạy): thêm đối thủ mới theo từ khóa + cập nhật các kênh đã quét
+      // 2 lịch theo giờ Việt Nam: đối thủ mới (mặc định 20h thứ Hai hằng tuần), cập nhật kênh đã quét (mặc định 20h ngày cuối tháng)
+      const AUTO_DEF = { onNew: false, day: 1, hour: 20, keywords: [], market: "VN", newPerWeek: 1, onRefresh: false, refreshHour: 20, maxRefresh: 10, refreshDays: 20 };
+      if (b.action === "kalo_auto_get") return json({ auto: Object.assign({}, AUTO_DEF, (await scans.get("auto/weekly", { type: "json" })) || {}), now });
+      if (b.action === "kalo_auto_put") {
+        const old = Object.assign({}, AUTO_DEF, (await scans.get("auto/weekly", { type: "json" })) || {});
+        const a = b.auto || {};
+        const cl = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : d; };
+        const pick = (k, f) => (a[k] !== undefined ? f(a[k]) : old[k]);
+        const auto = {
+          onNew: !!pick("onNew", (v) => !!v),
+          day: pick("day", (v) => cl(v, 0, 6, 1)),
+          hour: pick("hour", (v) => cl(v, 0, 23, 20)),
+          keywords: pick("keywords", (v) => (Array.isArray(v) ? v : String(v || "").split(/[,\n]/)).map((s) => String(s).trim().slice(0, 60)).filter(Boolean).slice(0, 10)) || [],
+          market: pick("market", (v) => String(v || "VN").toUpperCase().slice(0, 3)) || "VN",
+          newPerWeek: pick("newPerWeek", (v) => cl(v, 0, 3, 1)),
+          onRefresh: !!pick("onRefresh", (v) => !!v),
+          refreshHour: pick("refreshHour", (v) => cl(v, 0, 23, 20)),
+          maxRefresh: pick("maxRefresh", (v) => cl(v, 0, 30, 10)),
+          refreshDays: pick("refreshDays", (v) => cl(v, 7, 60, 20)),
+          kwIdx: pick("kwIdx", (v) => cl(v, 0, 99, 0)) || 0,
+          lastNew: pick("lastNew", (v) => Number(v) || 0) || 0,
+          lastRefresh: pick("lastRefresh", (v) => Number(v) || 0) || 0,
+          monthRefreshed: pick("monthRefreshed", (v) => cl(v, 0, 99, 0)) || 0,
+          lastLog: pick("lastLog", (v) => String(v || "").slice(0, 300)) || "",
+          at: now,
+        };
+        // vừa bật công tắc: tính từ bây giờ, không chạy bù lịch đã qua trước khi bật
+        if (auto.onNew && !old.onNew) auto.lastNew = now;
+        if (auto.onRefresh && !old.onRefresh) auto.lastRefresh = now;
+        await scans.setJSON("auto/weekly", auto);
+        return json({ ok: true, auto });
       }
       if (b.action === "ext_status") { return json({ ext: (await scans.get("runner/ext", { type: "json" })) || {}, now }); }
       // khung hình của từng video (mảng ảnh data URL), để xem và phân tích
