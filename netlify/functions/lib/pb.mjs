@@ -176,12 +176,18 @@ async function resolveFeed(src, pb) {
   if (pl) return "https://www.youtube.com/feeds/videos.xml?playlist_id=" + pl[1];
   const ch = /\/channel\/(UC[\w-]{20,})/.exec(u);
   if (ch) return "https://www.youtube.com/feeds/videos.xml?channel_id=" + ch[1];
-  if (src.channelId) return "https://www.youtube.com/feeds/videos.xml?channel_id=" + src.channelId;
-  const r = await fetch(u.split("?")[0], { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9" } });
-  const h = await r.text();
-  const c = /"channelId":"(UC[\w-]{20,})"/.exec(h) || /"externalId":"(UC[\w-]{20,})"/.exec(h) || /channel\/(UC[\w-]{20,})/.exec(h);
-  if (!c) throw new Error("Không đọc được mã kênh từ link (thử dán link dạng youtube.com/channel/UC...)");
-  src.channelId = c[1];
+  // cidv=2: mã kênh đã tìm theo cách đúng. Mã cũ (tìm theo cách cũ) được dò lại 1 lần, vì cách cũ có thể lấy nhầm kênh khác
+  // (vd. @bluesensedigital ra "Blue Sense Highlights", @FraserCottrell ra "Fraggell Productions")
+  if (src.channelId && src.cidv === 2) return "https://www.youtube.com/feeds/videos.xml?channel_id=" + src.channelId;
+  let h = "";
+  try { const r = await fetch(u.split("?")[0], { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9" } }); h = await r.text(); } catch (_) { h = ""; }
+  // ưu tiên mã của CHÍNH kênh (externalId, link canonical): "channelId" đầu tiên trên trang có thể là kênh khác được nhắc tới
+  const c = /"externalId":"(UC[\w-]{20,})"/.exec(h) || /<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{20,})"/.exec(h) || /"channelId":"(UC[\w-]{20,})"/.exec(h) || /channel\/(UC[\w-]{20,})/.exec(h);
+  if (!c) {
+    if (src.channelId) return "https://www.youtube.com/feeds/videos.xml?channel_id=" + src.channelId; // trang kênh lỗi: tạm dùng mã cũ, lần sau dò lại
+    throw new Error("Không đọc được mã kênh từ link (thử dán link dạng youtube.com/channel/UC...)");
+  }
+  src.channelId = c[1]; src.cidv = 2;
   if (src.id) await pb.setJSON("source/" + src.id, src);
   return "https://www.youtube.com/feeds/videos.xml?channel_id=" + c[1];
 }
@@ -192,6 +198,45 @@ function parseFeed(xml) {
     if (id) out.push({ id: id[1], title: unent(title && title[1]), published: pub ? pub[1] : "", channel: unent(au && au[1]) });
   }
   return out;
+}
+// Đường dự phòng khi RSS lỗi: đọc trang "Videos" của kênh (YouTube có 2 kiểu trang: videoRenderer cũ, lockupViewModel mới)
+const YTH = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36", "Accept-Language": "en-US,en;q=0.9", Cookie: "CONSENT=YES+1; SOCS=CAI" };
+async function scrapeVideos(cid) {
+  const r = await fetch("https://www.youtube.com/channel/" + cid + "/videos?hl=en", { headers: YTH });
+  if (!r.ok) throw new Error("trang kênh trả về " + r.status);
+  const h = await r.text();
+  const out = [], seenId = new Set(), dec = (s) => unent(String(s || "").replace(/\\u0026/g, "&").replace(/\\"/g, '"'));
+  const U = { second: 1, minute: 60, hour: 3600, day: 86400, week: 604800, month: 2592000, year: 31536000 };
+  const when = (c) => { const m = /(\d+) (second|minute|hour|day|week|month|year)s? ago/.exec(c); return m ? new Date(Date.now() - Number(m[1]) * U[m[2]] * 1000).toISOString() : ""; };
+  for (const chunk of h.split('"videoRenderer":{').slice(1)) {
+    const c = chunk.slice(0, 6000), id = /"videoId":"([\w-]{11})"/.exec(c);
+    if (!id || seenId.has(id[1])) continue;
+    const t = /"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/.exec(c) || /"title":\{"simpleText":"((?:[^"\\]|\\.)*)"/.exec(c);
+    seenId.add(id[1]); out.push({ id: id[1], title: dec(t && t[1]), published: when(c), channel: "" });
+  }
+  for (const chunk of h.split('"lockupViewModel":{').slice(1)) {
+    const c = chunk.slice(0, 12000), id = /"contentId":"([\w-]{11})"/.exec(c);
+    if (!id || seenId.has(id[1])) continue;
+    const t = /"lockupMetadataViewModel":\{"title":\{"content":"((?:[^"\\]|\\.)*)"/.exec(c);
+    seenId.add(id[1]); out.push({ id: id[1], title: dec(t && t[1]), published: when(c), channel: "" });
+  }
+  return out;
+}
+// Lấy video của 1 nguồn: RSS kênh (thử 3 lần) -> RSS danh sách "Uploads" của kênh (thử 3 lần) -> trang Videos của kênh.
+// YouTube thỉnh thoảng trả 404/500 cho RSS cả ngày (16/11/2026 cả 8 kênh lỗi), nên không bỏ cuộc sau 1 lần.
+async function fetchVideos(src, pb, fast) {
+  const feed = await resolveFeed(src, pb);
+  const cid = (/channel_id=(UC[\w-]+)/.exec(feed) || [])[1] || src.channelId || "";
+  const urls = [feed]; if (cid) urls.push("https://www.youtube.com/feeds/videos.xml?playlist_id=UU" + cid.slice(2));
+  let last = "";
+  for (const u of urls) {
+    for (let a = 0; a < (fast ? 1 : 3); a++) {
+      try { const r = await fetch(u, { headers: YTH }); if (r.ok) return parseFeed(await r.text()); last = "RSS trả về " + r.status; } catch (e) { last = "RSS lỗi " + e.message; }
+      if (!fast) await new Promise((ok) => setTimeout(ok, 2000 * (a + 1)));
+    }
+  }
+  if (cid) { try { const v = await scrapeVideos(cid); if (v.length) return v; last += "; trang kênh không có video"; } catch (e) { last += "; " + e.message; } }
+  throw new Error(last || "không đọc được video");
 }
 
 // ---------- quét nguồn, chuyển video mới sang hàm học nền ----------
@@ -206,11 +251,8 @@ export async function scanSources(opt) {
   const PER_CH = 8; // mỗi kênh chỉ lấy tối đa 8 video gần nhất trong 3 tháng (kênh có 20-30 video cũng chỉ xét 8 cái mới nhất)
   for (const s of sources) {
     try {
-      const feed = await resolveFeed(s, pb);
-      const r = await fetch(feed);
-      if (!r.ok) throw new Error("RSS trả về " + r.status);
       const vids = [];
-      for (const v of parseFeed(await r.text())) {
+      for (const v of await fetchVideos(s, pb, !!o.fast)) {
         if (seen.has(v.id) || (queue[v.id] || 0) >= 2) continue;
         const t = Date.parse(v.published || "");
         if (t && t < cutoff) continue;
@@ -257,12 +299,18 @@ export async function scanSources(opt) {
       if (!triggered) errors.push("Không gọi được hàm học nền (mã " + rs.filter((r) => !(r.status === 202 || r.ok)).map((r) => r.status).join(",") + ")");
     } catch (e) { errors.push("Không gọi được hàm học nền: " + e.message); }
   }
-  await pb.setJSON("tg/lastscan", { at: Date.now(), sources: sources.length, found: found.length, picked: pick.length, errors: errors.slice(0, 8) });
+  // quét hỏng (YouTube lỗi phần lớn kênh, không lấy được video nào): sáng hôm sau pb-daily tự quét lại, tối đa 3 lần trong tuần
+  const prevScan = o.retry ? (await pb.get("tg/lastscan", { type: "json" })) || {} : {};
+  const failed = !!o.sched && found.length === 0 && sources.length > 0 && errors.length >= Math.ceil(sources.length / 2);
+  const retry = Number(o.retry) || 0;
+  await pb.setJSON("tg/lastscan", { at: Date.now(), firstAt: o.retry ? prevScan.firstAt || prevScan.at || Date.now() : Date.now(), sched: !!o.sched, retry, failed, sources: sources.length, found: found.length, picked: pick.length, errors: errors.slice(0, 8) });
   if (!o.quiet) {
     const head = pick.length && o.sched
       ? "🔎 <b>Tuần này học " + pick.length + " video</b> (quét " + sources.length + " nguồn, mỗi kênh xét tối đa " + PER_CH + " video gần nhất; còn " + Math.max(0, found.length - pick.length) + " video để các tuần sau):\n" + pick.map((v) => "• " + esc(v.title) + " <i>(" + esc(v.channel || v.source) + ")</i>").join("\n") + "\n\nClaude đang phân tích sẵn. Mỗi sáng 8:30 tôi gửi bản phân tích của 1 video (bắt đầu từ sáng mai nếu hôm nay chưa xong), mỗi tối 20:00 gửi kiến thức của 1 giai đoạn. Chủ nhật bạn duyệt."
       : pick.length
       ? "🔎 <b>Quét kênh hằng tuần</b>: " + found.length + " video mới trên " + sources.length + " nguồn. Đang học " + pick.length + " video" + (found.length > pick.length ? " (còn " + (found.length - pick.length) + " video để tuần sau)" : "") + ":\n" + pick.map((v) => "• " + esc(v.title) + " <i>(" + esc(v.channel || v.source) + ")</i>").join("\n") + "\nKiến thức mới học xong sẽ gửi về đây để bạn duyệt."
+      : failed
+      ? "⚠️ <b>Quét kênh hằng tuần chưa được</b>" + (retry ? " (lần quét lại " + retry + "/3)" : "") + ": YouTube đang lỗi, không đọc được video của " + errors.length + "/" + sources.length + " kênh." + (retry < 3 ? " Sáng mai 8:30 tôi tự quét lại." : " Đã thử lại 3 lần, tuần sau quét tiếp.")
       : "🔎 Quét kênh hằng tuần: không có video mới trên " + sources.length + " nguồn.";
     await sendTg(head + (errors.length ? "\n\n⚠️ Lỗi:\n" + errors.map((e) => "• " + esc(e)).join("\n") : ""));
   }

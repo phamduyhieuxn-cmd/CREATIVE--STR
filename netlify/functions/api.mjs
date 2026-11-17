@@ -611,7 +611,7 @@ export default async (req) => {
         } catch (e) { return json({ error: e.message }, 500); }
         return json({ ok: true, replaced });
       }
-      if (b.action === "playbook_scan_now") { try { return json(await scanSources({ quiet: !!b.quiet, sched: !!b.sched, max: Number(b.max) > 0 ? Math.min(Number(b.max), 10) : undefined })); } catch (e) { return json({ error: e.message }, 500); } }
+      if (b.action === "playbook_scan_now") { try { return json(await scanSources({ fast: true, quiet: !!b.quiet, sched: !!b.sched, max: Number(b.max) > 0 ? Math.min(Number(b.max), 10) : undefined })); } catch (e) { return json({ error: e.message }, 500); } }
       if (b.action === "playbook_discover_now") {
         try {
           const r = await fetch((process.env.URL || "https://creativestr.netlify.app") + "/.netlify/functions/pb-discover-background", { method: "POST", headers: { "Content-Type": "application/json", "x-team-pass": process.env.TEAM_PASSWORD || "" }, body: "{}" });
@@ -749,6 +749,8 @@ export default async (req) => {
         const s = b.source || {};
         const src = { id: s.id || uid("src_"), name: S(s.name, 80), url: S(s.url, 300), kind: s.kind === "playlist" ? "playlist" : "channel", active: s.active !== false, createdAt: s.createdAt || now };
         if (s.analysis && typeof s.analysis === "object") { const t = JSON.stringify(s.analysis); if (t.length <= 14000) src.analysis = s.analysis; }
+        // giữ mã kênh đã tìm được (và dấu "tự thêm") khi sửa nguồn; đổi link thì để lần quét sau tìm lại mã kênh
+        { const old = s.id ? await pb.get("source/" + S(s.id, 80), { type: "json" }) : null; if (old && old.url === src.url && /^UC[\w-]{20,}$/.test(old.channelId || "")) { src.channelId = old.channelId; if (old.cidv) src.cidv = old.cidv; } if (old && old.auto) src.auto = true; }
         if (!src.url) return json({ error: "Thiếu link kênh/playlist" }, 400);
         await pb.setJSON("source/" + src.id, src);
         return json({ ok: true, source: src });
