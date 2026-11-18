@@ -797,6 +797,8 @@ export async function sendMorning(opt) {
 
 // ---------- tự tìm kênh mới có chủ đề giống (gợi ý, bạn bấm Thêm mới vào nguồn) ----------
 const YT_Q = ["meta ads creative strategy", "facebook ads creative testing ecommerce", "meta ads andromeda creative diversification", "ugc ads hook testing", "scaling facebook ads ecommerce creative", "facebook ads angle persona awareness"];
+// LIGHTSOUL sắp bán trên TikTok Shop: mỗi tuần tìm thêm kênh dạy TikTok Shop / quảng cáo TikTok (tiếng Anh và tiếng Việt)
+const YT_Q_TT = ["tiktok shop creative strategy", "tiktok shop affiliate creators ugc", "tiktok ads creative hooks ecommerce", "tiktok shop gmv max ads", "tiktok shop scaling brand case study", "bán hàng tiktok shop video ra đơn"];
 export async function discoverChannels(opt) {
   const o = opt || {};
   const pb = pbStore();
@@ -809,42 +811,58 @@ export async function discoverChannels(opt) {
   const items = (await readAll(pb, "item/")).filter((i) => i.status === "approved");
   const tc = {}; for (const i of items) if (i.topic) tc[i.topic] = (tc[i.topic] || 0) + 1;
   const topics = Object.entries(tc).sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]);
-  const qs = [...YT_Q.slice(Math.floor(Date.now() / 6048e5) % 3, (Math.floor(Date.now() / 6048e5) % 3) + 3), ...topics.map((t) => "meta ads " + t)].slice(0, 5);
+  // mỗi tuần: 2 từ khóa Meta + 2 từ khóa TikTok (xoay vòng) + 1 từ khóa theo chủ đề bạn duyệt nhiều nhất
+  const wk = Math.floor(Date.now() / 6048e5), pick2 = (a) => [a[(wk * 2) % a.length], a[(wk * 2 + 1) % a.length]];
+  const qMeta = [...pick2(YT_Q), ...topics.slice(0, 1).map((t) => "meta ads " + t)], qTt = pick2(YT_Q_TT);
+  const qs = [...qMeta, ...qTt];
   const hit = {};
   for (const q of qs) {
+    const plat = qTt.includes(q) ? "tt" : "meta";
     try {
       const r = await fetch("https://www.youtube.com/results?search_query=" + encodeURIComponent(q) + "&hl=en", { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9", Cookie: "CONSENT=YES+1; SOCS=CAI" } });
       const h = await r.text();
       const re = /"ownerText":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"[\s\S]{0,400}?"browseId":"(UC[\w-]{22})"/g; let m;
-      while ((m = re.exec(h))) { const id = m[2]; if (known.has(id) || known.has(normCh(unent(m[1])))) continue; hit[id] = hit[id] || { channelId: id, name: unent(m[1].replace(/\\u0026/g, "&").replace(/\\"/g, '"')), hits: 0 }; hit[id].hits++; }
+      while ((m = re.exec(h))) { const id = m[2]; if (known.has(id) || known.has(normCh(unent(m[1])))) continue; hit[id] = hit[id] || { channelId: id, name: unent(m[1].replace(/\\u0026/g, "&").replace(/\\"/g, '"')), hits: 0, meta: 0, tt: 0 }; hit[id].hits++; hit[id][plat]++; }
     } catch (e) { errors.push(q + ": " + e.message); }
   }
-  const cands = Object.values(hit).sort((a, b) => b.hits - a.hits).slice(0, 6);
-  // lấy video 3 tháng gần nhất của từng kênh qua RSS
+  // 4 kênh hay gặp nhất khi tìm Meta + 4 kênh hay gặp nhất khi tìm TikTok
+  const all = Object.values(hit), top = (k) => all.filter((c) => c[k] > 0).sort((a, b) => b[k] - a[k] || b.hits - a.hits).slice(0, 4);
+  const cands = [...new Set([...top("meta"), ...top("tt")])];
+  // video 3 tháng gần nhất của từng kênh (RSS, lỗi thì đọc trang kênh)
   for (const c of cands) {
     try {
-      const r = await fetch("https://www.youtube.com/feeds/videos.xml?channel_id=" + c.channelId);
-      const vids = parseFeed(await r.text()).filter((v) => Date.parse(v.published || "") > Date.now() - 90 * 864e5);
+      const vids = (await fetchVideos({ url: "https://www.youtube.com/channel/" + c.channelId, channelId: c.channelId, cidv: 2 }, pb)).filter((v) => Date.parse(v.published || "") > Date.now() - 90 * 864e5);
       c.recent = vids.slice(0, 8).map((v) => ({ id: v.id, title: v.title, published: (v.published || "").slice(0, 10) }));
-    } catch (e) { c.recent = []; }
+    } catch (e) { c.recent = []; errors.push(c.name + ": " + e.message); }
   }
   const usable = cands.filter((c) => c.recent && c.recent.length >= 1);
   let scored = [];
   if (usable.length) {
-    const prompt = "Bạn chọn nguồn học quảng cáo Meta cho thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp, bán qua Facebook và Shopee, thị trường Việt Nam, người xem là chủ shop). Dưới đây là các kênh YouTube ứng viên kèm tiêu đề video 3 tháng gần đây. Chấm từng kênh 0-10 theo: đúng chủ đề Meta Ads, creative, test, scale cho ecommerce; dạy được cách làm cụ thể; không phải kênh chủ yếu bán khoá học hay nói chung chung. Trả về JSON {\"kenh\":[{\"channelId\":\"\",\"diem\":0,\"ly_do\":\"1 câu tiếng Việt\",\"bi_quan\":\"rủi ro nếu có, hoặc rỗng\"}]}. Chỉ dựa vào dữ liệu dưới đây.\n\n" + JSON.stringify(usable.map((c) => ({ channelId: c.channelId, ten: c.name, so_lan_xuat_hien_trong_tim_kiem: c.hits, video_gan_day: c.recent.map((v) => v.title) })));
+    const prompt = "Bạn chọn kênh YouTube để học làm quảng cáo cho thương hiệu đèn trang trí LIGHTSOUL (Đèn Mây Xoay, Spacelamp; bán ở Việt Nam qua Facebook, Shopee và sắp triển khai TikTok Shop; người xem là chủ shop). Bộ tiêu chí rút ra từ các kênh chủ shop đã duyệt nhiều (Adam Taylor, Brando Monetti, Alessio Cordeddu, Blue Sense Digital). Chấm từng kênh theo 5 tiêu chí, chỉ dựa vào tên kênh và tiêu đề + ngày đăng video dưới đây:\n" +
+      "1. dung_trong_tam (0-3): phần lớn video về creative quảng cáo Meta HOẶC TikTok / TikTok Shop (hook, angle, format, test, iteration, video bán hàng, creator/affiliate).\n" +
+      "2. nguoi_lam_that (0-2): người chạy hoặc làm ad cho brand bán sản phẩm, có ví dụ ad thật và số liệu thật.\n" +
+      "3. day_cach_lam (0-2): có quy trình, công thức, hướng dẫn từng bước; không chỉ kể chuyện, nêu ý kiến hay tin tức.\n" +
+      "4. hop_lightsoul (0-2): sản phẩm vật lý giá vừa phải bán qua video/ảnh (decor, quà tặng, đồ gia dụng, làm đẹp...); không phải dịch vụ, SaaS, khoá học, coaching.\n" +
+      "5. dang_deu (0-1): có video trong 30 ngày gần đây.\n" +
+      "Trừ điểm (ghi vào bi_quan): video ngắn/clip/tin tức thương hiệu, tiêu đề đầy emoji; chủ yếu khoe số tiền chi hoặc doanh thu; mẹo vùng xám (trang giả, lách chính sách); chủ yếu bán khoá học hoặc nói về nghề nghiệp.\n" +
+      "Trả về JSON {\"kenh\":[{\"channelId\":\"\",\"nen_tang\":\"Meta | TikTok | Cả hai\",\"dung_trong_tam\":0,\"nguoi_lam_that\":0,\"day_cach_lam\":0,\"hop_lightsoul\":0,\"dang_deu\":0,\"ly_do\":\"1 câu tiếng Việt\",\"bi_quan\":\"rủi ro nếu có, hoặc rỗng\"}]}.\n\n" + JSON.stringify(usable.map((c) => ({ channelId: c.channelId, ten: c.name, so_lan_xuat_hien_trong_tim_kiem: c.hits, video_gan_day: c.recent.map((v) => v.published + " " + v.title) })));
     const rv = await claudeCall(prompt, 4000);
     if (rv.ok && rv.data && Array.isArray(rv.data.kenh)) scored = rv.data.kenh; else errors.push("Claude chấm kênh: " + (rv.why || "kết quả rỗng"));
   }
   const out = [];
   for (const c of usable) {
     const sc = scored.find((x) => x.channelId === c.channelId);
-    if (!sc || Number(sc.diem) < 7) continue;
-    const rec = { channelId: c.channelId, name: S(c.name, 80), url: "https://www.youtube.com/channel/" + c.channelId, score: Number(sc.diem), why: S(sc.ly_do, 240), risk: S(sc.bi_quan, 200), recent: c.recent, hits: c.hits, status: "moi", at: Date.now() };
+    if (!sc) continue;
+    const cap = (v, m) => Math.max(0, Math.min(m, Number(v) || 0));
+    const parts = [cap(sc.dung_trong_tam, 3), cap(sc.nguoi_lam_that, 2), cap(sc.day_cach_lam, 2), cap(sc.hop_lightsoul, 2), cap(sc.dang_deu, 1)];
+    const total = Math.round(parts.reduce((x, y) => x + y, 0) * 10) / 10;
+    if (total < 7) continue;
+    const rec = { channelId: c.channelId, name: S(c.name, 80), url: "https://www.youtube.com/channel/" + c.channelId, score: total, parts, platform: S(sc.nen_tang, 20), why: S(sc.ly_do, 240), risk: S(sc.bi_quan, 200), recent: c.recent, hits: c.hits, status: "moi", at: Date.now() };
     await pb.setJSON("chan/cand/" + c.channelId, rec); out.push(rec);
   }
   if (!o.quiet) {
     if (out.length) {
-      await sendTg("🧭 <b>Kênh mới gợi ý cho bạn (" + out.length + ")</b>\nHệ thống tìm theo chủ đề Meta Ads/creative, Claude chấm điểm. Kênh nào hợp, bấm Thêm; kênh được thêm sẽ lấy 8 video gần nhất trong 3 tháng và vào lịch quét tuần sau.\n\n" + out.map((c, k) => (k + 1) + ". <a href=\"" + c.url + "\">" + esc(c.name) + "</a> · " + c.score + "/10 · " + c.recent.length + " video trong 3 tháng\n   " + esc(c.why) + (c.risk ? "\n   <i>Lưu ý: " + esc(c.risk) + "</i>" : "")).join("\n\n"),
+      await sendTg("🧭 <b>Kênh mới gợi ý cho bạn (" + out.length + ")</b>\nTìm theo chủ đề creative Meta Ads và TikTok Shop, Claude chấm theo 5 tiêu chí (trọng tâm 3, người làm thật 2, dạy cách làm 2, hợp LIGHTSOUL 2, đăng đều 1). Kênh nào hợp, bấm Thêm; kênh được thêm sẽ lấy 8 video gần nhất trong 3 tháng và vào lịch quét tuần sau.\n\n" + out.map((c, k) => (k + 1) + ". <a href=\"" + c.url + "\">" + esc(c.name) + "</a> · " + (c.platform ? esc(c.platform) + " · " : "") + c.score + "/10 (" + c.parts.join("+") + ") · " + c.recent.length + " video trong 3 tháng\n   " + esc(c.why) + (c.risk ? "\n   <i>Lưu ý: " + esc(c.risk) + "</i>" : "")).join("\n\n"),
         out.map((c, k) => [{ text: "➕ Thêm " + S(c.name, 28), callback_data: "ch:" + c.channelId }, { text: "Bỏ " + (k + 1), callback_data: "cx:" + c.channelId }]));
     } else await sendTg("🧭 Tuần này chưa tìm được kênh mới đủ tốt để gợi ý." + (errors.length ? "\n⚠️ " + errors.slice(0, 3).map(esc).join("; ") : ""));
   }
