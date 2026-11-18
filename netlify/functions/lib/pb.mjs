@@ -391,11 +391,15 @@ export async function learnVideos(videos) {
       const existing = allItems.slice(-150).map((i) => "- " + i.title).join("\n");
       const tr = await fcTranscript(v.id);
       const stamp = v.id + "_" + Date.now().toString(36);
+      // nhật ký từng bước, để biết vì sao một video không ra ý (xem ở nhật ký hàm pb-learn-background trên Netlify và trang Playbook)
+      const diag = { vid: v.id, title: S(v.title, 120), at: Date.now(), transcript: tr.ok ? "có (" + S(tr.lang, 8) + ", " + (tr.text || "").length + " ký tự)" : "không: " + S(tr.why, 200), claude: "", gemini: "", deep: "", items: 0 };
+      const logDiag = async () => { console.log("[learn] " + JSON.stringify(diag)); try { const L = (await pb.get("learn/log", { type: "json" })) || []; await pb.setJSON("learn/log", [diag, ...L].slice(0, 20)); } catch (_) { /* bỏ qua */ } };
       const src = { title: S(v.title, 200), channel: S(v.channel || v.source, 80), url: "https://www.youtube.com/watch?v=" + v.id, date: S((v.published || "").slice(0, 10), 20) };
       // 1) Có phụ đề gốc: Claude đọc 1 lần, vừa viết phân tích sâu vừa rút các ý để duyệt (mỗi ý có trích dẫn + mốc phút)
       let data = null, deepD = null, deepNote = "", viaClaude = false, rv = { ok: false, why: "" };
       if (tr.ok) {
         const c = await claudeLearn(v, tr, existing);
+        diag.claude = c.ok ? (c.data && Array.isArray(c.data.items) ? "ok, " + c.data.items.length + " ý" : "trả về sai dạng (không có items)") : "lỗi: " + S(c.why, 200);
         if (c.ok && c.data && Array.isArray(c.data.items)) { viaClaude = true; deepD = c.data; data = { tom_tat: c.data.tom_tat, items: c.data.items }; }
         else deepNote = "\n⚠️ Claude chưa phân tích được (" + esc(S(c.why || "kết quả rỗng", 150)) + "), chuyển sang Gemini rút ý.";
       }
@@ -406,8 +410,9 @@ export async function learnVideos(videos) {
           "Tối đa 6 mục, chỉ lấy mục có giá trị thật. Tiếng Việt. Các mục ĐÃ CÓ (đánh dấu duplicateOf nếu trùng ý):\n" + (existing || "(chưa có)");
         const g = await gemini(tr.ok
           ? [{ text: prompt.replace("Xem video YouTube này", "Đọc PHỤ ĐỀ GỐC (có mốc thời gian) của một video YouTube bên dưới") + "\n\nPHỤ ĐỀ GỐC:\n" + S(tr.text, 180000) }]
-          : [{ fileData: { fileUri: "https://www.youtube.com/watch?v=" + v.id } }, { text: prompt }], { json: true });
-        data = parseJson(g.text);
+          : [{ fileData: { fileUri: "https://www.youtube.com/watch?v=" + v.id } }, { text: prompt }], { json: true }).catch(async (e) => { diag.gemini = "lỗi: " + S(e.message, 200); await logDiag(); throw e; });
+        try { data = parseJson(g.text); } catch (e) { diag.gemini = "trả về không đọc được: " + S(g.text, 120); await logDiag(); throw e; }
+        diag.gemini = "ok (" + S(g.model, 40) + "), " + (Array.isArray(data.items) ? data.items.length : 0) + " ý";
       }
       const items = Array.isArray(data.items) ? data.items.slice(0, viaClaude ? 8 : 6) : [];
       const saved = [];
@@ -452,9 +457,13 @@ export async function learnVideos(videos) {
       // phân tích sâu: đã có sẵn từ lần đọc của Claude; nếu Claude lỗi ở trên mà có phụ đề thì thử viết riêng như trước
       if (tr.ok && !deepD) {
         const dp = await claudeDeep(v, tr);
+        diag.deep = dp.ok && dp.data && dp.data.tom_tat ? "ok (viết riêng)" : "lỗi: " + S(dp.why || "kết quả rỗng", 200);
         if (dp.ok && dp.data && dp.data.tom_tat) deepD = dp.data;
         else deepNote += "\n⚠️ Claude chưa viết được bản phân tích sâu: " + esc(S(dp.why || "kết quả rỗng", 150));
       }
+      if (!diag.deep) diag.deep = deepD && deepD.tom_tat ? "ok" : tr.ok ? "không có" : "bỏ qua (không có phụ đề)";
+      diag.items = saved.length;
+      await logDiag();
       if (deepD && deepD.tom_tat) {
         const d = deepD;
         const { items: _omit, ...dd } = d;

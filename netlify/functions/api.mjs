@@ -666,7 +666,7 @@ export default async (req) => {
         const cands = (await readAll("chan/cand/")).filter((c) => c.status === "moi").sort((a, c) => (c.score || 0) - (a.score || 0));
         const ready = (await readAll("week/ready/")).sort((a, c) => (a.at || 0) - (c.at || 0));
         const rereview = (await pb.get("sys/lastrereview", { type: "json" })) || null;
-        const weekLog = { rereview, lastscan: (await pb.get("tg/lastscan", { type: "json" })) || null, morning: await readAll("week/morning/"), evening: await readAll("week/evening/"), ticks: (await pb.get("week/ticks", { type: "json" })) || {} };
+        const weekLog = { rereview, learn: (await pb.get("learn/log", { type: "json" })) || [], lastscan: (await pb.get("tg/lastscan", { type: "json" })) || null, morning: await readAll("week/morning/"), evening: await readAll("week/evening/"), ticks: (await pb.get("week/ticks", { type: "json" })) || {} };
         return json({ items, sources, runs, seen, now, deep, system, suggest, proposeLast, proc, procDraft, procLast, cands, ready, weekLog });
       }
       const WK = (v) => S(v, 12).replace(/[^0-9A-Za-z-]/g, "");
