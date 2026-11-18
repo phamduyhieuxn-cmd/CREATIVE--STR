@@ -107,10 +107,25 @@ async function claudeCall(prompt, maxTokens) {
   try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", max_tokens: maxTokens, messages: [{ role: "user", content: prompt }] }),
+      // model mới có suy nghĩ trước khi trả lời, phần suy nghĩ tính vào max_tokens: để trần rộng (chỉ trả tiền phần thật sự viết ra),
+      // tránh lỗi "trả lời quá dài, bị cắt giữa chừng" khi soạn quy trình / hệ thống (gặp 18/11/2026 với giai đoạn san_xuat)
+      body: JSON.stringify({ model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", max_tokens: Math.min(64000, Math.max(32000, maxTokens * 2)), messages: [{ role: "user", content: prompt }] }),
     });
     const j = await r.json();
-    if (!r.ok) return { ok: false, why: ((j.error && j.error.message) || "HTTP " + r.status).slice(0, 200) };
+    if (!r.ok) {
+      const why = ((j.error && j.error.message) || "HTTP " + r.status).slice(0, 200);
+      // tài khoản Claude API hết tiền: nhắn Telegram ngay (tối đa 1 tin / 12 giờ) để không bị hỏng âm thầm
+      if (/credit balance|billing/i.test(why)) {
+        try {
+          const st = pbStore(), a = (await st.get("alert/claude_credit", { type: "json" })) || {};
+          if (Date.now() - (a.at || 0) > 12 * 3600000) {
+            await st.setJSON("alert/claude_credit", { at: Date.now() });
+            await sendTg("⚠️ <b>Tài khoản Claude API đã hết tiền</b>: Playbook không phân tích video, không chấm kênh mới, không cập nhật hệ thống được.\nVào console.anthropic.com → Settings → Billing để nạp thêm (nên bật Auto-reload).");
+          }
+        } catch (_) { /* không chặn */ }
+      }
+      return { ok: false, why };
+    }
     const txt = (j.content || []).map((c) => c.text || "").join("");
     if (j.stop_reason === "max_tokens") return { ok: false, why: "Claude trả lời quá dài, bị cắt giữa chừng" };
     const i = txt.indexOf("{");
@@ -634,7 +649,8 @@ export async function autoProcess(stamp) {
   const keys = Object.keys(cnt).filter((k) => cnt[k] >= 3);
   if (!keys.length) return { ok: true, keys: [] };
   const r = await buildProcess(keys, {});
-  const done = new Set(keys);
+  // chỉ đánh dấu "đã xử lý" giai đoạn soạn thành công; giai đoạn lỗi (vd. Claude hết tiền) để lần sau thử lại
+  const done = new Set([...((r && r.made) || []), ...((r && r.drafted) || [])]);
   await pb.setJSON("sys/procseen", [...seen, ...items.filter((i) => done.has(i.stage)).map((i) => i.id)].slice(-1500));
   return r;
 }
