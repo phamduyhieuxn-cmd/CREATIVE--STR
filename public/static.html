@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kho static - LIGHTSOUL</title>
+<style>
+body.embed header,body.embed .tabs a{display:none}
+body.embed .tabs{padding-top:6px}
+:root{color-scheme:light;--acc:#4B3F8F;--acc2:#6C5CC4;--bg:#F6F5FB;--card:#fff;--line:#E4E0F2;--tx:#25223A;--mut:#6B6784;--ok:#1E8E5A;--warn:#C2410C}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5}
+header{background:linear-gradient(120deg,#3A2F7A 0%,#4B3F8F 55%,#6C5CC4 100%);color:#fff;padding:18px 28px 14px}
+header h1{margin:0;font-size:21px}
+header p{margin:4px 0 0;color:#DDD7F7;font-size:13px}
+header a{color:#fff;font-weight:700}
+.tabs{display:flex;gap:4px;padding:10px 28px 0;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap}
+.tab{padding:9px 16px;border:0;background:none;cursor:pointer;font-size:14px;color:var(--mut);border-bottom:3px solid transparent;font-weight:600}
+.tab.on{color:var(--acc);border-color:var(--acc)}
+main{padding:20px 28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{font-size:16px;margin:0 0 10px;color:var(--acc)}
+h3{font-size:14px;margin:14px 0 6px;color:var(--acc)}
+label{display:block;font-weight:600;font-size:12.5px;margin:10px 0 4px}
+input[type=text],input[type=password],textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:80px;resize:vertical}
+button.pri{background:var(--acc);color:#fff;border:0;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px}
+button.pri:disabled{opacity:.5;cursor:default}
+button.sec{background:#fff;color:var(--acc);border:1px solid var(--acc);padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+button.del{color:var(--warn);border-color:var(--warn)}
+.drop{border:2px dashed var(--acc2);border-radius:10px;padding:22px;text-align:center;color:var(--mut);background:#FAF9FF;cursor:pointer}
+.drop.over{background:#EEEAF7}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.row>div{min-width:0}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:800px){.row,.row3{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--acc);color:#fff;text-align:left;padding:7px 9px}
+td{border:1px solid var(--line);padding:7px 9px;vertical-align:top}
+.tag{display:inline-block;background:#EEEAF7;color:var(--acc);padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;margin:2px 4px 2px 0}
+.tag.g{background:#E2F4EA;color:var(--ok)}
+.tag.r{background:#FDE7DD;color:var(--warn)}
+.tag.y{background:#FFF1CC;color:#8A6100}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.item{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer}
+.item:hover{border-color:var(--acc2)}
+.item .th{height:170px;background:#EEEAF7;display:flex;overflow:hidden}
+.item .th img{height:170px;width:100%;object-fit:cover}
+.item .b{padding:10px}
+.item .t{font-weight:700;margin-bottom:4px}
+.muted{color:var(--mut);font-size:12.5px}
+.err{background:#FDE7DD;border:1px solid #F4B9A0;padding:10px;border-radius:8px;color:#7A2E0E;margin-top:10px;white-space:pre-wrap}
+.note{background:#FFF6E5;border:1px solid #F3DCA7;padding:10px;border-radius:8px;font-size:12.5px;margin-top:8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar input,.bar select{width:auto;min-width:150px}
+ul{margin:4px 0 4px 18px;padding:0}
+.hidden{display:none}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
+.thumbs img{height:170px;border-radius:6px;border:1px solid var(--line)}
+.mx td.c{text-align:center;cursor:pointer;font-weight:700}
+.mx td.z{background:#FAF9FF;color:#bbb}
+.mx td.n{background:#E2F4EA;color:var(--ok)}
+.pre{white-space:pre-wrap;background:#FAF9FF;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kho static (ad ảnh) - LIGHTSOUL</h1>
+  <p>Chấm ad ảnh theo quy trình static của đội, lưu vào kho chung, xem ma trận ô trống và lập lưới test. Dùng chung đăng nhập và kho với <a href="index.html">Kho ad</a>.</p>
+</header>
+<div id="login" style="position:fixed;inset:0;background:#F6F5FB;z-index:50;align-items:center;justify-content:center;display:none">
+  <div class="card" style="width:340px;margin:0">
+    <h2>Đăng nhập của đội</h2>
+    <label>Tên của bạn</label><input type="text" id="lname" placeholder="Ví dụ: Hiếu">
+    <label>Mật khẩu của đội</label><input type="password" id="lpass">
+    <div style="margin-top:12px"><button class="pri" id="lgo">Vào</button></div>
+    <div id="lmsg"></div>
+  </div>
+</div>
+<div class="tabs">
+  <button class="tab on" data-t="new">Chấm ad mới</button>
+  <button class="tab" data-t="lib">Kho (<span id="cnt">0</span>)</button>
+  <button class="tab" data-t="mx">Ma trận ô trống</button>
+  <button class="tab" data-t="plan">Lưới test và brief</button>
+  <a href="index.html" style="padding:9px 16px;font-size:14px;color:#4B3F8F;font-weight:700;text-decoration:none">Kho ad ↗</a>
+</div>
+<main>
+<section id="s_new"></section>
+<section id="s_lib" class="hidden"></section>
+<section id="s_mx" class="hidden"></section>
+<section id="s_plan" class="hidden"></section>
+</main>
+
+<script>
+// ================= nền: đăng nhập, API, Gemini =================
+if (/[?&]embed=1/.test(location.search)) document.body.classList.add('embed');
+let PASS = '', NAME = '', SRV = {key: '', model: 'gemini-2.5-flash', fallback: ''};
+try{ PASS = localStorage.getItem('ls_team_pass') || ''; NAME = localStorage.getItem('ls_team_name') || ''; }catch(e){}
+const $ = id => document.getElementById(id);
+const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(action, body){
+  const r = await fetch('/.netlify/functions/api', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-team-pass': PASS}, body: JSON.stringify(Object.assign({action}, body || {}))});
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401){ const e = new Error('Sai mật khẩu'); e.auth = true; throw e; }
+  if (!r.ok) throw new Error(j.error || ('Lỗi máy chủ ' + r.status));
+  return j;
+}
+function parseJSON(txt){
+  let s = String(txt).trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a >= 0 && b > a) s = s.slice(a, b + 1);
+  return JSON.parse(s);
+}
+async function gem(parts, asJson){
+  const k = SRV.key;
+  if (!k) throw new Error('Máy chủ chưa có khoá Gemini. Nhờ người quản trị cài biến GEMINI_API_KEY trên Netlify.');
+  const body = {contents: [{role: 'user', parts}], generationConfig: {temperature: 0.4}};
+  if (asJson) body.generationConfig.responseMimeType = 'application/json';
+  const models = [SRV.model];
+  ((SRV.fallback || 'gemini-flash-lite-latest') + ',gemini-2.5-flash,gemini-2.5-flash-lite').split(',').map(s => s.trim()).filter(s => s && !models.includes(s)).forEach(s => models.push(s));
+  let r, j, first = '';
+  outer:
+  for (const mm of models){
+    for (let at = 0; at < 3; at++){
+      try{ r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mm) + ':generateContent', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': k}, body: JSON.stringify(body)}); }
+      catch(e){ throw new Error('Không kết nối được tới Gemini (' + e.message + ').'); }
+      j = await r.json().catch(() => ({}));
+      if (r.ok) break outer;
+      const msg = (j.error && j.error.message) || 'không rõ';
+      if (!first) first = 'Gemini báo lỗi ' + r.status + ' (model ' + mm + '): ' + msg;
+      if (r.status === 404) break;
+      if ((r.status === 429 || r.status === 503) && at < 2 && !/limit: 0|PerDay|per day/i.test(msg)){ await new Promise(z => setTimeout(z, 12000 * (at + 1))); continue; }
+      break;
+    }
+  }
+  if (!r || !r.ok) throw new Error(first || 'Gemini lỗi');
+  const c = j.candidates && j.candidates[0];
+  if (!c || !c.content || !c.content.parts) throw new Error('Gemini không trả kết quả' + (j.promptFeedback && j.promptFeedback.blockReason ? ' (bị chặn: ' + j.promptFeedback.blockReason + ')' : '') + '.');
+  return c.content.parts.map(p => p.text || '').join('');
+}
+function imgToJpeg(f, maxSide, q){
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, maxSide / Math.max(im.naturalWidth, im.naturalHeight));
+      const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.drawImage(im, 0, 0, w, h);
+      URL.revokeObjectURL(u); res({d: cv.toDataURL('image/jpeg', q), w, h});
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Không đọc được ảnh ' + f.name + ' (dùng JPG, PNG hoặc WEBP).')); };
+    im.src = u;
+  });
+}
+
+// ================= bộ thẻ (khớp tab Kho static trong index.html, lưu ở entry.st) =================
+const AW = ['Unaware', 'Problem aware', 'Solution aware', 'Product aware', 'Most aware'];
+const FORMATS = ['Headline + lợi ích', 'Testimonial', 'Offer', 'Persona-based', 'Collection', 'So sánh (us vs them, before/after)', 'Báo/press', 'Native', 'Thông báo/chính sách', 'Post-it', 'Meme', 'Ugly ad', 'Benefit callout', 'Grid sản phẩm', 'Transformation', 'Headliner'];
+const F = [
+  {g: 'Nhận diện', k: 'brand', l: 'Thương hiệu', t: 't'},
+  {g: 'Nhận diện', k: 'src', l: 'Nguồn', t: 's', o: ['Đối thủ', 'Của LIGHTSOUL', 'Tham khảo ngành khác']},
+  {g: 'Nhận diện', k: 'nganh', l: 'Ngành', t: 't'},
+  {g: 'Nhận diện', k: 'status', l: 'Trạng thái', t: 's', o: ['Chưa rõ', 'Win', 'Thua', 'Đang test']},
+  {g: 'Concept', k: 'persona', l: 'Persona', t: 't'},
+  {g: 'Concept', k: 'angle', l: 'Angle', t: 't'},
+  {g: 'Concept', k: 'offer', l: 'Offer', t: 't'},
+  {g: 'Concept', k: 'khoi', l: 'Khối concept (1 đến 3, cách nhau dấu ;)', t: 't'},
+  {g: 'Concept', k: 'format', l: 'Format', t: 't'},
+  {g: 'Concept', k: 'funnel', l: 'Mức phễu', t: 's', o: ['Đầu', 'Giữa', 'Đáy']},
+  {g: 'Concept', k: 'aw', l: 'Tầng nhận thức', t: 's', o: AW},
+  {g: 'Concept', k: 'aw_why', l: 'Căn cứ tầng nhận thức (trích câu hoặc cảnh)', t: 't'},
+  {g: 'Tâm lý', k: 'spectrum', l: 'Đầu phổ', t: 's', o: ['Rõ ràng', 'Tò mò']},
+  {g: 'Tâm lý', k: 'stranger', l: 'Bài kiểm tra người lạ', t: 's', o: ['Đạt', 'Không đạt', 'Không chắc']},
+  {g: 'Tâm lý', k: 'stranger_note', l: 'Người lạ hiểu ra sao trong 3 giây', t: 't'},
+  {g: 'Tâm lý', k: 'principles', l: 'Nguyên lý tâm lý chính (1 đến 5, cách nhau dấu ;) và căn cứ', t: 't'},
+  {g: 'Tâm lý', k: 'buyer', l: 'Người mua và người dùng', t: 's', o: ['Cùng người', 'Khác người', 'Không rõ']},
+  {g: 'Tâm lý', k: 'persona_img', l: 'Persona thể hiện trong ảnh', t: 't'},
+  {g: 'Tâm lý', k: 'desire', l: 'Mong muốn sâu', t: 't'},
+  {g: 'Tâm lý', k: 'stop', l: 'Vì sao dừng cuộn', t: 't'},
+  {g: 'Thiết kế', k: 'layout', l: 'Bố cục', t: 't'},
+  {g: 'Thiết kế', k: 'gaze', l: 'Đường mắt', t: 't'},
+  {g: 'Thiết kế', k: 'text_pos', l: 'Chữ đặt ở đâu', t: 't'},
+  {g: 'Thiết kế', k: 'visual_feel', l: 'Hình hóa cảm giác', t: 't'},
+  {g: 'Thiết kế', k: 'text_cover', l: 'Độ phủ chữ', t: 's', o: ['Ít', 'Vừa', 'Nhiều']},
+  {g: 'Thiết kế', k: 'has_person', l: 'Có người', t: 's', o: ['Có', 'Không']},
+  {g: 'Nội dung', k: 'claims', l: 'Số claim', t: 't'},
+  {g: 'Nội dung', k: 'lang', l: 'Ngôn ngữ (lời khách hay lời thương hiệu, nguyên văn hay diễn giải)', t: 't'},
+  {g: 'Nội dung', k: 'cta', l: 'CTA', t: 't'},
+  {g: 'Nội dung', k: 'proof', l: 'Social proof (có hay không, loại nào)', t: 't'},
+  {g: 'Nội dung', k: 'objection', l: 'Phản đối được xử lý', t: 't'},
+  {g: 'Nội dung', k: 'ptext', l: 'Primary text gánh việc gì', t: 't'},
+  {g: 'Nội dung', k: 'landing', l: 'Landing đi tới', t: 't'},
+  {g: 'Số liệu', k: 'days', l: 'Số ngày chạy (đối thủ)', t: 't'},
+  {g: 'Số liệu', k: 'variants', l: 'Số biến thể (đối thủ)', t: 't'},
+  {g: 'Số liệu', k: 'ctr', l: 'CTR', t: 't'},
+  {g: 'Số liệu', k: 'cpm', l: 'CPM', t: 't'},
+  {g: 'Số liệu', k: 'cpa', l: 'CPA', t: 't'},
+  {g: 'Số liệu', k: 'fin', l: 'Chỉ số tài chính khác', t: 't'},
+  {g: 'Ghi chú', k: 'note', l: 'Ghi chú', t: 't'}
+];
+const FILT = [['status', 'Trạng thái'], ['funnel', 'Phễu'], ['spectrum', 'Đầu phổ'], ['aw', 'Tầng nhận thức'], ['stranger', 'Người lạ'], ['src', 'Nguồn'], ['format', 'Format'], ['persona', 'Persona']];
+
+// ================= dữ liệu =================
+let lib = [];
+const isImg = x => x && x.media === 'image';
+const imgs = () => lib.filter(isImg);
+async function refresh(){
+  const j = await api('init');
+  const all = (j && j.ads) || [];
+  lib = all.filter(x => x.id !== 'bb_library');
+  SRV.key = j.key || ''; SRV.model = j.model || SRV.model; SRV.fallback = j.fallback || '';
+  $('cnt').textContent = imgs().length;
+  try{ if (window.parent !== window) window.parent.postMessage({stCount: imgs().length}, location.origin); }catch(_){}
+}
+async function fullOf(id){
+  const x = lib.find(i => i.id === id);
+  if (x && x._partial){ Object.assign(x, await api('get', {id})); delete x._partial; }
+  return x;
+}
+
+// ================= tab =================
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+  ['new', 'lib', 'mx', 'plan'].forEach(t => $('s_' + t).classList.toggle('hidden', t !== b.dataset.t));
+  if (b.dataset.t === 'lib'){ L.open = null; renderLib(); refresh().then(() => { if (!L.open) renderLib(); }).catch(() => {}); }
+  if (b.dataset.t === 'mx'){ renderMx(); refresh().then(renderMx).catch(() => {}); }
+  if (b.dataset.t === 'plan'){ renderPlan(); }
+});
+function go(t){ document.querySelector('.tab[data-t="' + t + '"]').click(); }
+
+// ================= 1. Chấm ad mới =================
+const RULES = [
+  'Bạn là chuyên gia static ads cho LIGHTSOUL (đèn decor và quà tặng: Đèn Mây Xoay, Đèn Vũ Trụ Spacelamp; thị trường Việt Nam; Meta và TikTok). Hãy chấm MỘT ad ảnh (có thể nhiều ảnh cùng một ad) theo đúng quy trình dưới đây. Chỉ dựa vào thứ THẤY trong ảnh và thông tin người dùng đưa. Không bịa số liệu, lời khách, số ngày chạy, chỉ số; thứ không thấy thì để "" hoặc "không rõ" và liệt kê vào can_xin_them.',
+  'NGUYÊN TẮC: (1) Bài kiểm tra người lạ: người chưa biết thương hiệu, nhìn 3 đến 4 giây, có hiểu đây là gì, cho ai, vì sao nên quan tâm không; ý chính phải nhận ra trong khoảng 1 giây. Headline kiểu "Mê lắm!" vô nghĩa với người lạ. (2) Đầu phổ: RÕ RÀNG (biết bán gì cho ai ngay) hoặc TÒ MÒ (khoảng trống cố ý, phải nối về sản phẩm, cần primary text dài hoặc landing giáo dục). Đứng lưng chừng giữa hai đầu là lỗi. (3) Ba việc của một static: dừng cuộn, truyền thông điệp, thúc hành động. (4) Thứ bậc nhìn: kích thước, tương phản, khoảng trắng; xác định điểm nhìn 1, 2, 3; tối đa khoảng 3 claim, một thông điệp chính. (5) Concept = persona + angle + offer; đổi thiết kế mà không đổi một trong ba thì chỉ là biến thể. (6) Ba chìa khóa: dễ lướt, xử lý phản đối, social proof; ghi có hay không và loại nào. (7) Năm nguyên lý tâm lý: phá nhịp có mục đích; giảm tải nhận thức; tò mò có điều kiện; mong muốn sâu hơn lợi ích; niche hóa để khách nhận ra mình; ghi thêm người mua có khác người dùng không (LIGHTSOUL: người tặng khác người nhận). (8) Ngôn ngữ khách nguyên văn thắng ngôn ngữ thương hiệu.',
+  'TẦNG NHẬN THỨC gắn theo điểm người xem BẮT ĐẦU theo thông điệp chính của ad: Unaware = mở bằng chuyện đời thường, chưa nêu vấn đề; Problem aware = mở bằng nỗi đau và DÀNH THỜI GIAN khoét sâu nó; Solution aware = mở bằng kết quả hoặc LOẠI giải pháp (một chiếc đèn, một góc bàn); Product aware = nhắc đích danh thương hiệu/sản phẩm, so sánh, lý do chọn; Most aware = đi thẳng vào ưu đãi, giá, bảo hành. Hook nêu giải pháp mà không có đoạn nêu vấn đề thì KHÔNG phải Problem aware. Trích đúng câu hoặc cảnh làm căn cứ. Ảnh, primary text, headline, landing phải cùng một tầng. Sau cú bấm: static đầu/giữa phễu không nên đi thẳng vào trang sản phẩm; cần advertorial hoặc landing giáo dục khớp ad.',
+  'FORMAT: gọi tên theo 12 format ưu tiên (headline + lợi ích, testimonial, offer, persona-based, collection, so sánh, báo/press, native, thông báo/chính sách, post-it, meme, ugly) hoặc 5 format AI (headliner, benefit callout, comparison, grid, transformation); format lạ thì ghi "chưa phân loại" kèm mô tả. Khối concept: chọn 1 đến 3 trong: Bold claim, Problem callout, Curiosity gap, Pattern interrupt, Direct question, Before/after, Timeline proof, Testimonial card, UGC-style static, Guarantee, Authority badge, Price anchor, Bundle, Urgency, Free gift stack, Listicle, How it works, Hack, Ingredient spotlight, Us vs Them, Myth buster, Meme/Venn, Native, Editorial, Handwritten hook, Ugly ad, Variant grid, Sellout, Humble brag, Chữ ở nơi bất thường, Hình hóa cảm giác vô hình.',
+  'COMPLIANCE VN/Meta: không claim sức khỏe/tâm lý, không nhắm thẳng trạng thái người xem, không "nhất" nếu không chứng minh, không urgency/sellout giả, không dùng nhãn hiệu thật của đối thủ, không tweet/bài đăng giả của người thật, không đánh lừa giao diện. Nếu ad thuộc ngành sức khỏe/nhạy cảm thì chỉ học cấu trúc.',
+  'BIẾN THỂ: 4 đến 5 biến thể, MỖI BIẾN THỂ CHỈ ĐỔI MỘT BIẾN, giữ khoảng 80%, đủ lớn để đo được (đổi hẳn headline/lập luận, cấu trúc hình, bằng chứng; KHÔNG đổi màu nền hay tư thế vặt vì Meta gộp chúng thành cùng một ad). Mỗi biến thể có giả thuyết một câu "Đổi [chi tiết] từ A sang B để cải thiện [chỉ số] vì [lý do]". Thêm 2 đến 3 hướng XOAY concept (giữ format, đổi persona hoặc angle hoặc offer). Hook của sản phẩm LIGHTSOUL là câu khẳng định. Sản phẩm: ' + 'Đèn Mây Xoay (440k-527k, đế xoay 360 độ, 3 chế độ ánh sáng, vân mây làm thủ công, Pink/Macaron/Blue); Đèn Vũ Trụ Spacelamp (430k-450k, hộp quà kèm thiệp). Offer hiện tại: khách mới giảm 10%.'
+].join('\n\n');
+
+const SPEC_ST = F.map(f => '"' + f.k + '": ' + (f.t === 's' ? 'một trong [' + f.o.map(o => '"' + o + '"').join(', ') + '] hoặc ""' : 'chuỗi ngắn tiếng Việt hoặc ""') + ' // ' + f.l).join('\n');
+const OUT_SCHEMA = 'Trả về MỘT đối tượng JSON với các khóa:\n' +
+'"title": "tên ngắn của ad",\n"transcript": "toàn bộ chữ trên ảnh, nguyên văn",\n"summary": "2-3 câu tóm tắt ad",\n' +
+'"st": { ' + SPEC_ST.replace(/\n/g, '\n  ') + ' },\n' +
+'"viec": [ {"ten":"Dừng cuộn","muc":"Mạnh|Vừa|Yếu","ly_do":""}, {"ten":"Truyền thông điệp","muc":"Mạnh|Vừa|Yếu","ly_do":""}, {"ten":"Thúc hành động","muc":"Mạnh|Vừa|Yếu","ly_do":""} ],\n' +
+'"chia_khoa": {"de_luot":{"muc":"Mạnh|Vừa|Yếu","ly_do":""},"phan_doi":{"muc":"Mạnh|Vừa|Yếu|Không có","ly_do":""},"social_proof":{"muc":"Mạnh|Vừa|Yếu|Không có","ly_do":""}},\n' +
+'"lop": {"hook":"trích đúng chữ/cảnh gây dừng cuộn","body":"trích đúng chữ/cảnh gánh thông điệp","cta":"trích đúng CTA hoặc không có"},\n' +
+'"diem_nhin": ["điểm nhìn 1","điểm nhìn 2","điểm nhìn 3"],\n' +
+'"khop_chuoi": "ảnh, primary text, headline, landing có cùng tầng nhận thức và cùng lập luận không; bước sau cú bấm có phù hợp không",\n' +
+'"van_de": ["các vấn đề, xếp theo mức nghiêm trọng"],\n"diem_yeu_nhat": "một câu",\n"diem_manh": ["..."],\n' +
+'"bien_the": [ {"code":"H1","doi":"chi tiết đổi (một biến)","tu_den":"từ A sang B","ly_do":"","gia_thuyet":"Đổi ... để cải thiện ... vì ...","giu":"phần giữ nguyên"} ],\n' +
+'"xoay": [ {"giu":"format giữ","doi":"persona|angle|offer đổi sang gì","y_tuong":"một câu"} ],\n' +
+'"compliance": ["rủi ro cụ thể hoặc để mảng rỗng"],\n"can_xin_them": ["dữ liệu cần xin, không bịa"]';
+
+let NEW = {files: [], busy: false};
+function renderNew(){
+  $('s_new').innerHTML =
+  '<div class="row"><div><div class="card"><h2>1. Tải ảnh ad</h2>' +
+  '<div class="drop" id="drop">Kéo ảnh vào đây hoặc bấm để chọn (nhiều ảnh cùng một ad: tối đa 6, xếp theo tên file)</div>' +
+  '<input type="file" id="file" accept="image/*" multiple class="hidden"><div class="thumbs" id="pv"></div>' +
+  '<label>Tên ad (để trống thì Gemini đặt)</label><input type="text" id="n_title">' +
+  '<div class="row"><div><label>Thương hiệu / nguồn</label><input type="text" id="n_src" placeholder="Ví dụ: Hyamin, hoặc LIGHTSOUL"></div>' +
+  '<div><label>Loại ad</label><select id="n_kind"><option value="ref">Ad của người khác (học hỏi)</option><option value="own">Ad của LIGHTSOUL (đưa số liệu)</option></select></div></div>' +
+  '<label>Primary text, headline đi kèm, link landing (nếu có)</label><textarea id="n_ptext" placeholder="Dán nguyên văn primary text, headline, mô tả landing. Có thì chấm khớp chuỗi chính xác hơn."></textarea>' +
+  '<label>Số liệu và ghi chú (nếu có): CTR, CPM, CPA, số ngày chạy, số biến thể, vì sao bạn thấy ad này hay</label><textarea id="n_notes"></textarea>' +
+  '<div style="margin-top:12px"><button class="pri" id="n_go">2. Gemini chấm ad và lưu vào kho</button></div><div id="n_msg"></div></div></div>' +
+  '<div><div class="card"><h2>Quy trình chấm</h2><ol style="margin:0 0 0 18px;padding:0;line-height:1.7">' +
+  '<li>Bài kiểm tra người lạ và đầu phổ rõ ràng / tò mò</li><li>Ba việc: dừng cuộn, truyền thông điệp, thúc hành động</li>' +
+  '<li>Thứ bậc nhìn, đường mắt, số claim</li><li>Concept: persona, angle, offer, khối, format, mức phễu</li>' +
+  '<li>Tầng nhận thức kèm căn cứ trích dẫn</li><li>Nguyên lý tâm lý, người mua và người dùng, mong muốn sâu</li>' +
+  '<li>Ba chìa khóa: dễ lướt, xử lý phản đối, social proof</li><li>Khớp chuỗi ảnh, copy, landing và bước sau cú bấm</li>' +
+  '<li>Compliance</li><li>4 đến 5 biến thể mỗi cái một biến, và hướng xoay concept</li></ol>' +
+  '<div class="note">Gemini chỉ nháp. Mở ad trong tab Kho để sửa thẻ và duyệt. Con số trong skill nguồn chưa kiểm chứng trên LIGHTSOUL.</div></div></div></div>';
+  const drop = $('drop'), file = $('file');
+  drop.onclick = () => file.click();
+  file.onchange = () => take(Array.from(file.files));
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); take(Array.from(e.dataTransfer.files)); };
+  $('n_go').onclick = analyzeNew;
+}
+async function take(fs){
+  fs = fs.filter(f => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true})).slice(0, 6);
+  if (!fs.length) return;
+  $('n_msg').innerHTML = '<div class="note">Đang xử lý ảnh...</div>';
+  try{
+    NEW.files = [];
+    for (const f of fs){ const big = await imgToJpeg(f, 1280, 0.82); const th = await imgToJpeg(f, 360, 0.7); NEW.files.push({d: big.d, t: th.d, name: f.name}); }
+    $('pv').innerHTML = NEW.files.map(x => '<img src="' + E(x.t) + '" alt="">').join('');
+    if (!$('n_title').value) $('n_title').value = fs[0].name.replace(/\.[^.]+$/, '');
+    $('n_msg').innerHTML = '';
+  }catch(e){ $('n_msg').innerHTML = '<div class="err">' + E(e.message || e) + '</div>'; }
+}
+function cleanSt(st){
+  const o = {};
+  F.forEach(f => { let v = st && st[f.k]; if (v == null) return; v = String(v).trim(); if (f.t === 's' && !f.o.includes(v)) return; if (v) o[f.k] = v; });
+  return o;
+}
+function toEntry(id, a, meta){
+  const st = cleanSt(a.st); st.by = 'Gemini'; st.at = new Date().toISOString(); st.draft = true;
+  if (!st.brand && meta.src) st.brand = meta.src;
+  const an = {
+    summary: a.summary || '',
+    tags: {angle: st.angle || '', persona: st.persona || '', awareness: st.aw || '', format: st.format || '', offer: st.offer || ''},
+    hook: {type: '', concept: (a.lop && a.lop.hook) || '', first3s: (a.lop && a.lop.hook) || ''},
+    lessons: (a.diem_manh || []).concat(a.van_de || []),
+    compliance: a.compliance || [],
+    variants: (a.bien_the || []).map(v => ({code: v.code, change: v.doi, idea: v.tu_den, hypothesis: v.gia_thuyet, keep: v.giu})),
+    static: {viec: a.viec || [], chia_khoa: a.chia_khoa || {}, lop: a.lop || {}, diem_nhin: a.diem_nhin || [], khop_chuoi: a.khop_chuoi || '', van_de: a.van_de || [], diem_yeu_nhat: a.diem_yeu_nhat || '', diem_manh: a.diem_manh || [], bien_the: a.bien_the || [], xoay: a.xoay || [], can_xin_them: a.can_xin_them || []}
+  };
+  return {id: id, title: meta.title || a.title || 'Ad ảnh', source: meta.src || '', date: new Date().toISOString().slice(0, 10), duration: 0, media: 'image', images: meta.files.map(f => ({d: f.d})), thumbs: meta.files.slice(0, 4).map((f, i) => ({t: i, d: f.t})), kind: meta.kind, transcript: a.transcript || '', transcript_goc: '', author: NAME, notes: meta.notes, ptext: meta.ptext, analysis: an, st: st};
+}
+async function analyzeOne(entryLike){
+  const parts = entryLike.files.slice(0, 6).map(f => ({inline_data: {mime_type: 'image/jpeg', data: String(f.d).split(',')[1]}}));
+  let ctx = RULES + '\n\n';
+  if (entryLike.title) ctx += 'Tên ad: ' + entryLike.title + '\n';
+  if (entryLike.src) ctx += 'Thương hiệu/nguồn: ' + entryLike.src + '\n';
+  ctx += 'Loại: ' + (entryLike.kind === 'own' ? 'ad của chính LIGHTSOUL (trường "src" của st = "Của LIGHTSOUL")' : 'ad của người khác để học hỏi (đối thủ hoặc ngành khác)') + '\n';
+  if (entryLike.ptext) ctx += 'Primary text / headline / landing người dùng cung cấp:\n' + entryLike.ptext + '\n';
+  if (entryLike.notes) ctx += 'Số liệu và ghi chú người dùng cung cấp:\n' + entryLike.notes + '\n';
+  ctx += '\n' + OUT_SCHEMA;
+  parts.push({text: ctx});
+  return parseJSON(await gem(parts, true));
+}
+async function analyzeNew(){
+  if (NEW.busy) return;
+  if (!NEW.files.length){ $('n_msg').innerHTML = '<div class="err">Chọn ít nhất một ảnh.</div>'; return; }
+  NEW.busy = true; $('n_go').disabled = true; $('n_msg').innerHTML = '<div class="note">Gemini đang xem ảnh và chấm... (có thể mất 20 đến 60 giây)</div>';
+  const meta = {files: NEW.files, title: $('n_title').value.trim(), src: $('n_src').value.trim(), kind: $('n_kind').value, ptext: $('n_ptext').value.trim(), notes: $('n_notes').value.trim()};
+  try{
+    const a = await analyzeOne(meta);
+    const id = 'st_' + Date.now();
+    const entry = toEntry(id, a, meta);
+    await api('put', {entry});
+    entry._partial = true; lib.unshift(Object.assign({}, entry, {images: undefined}));
+    $('cnt').textContent = imgs().length;
+    $('n_msg').innerHTML = '<div class="card" style="margin-top:12px"><b>Đã chấm và lưu.</b> Ad ở trạng thái nháp, cần bạn duyệt thẻ. <button class="pri" id="n_open" style="margin-left:8px">Mở ad vừa chấm</button></div>';
+    NEW.files = []; $('pv').innerHTML = '';
+    $('n_open').onclick = () => { L.open = id; go('lib'); };
+  }catch(e){ $('n_msg').innerHTML = '<div class="err">' + E(e.message || e) + '</div>'; }
+  NEW.busy = false; $('n_go').disabled = false;
+}
+
+// ================= 2. Kho =================
+const L = {q: '', f: {}, only: '', open: null};
+const stOf = x => x.st || {};
+function vals(k){ return [...new Set(imgs().map(x => stOf(x)[k]).filter(Boolean))].sort(); }
+function match(x){
+  const st = stOf(x);
+  if (L.only === 'none' && x.st) return false;
+  if (L.only === 'draft' && !(x.st && x.st.draft)) return false;
+  if (L.only === 'own' && x.kind !== 'own') return false;
+  for (const k in L.f){ if (L.f[k] && st[k] !== L.f[k]) return false; }
+  if (L.q){ const t = (JSON.stringify(st) + ' ' + (x.title || '') + ' ' + (x.source || '')).toLowerCase(); if (!t.includes(L.q.toLowerCase())) return false; }
+  return true;
+}
+function renderLib(){
+  const b = $('s_lib');
+  if (L.open){ renderDetail(b); return; }
+  const all = imgs(), list = all.filter(match);
+  const ok = all.filter(x => x.st && !x.st.draft).length, dr = all.filter(x => x.st && x.st.draft).length;
+  let h = '<div class="card"><h2>Kho ad ảnh</h2><div class="muted">' + all.length + ' ad. Đã duyệt: ' + ok + '. Nháp chờ duyệt: ' + dr + '. Chưa gắn: ' + (all.length - ok - dr) + '.</div>';
+  h += '<div class="bar" style="margin-top:10px"><input id="lq" type="text" placeholder="Tìm trong thẻ, tiêu đề, nguồn..." value="' + E(L.q) + '">';
+  FILT.forEach(p => { h += '<select data-sf="' + p[0] + '"><option value="">' + p[1] + ': tất cả</option>' + vals(p[0]).map(v => '<option' + (L.f[p[0]] === v ? ' selected' : '') + '>' + E(v) + '</option>').join('') + '</select>'; });
+  h += '<select id="lonly"><option value="">Mọi ad</option><option value="own"' + (L.only === 'own' ? ' selected' : '') + '>Ad của LIGHTSOUL</option><option value="none"' + (L.only === 'none' ? ' selected' : '') + '>Chưa gắn thẻ</option><option value="draft"' + (L.only === 'draft' ? ' selected' : '') + '>Nháp chờ duyệt</option></select>';
+  h += '<button class="sec" id="lbatch">Gemini chấm cho ad chưa gắn thẻ</button></div><div id="lmsg2"></div></div>';
+  if (!all.length) h += '<div class="card muted">Chưa có ad ảnh nào. Vào tab "Chấm ad mới".</div>';
+  else if (!list.length) h += '<div class="card muted">Không có ad nào khớp bộ lọc.</div>';
+  h += '<div class="grid">' + list.map(x => {
+    const st = x.st || {}, th = x.thumbs && x.thumbs[0] && x.thumbs[0].d;
+    const tg = [st.funnel, st.spectrum, st.aw, st.format].filter(Boolean).map(v => '<span class="tag">' + E(v) + '</span>').join('');
+    const badge = x.st ? (x.st.draft ? '<span class="tag r">Nháp</span>' : '<span class="tag g">Đã duyệt</span>') : '<span class="tag">Chưa gắn</span>';
+    return '<div class="item" data-id="' + E(x.id) + '"><div class="th">' + (th ? '<img src="' + E(th) + '" alt="">' : '') + '</div><div class="b"><div class="t">' + E(x.title || x.id) + '</div><div class="muted">' + E(st.brand || x.source || '') + (x.kind === 'own' ? ' · của LIGHTSOUL' : '') + '</div><div style="margin-top:6px">' + badge + tg + '</div></div></div>';
+  }).join('') + '</div>';
+  b.innerHTML = h;
+  $('lq').oninput = e => { L.q = e.target.value; const p = e.target.selectionStart; renderLib(); const q2 = $('lq'); q2.focus(); q2.setSelectionRange(p, p); };
+  b.querySelectorAll('[data-sf]').forEach(s => s.onchange = () => { L.f[s.dataset.sf] = s.value; renderLib(); });
+  $('lonly').onchange = e => { L.only = e.target.value; renderLib(); };
+  $('lbatch').onclick = batchDraft;
+  b.querySelectorAll('.item').forEach(i => i.onclick = () => { L.open = i.dataset.id; renderLib(); window.scrollTo(0, 0); });
+}
+function mucTag(m){ m = String(m || ''); return '<span class="tag ' + (/Mạnh|Đạt/.test(m) ? 'g' : /Yếu|Không đạt|Không có/.test(m) ? 'r' : 'y') + '">' + E(m || '?') + '</span>'; }
+function analysisHtml(x){
+  const s = x.analysis && x.analysis.static;
+  if (!s) return '<div class="muted">Ad này chưa có phần chấm theo quy trình. Bấm "Gemini chấm lại".</div>';
+  let h = '';
+  h += '<h3>Ba việc của ảnh</h3>' + (s.viec || []).map(v => '<div>' + mucTag(v.muc) + ' <b>' + E(v.ten) + '</b>: ' + E(v.ly_do) + '</div>').join('');
+  const ck = s.chia_khoa || {};
+  h += '<h3>Ba chìa khóa</h3>' + [['de_luot', 'Dễ lướt'], ['phan_doi', 'Xử lý phản đối'], ['social_proof', 'Social proof']].map(p => ck[p[0]] ? '<div>' + mucTag(ck[p[0]].muc) + ' <b>' + p[1] + '</b>: ' + E(ck[p[0]].ly_do) + '</div>' : '').join('');
+  h += '<h3>Ba lớp (trích nguyên văn)</h3><ul><li><b>Hook:</b> ' + E((s.lop || {}).hook) + '</li><li><b>Body:</b> ' + E((s.lop || {}).body) + '</li><li><b>CTA:</b> ' + E((s.lop || {}).cta) + '</li></ul>';
+  if ((s.diem_nhin || []).length) h += '<h3>Đường mắt</h3><ol style="margin:4px 0 4px 18px;padding:0">' + s.diem_nhin.map(d => '<li>' + E(d) + '</li>').join('') + '</ol>';
+  if (s.khop_chuoi) h += '<h3>Khớp chuỗi ảnh, copy, landing</h3><div>' + E(s.khop_chuoi) + '</div>';
+  if (s.diem_yeu_nhat) h += '<h3>Điểm yếu nhất</h3><div>' + E(s.diem_yeu_nhat) + '</div>';
+  if ((s.van_de || []).length) h += '<h3>Vấn đề</h3><ul>' + s.van_de.map(d => '<li>' + E(d) + '</li>').join('') + '</ul>';
+  if ((s.diem_manh || []).length) h += '<h3>Điểm mạnh</h3><ul>' + s.diem_manh.map(d => '<li>' + E(d) + '</li>').join('') + '</ul>';
+  if ((s.bien_the || []).length) h += '<h3>Biến thể (mỗi cái một biến)</h3><table><tr><th>Mã</th><th>Đổi</th><th>Giả thuyết</th><th>Giữ</th></tr>' + s.bien_the.map(v => '<tr><td>' + E(v.code) + '</td><td>' + E(v.doi) + '<br><span class="muted">' + E(v.tu_den) + '</span></td><td>' + E(v.gia_thuyet) + '</td><td>' + E(v.giu) + '</td></tr>').join('') + '</table>';
+  if ((s.xoay || []).length) h += '<h3>Hướng xoay concept</h3><ul>' + s.xoay.map(v => '<li><b>Giữ</b> ' + E(v.giu) + '; <b>đổi</b> ' + E(v.doi) + ': ' + E(v.y_tuong) + '</li>').join('') + '</ul>';
+  const cp = (x.analysis && x.analysis.compliance) || [];
+  if (cp.length) h += '<h3>Compliance</h3><ul>' + cp.map(d => '<li>' + E(d) + '</li>').join('') + '</ul>';
+  if ((s.can_xin_them || []).length) h += '<h3>Dữ liệu cần xin thêm</h3><ul>' + s.can_xin_them.map(d => '<li>' + E(d) + '</li>').join('') + '</ul>';
+  return h;
+}
+function fieldHtml(f, v){
+  const id = 'stf_' + f.k;
+  const c = f.t === 's' ? '<select id="' + id + '"><option value=""></option>' + f.o.map(o => '<option' + (v === o ? ' selected' : '') + '>' + E(o) + '</option>').join('') + '</select>' : '<input type="text" id="' + id + '" value="' + E(v || '') + '">';
+  return '<div><label for="' + id + '">' + E(f.l) + '</label>' + c + '</div>';
+}
+async function renderDetail(b){
+  b.innerHTML = '<div class="card muted">Đang tải ad...</div>';
+  let x;
+  try{ x = await fullOf(L.open); }catch(e){ b.innerHTML = '<div class="err">' + E(e.message || e) + '</div><button class="sec" id="lback">Quay lại</button>'; $('lback').onclick = () => { L.open = null; renderLib(); }; return; }
+  if (!x){ L.open = null; renderLib(); return; }
+  const st = x.st || {};
+  let h = '<div class="bar"><button class="sec" id="lback">← Quay lại kho</button><button class="sec" id="lre">Gemini chấm lại</button><button class="sec del" id="ldel">Xóa ad</button></div><div id="ldm"></div>';
+  h += '<div class="row"><div><div class="card"><h2>' + E(x.title || x.id) + (x.kind === 'own' ? ' <span class="tag g">Của LIGHTSOUL</span>' : '') + '</h2><div class="muted">' + E(x.source || '') + ' ' + E(x.date || '') + '</div>';
+  h += '<div class="thumbs" style="flex-direction:column;overflow:visible">' + ((x.images || []).length ? x.images : (x.thumbs || [])).map(im => '<img src="' + E(im.d) + '" style="height:auto;max-width:100%" alt="">').join('') + '</div>';
+  if (x.transcript) h += '<h3>Chữ trên ảnh</h3><div class="pre">' + E(x.transcript) + '</div>';
+  if (x.ptext) h += '<h3>Primary text / landing</h3><div class="pre">' + E(x.ptext) + '</div>';
+  if (x.notes) h += '<h3>Ghi chú người nhập</h3><div class="pre">' + E(x.notes) + '</div>';
+  h += '</div><div class="card"><h2>Phân tích theo quy trình</h2>' + (x.analysis && x.analysis.summary ? '<div>' + E(x.analysis.summary) + '</div>' : '') + analysisHtml(x) + '</div></div>';
+  h += '<div><div class="card"><h2>Thẻ static ' + (x.st ? (st.draft ? '<span class="tag r">Nháp, cần duyệt</span>' : '<span class="tag g">Đã duyệt</span>') : '') + '</h2>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="pri" id="lsave">Lưu và đánh dấu đã duyệt</button></div><div id="lsm"></div>';
+  let g = '';
+  F.forEach(f => { if (f.g !== g){ if (g) h += '</div>'; g = f.g; h += '<h3>' + E(g) + '</h3><div class="row">'; } h += fieldHtml(f, st[f.k]); });
+  h += '</div></div></div></div>';
+  b.innerHTML = h;
+  $('lback').onclick = () => { L.open = null; renderLib(); };
+  const msg = (t, e, id) => { $(id || 'lsm').innerHTML = '<div class="' + (e ? 'err' : 'note') + '">' + E(t) + '</div>'; };
+  $('lsave').onclick = async () => {
+    try{
+      const o = {}; F.forEach(f => { const v = $('stf_' + f.k).value.trim(); if (v) o[f.k] = v; });
+      o.by = NAME || ''; o.at = new Date().toISOString(); o.draft = false;
+      x.st = o;
+      x.analysis = x.analysis || {}; x.analysis.tags = {angle: o.angle || '', persona: o.persona || '', awareness: o.aw || '', format: o.format || '', offer: o.offer || ''};
+      await api('put', {entry: x}); msg('Đã lưu thẻ.');
+    }catch(e){ msg('Không lưu được: ' + (e.message || e), true); }
+  };
+  $('ldel').onclick = async () => {
+    if (!confirm('Xóa ad này khỏi kho chung? Không hoàn tác được.')) return;
+    try{ await api('del', {id: x.id}); lib = lib.filter(i => i.id !== x.id); L.open = null; $('cnt').textContent = imgs().length; renderLib(); }catch(e){ msg('Không xóa được: ' + (e.message || e), true, 'ldm'); }
+  };
+  $('lre').onclick = async () => {
+    if (!confirm('Gemini chấm lại sẽ ghi đè phần phân tích và thẻ hiện tại (thẻ trở lại trạng thái nháp). Tiếp tục?')) return;
+    $('lre').disabled = true; msg('Gemini đang chấm lại...', false, 'ldm');
+    try{
+      const meta = {files: (x.images || []).map(i => ({d: i.d, t: i.d})), title: x.title, src: x.source, kind: x.kind, ptext: x.ptext || '', notes: x.notes || ''};
+      if (!meta.files.length) throw new Error('Ad chưa có ảnh đầy đủ.');
+      const a = await analyzeOne(meta);
+      const ne = toEntry(x.id, a, Object.assign(meta, {files: (x.images || []).map((i, k) => ({d: i.d, t: (x.thumbs && x.thumbs[k] && x.thumbs[k].d) || i.d}))}));
+      ne.title = x.title; ne.date = x.date; ne.author = x.author || ne.author;
+      await api('put', {entry: ne});
+      const k = lib.findIndex(i => i.id === x.id); if (k >= 0) lib[k] = ne;
+      renderLib();
+    }catch(e){ msg(e.message || String(e), true, 'ldm'); $('lre').disabled = false; }
+  };
+}
+async function batchDraft(){
+  const todo = imgs().filter(x => !x.st);
+  const m = $('lmsg2');
+  if (!todo.length){ m.innerHTML = '<div class="note">Không còn ad chưa gắn thẻ.</div>'; return; }
+  if (!confirm('Gemini sẽ chấm ' + todo.length + ' ad (mỗi ad một lần gọi, đánh dấu nháp). Tiếp tục?')) return;
+  let ok = 0, fail = 0;
+  for (let i = 0; i < todo.length; i++){
+    m.innerHTML = '<div class="note">Đang chấm ' + (i + 1) + '/' + todo.length + '... (xong ' + ok + ', lỗi ' + fail + ')</div>';
+    try{
+      const x = await fullOf(todo[i].id);
+      const files = (x.images || []).map((im, k) => ({d: im.d, t: (x.thumbs && x.thumbs[k] && x.thumbs[k].d) || im.d}));
+      if (!files.length) throw new Error('không có ảnh');
+      const a = await analyzeOne({files, title: x.title, src: x.source, kind: x.kind, ptext: x.ptext || '', notes: x.notes || ''});
+      const ne = toEntry(x.id, a, {files, title: x.title, src: x.source, kind: x.kind, ptext: x.ptext || '', notes: x.notes || ''});
+      ne.date = x.date; ne.author = x.author || ne.author;
+      await api('put', {entry: ne}); const k = lib.findIndex(z => z.id === x.id); if (k >= 0) lib[k] = ne; ok++;
+    }catch(e){ fail++; console.warn(e); if (/hạn mức|429|khoá Gemini/.test(String(e.message))){ m.innerHTML = '<div class="err">' + E(e.message) + '</div>'; return; } }
+  }
+  renderLib(); const m2 = $('lmsg2'); if (m2) m2.innerHTML = '<div class="note">Xong: ' + ok + ' nháp, ' + fail + ' lỗi. Mở từng ad để duyệt.</div>';
+}
+
+// ================= 3. Ma trận ô trống =================
+function mxTable(rows, cols, get, title, hint, fk, ck){
+  const cnt = {}; imgs().forEach(x => { const st = stOf(x); const r = get.r(st), c = get.c(st); if (r && c){ const key = r + '||' + c; cnt[key] = (cnt[key] || 0) + 1; } });
+  let h = '<div class="card"><h2>' + E(title) + '</h2><div class="muted" style="margin-bottom:8px">' + E(hint) + '</div><div style="overflow-x:auto"><table class="mx"><tr><th></th>' + cols.map(c => '<th>' + E(c) + '</th>').join('') + '</tr>';
+  rows.forEach(r => {
+    h += '<tr><td><b>' + E(r) + '</b></td>' + cols.map(c => { const n = cnt[r + '||' + c] || 0; return '<td class="c ' + (n ? 'n' : 'z') + '" data-r="' + E(r) + '" data-c="' + E(c) + '" data-fk="' + fk + '" data-ck="' + ck + '">' + (n || '·') + '</td>'; }).join('') + '</tr>';
+  });
+  return h + '</table></div></div>';
+}
+function renderMx(){
+  const b = $('s_mx');
+  const all = imgs();
+  if (!all.length){ b.innerHTML = '<div class="card muted">Chưa có ad ảnh nào để lập ma trận.</div>'; return; }
+  const fm = [...new Set(FORMATS.concat(vals('format')))];
+  const personas = vals('persona'), angles = vals('angle');
+  let h = '<div class="card muted">Số trong ô là số ad đã gắn thẻ (kể cả nháp). Ô "·" là ô trống: chưa có ad nào, đáng cân nhắc nếu khách thật có nhu cầu đó. Bấm một ô để xem các ad trong ô. Ma trận chỉ đúng khi thẻ đúng, nên duyệt thẻ nháp trước khi đọc.</div>';
+  h += mxTable(fm, AW, {r: s => s.format, c: s => s.aw}, 'Format × Tầng nhận thức', 'Hàng gồm 12 format ưu tiên, 5 format AI và format đã gặp. Tầng nhận thức theo điểm người xem bắt đầu.', 'format', 'aw');
+  h += mxTable(['Đầu', 'Giữa', 'Đáy'], ['Rõ ràng', 'Tò mò'], {r: s => s.funnel, c: s => s.spectrum}, 'Mức phễu × Đầu phổ', 'Static đầu phễu cần cả hai đầu phổ nhưng phải chọn một đầu cho mỗi ad, không đứng lưng chừng.', 'funnel', 'spectrum');
+  if (personas.length && angles.length) h += mxTable(personas, angles, {r: s => s.persona, c: s => s.angle}, 'Persona × Angle', 'Ô trống cho biết cặp persona và angle chưa từng được thử. Persona nào đã có thì mỗi persona nên thử khoảng 3 angle.', 'persona', 'angle');
+  else h += '<div class="card muted">Ma trận Persona × Angle sẽ hiện khi có ad đã gắn persona và angle.</div>';
+  b.innerHTML = h;
+  b.querySelectorAll('td.c').forEach(td => td.onclick = () => { L.f = {}; L.q = ''; L.only = ''; L.f[td.dataset.fk] = td.dataset.r; L.f[td.dataset.ck] = td.dataset.c; L.open = null; go('lib'); });
+}
+
+// ================= 4. Lưới test và brief =================
+const P = {last: null};
+function renderPlan(){
+  const personas = vals('persona');
+  $('s_plan').innerHTML =
+  '<div class="row"><div><div class="card"><h2>Lập lưới test và brief cho một lô</h2>' +
+  '<div class="muted">Theo quy trình sản xuất: brief trước, rồi lưới 1 đến 3 persona × 3 angle × 5 creative. Gemini nháp, bạn sửa và quyết.</div>' +
+  '<label>Persona muốn test (mỗi dòng một persona, tối đa 3)</label><textarea id="p_pers" placeholder="Ví dụ:\nNgười tặng quà cho người yêu xa\nNgười đi làm muốn góc chill">' + E(personas.slice(0, 3).join('\n')) + '</textarea>' +
+  '<label>Sản phẩm</label><select id="p_prod"><option>Đèn Mây Xoay</option><option>Đèn Vũ Trụ Spacelamp</option><option>Cả hai</option></select>' +
+  '<label>Offer thật đang có (không bịa)</label><input type="text" id="p_offer" value="Khách mới giảm 10%">' +
+  '<div class="row"><div><label>Mức phễu mục tiêu</label><select id="p_fun"><option>Đầu</option><option selected>Giữa</option><option>Đáy</option></select></div><div><label>Đầu phổ</label><select id="p_spec"><option>Rõ ràng</option><option>Tò mò</option></select></div></div>' +
+  '<label>Lời khách NGUYÊN VĂN (tin nhắn, review, comment). Có thì headline lấy từ đây, không có thì Gemini để [chèn lời khách]</label><textarea id="p_voc" rows="6" placeholder="Dán các câu khách thật. Xin phép và ẩn tên khi dùng review."></textarea>' +
+  '<label>Phản đối khách hay nêu (giá, giao kịp dịp, có đẹp như hình không, đổi trả...)</label><textarea id="p_obj" style="min-height:60px"></textarea>' +
+  '<label>Học từ kho (tự thêm các ad đã duyệt có thẻ win hoặc đang test vào ngữ cảnh)</label><select id="p_ctx"><option value="1">Có, dùng thẻ trong kho làm ngữ cảnh</option><option value="0">Không</option></select>' +
+  '<div style="margin-top:12px"><button class="pri" id="p_go">Gemini lập brief và lưới test</button></div><div id="p_msg"></div></div></div>' +
+  '<div><div id="p_out"><div class="card muted">Kết quả hiện ở đây.</div></div></div></div>';
+  $('p_go').onclick = makePlan;
+  if (P.last) showPlan(P.last);
+}
+async function makePlan(){
+  const pers = $('p_pers').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 3);
+  if (!pers.length){ $('p_msg').innerHTML = '<div class="err">Nhập ít nhất một persona.</div>'; return; }
+  $('p_go').disabled = true; $('p_msg').innerHTML = '<div class="note">Gemini đang lập brief và lưới...</div>';
+  let ctx = '';
+  if ($('p_ctx').value === '1'){
+    const g = imgs().filter(x => x.st && !x.st.draft && (x.st.status === 'Win' || x.st.status === 'Đang test' || x.kind === 'own')).slice(0, 15).map(x => ({persona: x.st.persona, angle: x.st.angle, offer: x.st.offer, format: x.st.format, aw: x.st.aw, status: x.st.status, ctr: x.st.ctr, cpa: x.st.cpa}));
+    if (g.length) ctx = '\nAd đã duyệt trong kho của đội (để tránh lặp ô đã có và học ô thắng): ' + JSON.stringify(g);
+  }
+  const prompt = RULES.split('\n\n')[0].replace('Hãy chấm MỘT ad ảnh (có thể nhiều ảnh cùng một ad) theo đúng quy trình dưới đây.', 'Hãy lập BRIEF và LƯỚI TEST cho một lô static mới.') +
+  '\n\nQUY TRÌNH: Brief 4 phần trước: (1) khách là ai, (2) angle của cả lô, (3) hướng hình ảnh, (4) ngân hàng hook; thêm người mua hay người nhận, mong muốn sâu, đầu phổ, mức phễu, phản đối cần xử lý, social proof dùng được, landing hoặc advertorial sau cú bấm. Lưới test: mỗi persona 3 angle (ví dụ us vs them với phương án khách đang dùng; một lợi ích khác biệt; một nỗi lo), mỗi angle 5 creative khác nhau về cách trình bày (us vs them, review/testimonial, benefit callout, variant grid, native...), đúng 15 ad cho mỗi persona. Mỗi ad phải khác ở persona, angle hoặc offer, không chỉ khác thiết kế. Headline phải qua bài kiểm tra người lạ, ngắn, dùng NGUYÊN VĂN lời khách nếu có cung cấp; nếu không có thì ghi "[chèn lời khách thật]" thay vì tự bịa lời khách. Tầng nhận thức của ảnh, copy, landing phải cùng một mức. Tên ad theo quy ước persona_angle_benefit_format_tầng-nhận-thức_biến-thể. Chỉ dùng offer thật được cung cấp; không bịa số liệu, urgency, bảo hành.' +
+  '\n\nĐẦU VÀO:\nPersona: ' + pers.join(' | ') + '\nSản phẩm: ' + $('p_prod').value + '\nOffer thật: ' + $('p_offer').value + '\nMức phễu: ' + $('p_fun').value + '\nĐầu phổ: ' + $('p_spec').value + '\nLời khách nguyên văn: ' + ($('p_voc').value.trim() || '(không có)') + '\nPhản đối: ' + ($('p_obj').value.trim() || '(không có)') + ctx +
+  '\n\nTrả về MỘT đối tượng JSON: {"brief":{"khach":"","angle_lo":"","huong_hinh":"","ngan_hang_hook":["..."],"nguoi_mua_nguoi_nhan":"","mong_muon_sau":"","dau_pho":"","muc_phieu":"","phan_doi":["..."],"social_proof":"","landing_sau_cu_bam":""},"luoi":[{"persona":"","angles":[{"angle":"","creatives":[{"ten":"tên ad theo quy ước","kieu":"kiểu creative","headline":"","hinh":"mô tả hình và bố cục một hai câu","aw":"tầng nhận thức","offer":""}]}]}],"so_ad":0,"cach_doc":"cách đọc kết quả và ngưỡng cần đặt trước","luu_y":["rủi ro, thứ cần dữ liệu thật"]}';
+  try{
+    const out = parseJSON(await gem([{text: prompt}], true));
+    P.last = out; showPlan(out); $('p_msg').innerHTML = '';
+  }catch(e){ $('p_msg').innerHTML = '<div class="err">' + E(e.message || e) + '</div>'; }
+  $('p_go').disabled = false;
+}
+function planText(o){
+  const b = o.brief || {}; let t = 'BRIEF\nKhách: ' + b.khach + '\nAngle của lô: ' + b.angle_lo + '\nHướng hình ảnh: ' + b.huong_hinh + '\nNgười mua/nhận: ' + b.nguoi_mua_nguoi_nhan + '\nMong muốn sâu: ' + b.mong_muon_sau + '\nĐầu phổ: ' + b.dau_pho + ' | Mức phễu: ' + b.muc_phieu + '\nPhản đối: ' + (b.phan_doi || []).join('; ') + '\nSocial proof: ' + b.social_proof + '\nLanding sau cú bấm: ' + b.landing_sau_cu_bam + '\nHook:\n' + (b.ngan_hang_hook || []).map(h => ' - ' + h).join('\n') + '\n\nLƯỚI TEST\n';
+  (o.luoi || []).forEach(p => { t += '\n## ' + p.persona + '\n'; (p.angles || []).forEach(a => { t += '\n# Angle: ' + a.angle + '\n'; (a.creatives || []).forEach(c => { t += ' - ' + c.ten + ' | ' + c.kieu + ' | ' + c.aw + ' | ' + c.headline + ' | ' + c.hinh + '\n'; }); }); });
+  return t + '\nCách đọc: ' + o.cach_doc + '\nLưu ý: ' + (o.luu_y || []).join('; ');
+}
+function showPlan(o){
+  const b = o.brief || {};
+  let h = '<div class="card"><h2>Brief</h2><table><tr><td><b>Khách</b></td><td>' + E(b.khach) + '</td></tr><tr><td><b>Angle của lô</b></td><td>' + E(b.angle_lo) + '</td></tr><tr><td><b>Hướng hình ảnh</b></td><td>' + E(b.huong_hinh) + '</td></tr><tr><td><b>Người mua / nhận</b></td><td>' + E(b.nguoi_mua_nguoi_nhan) + '</td></tr><tr><td><b>Mong muốn sâu</b></td><td>' + E(b.mong_muon_sau) + '</td></tr><tr><td><b>Đầu phổ / phễu</b></td><td>' + E(b.dau_pho) + ' / ' + E(b.muc_phieu) + '</td></tr><tr><td><b>Phản đối</b></td><td>' + E((b.phan_doi || []).join('; ')) + '</td></tr><tr><td><b>Social proof</b></td><td>' + E(b.social_proof) + '</td></tr><tr><td><b>Landing sau cú bấm</b></td><td>' + E(b.landing_sau_cu_bam) + '</td></tr><tr><td><b>Ngân hàng hook</b></td><td><ul>' + (b.ngan_hang_hook || []).map(x => '<li>' + E(x) + '</li>').join('') + '</ul></td></tr></table></div>';
+  (o.luoi || []).forEach(p => {
+    h += '<div class="card"><h2>' + E(p.persona) + '</h2>';
+    (p.angles || []).forEach(a => { h += '<h3>Angle: ' + E(a.angle) + '</h3><table><tr><th>Tên ad</th><th>Kiểu</th><th>Headline</th><th>Hình</th><th>Tầng</th></tr>' + (a.creatives || []).map(c => '<tr><td>' + E(c.ten) + '</td><td>' + E(c.kieu) + '</td><td>' + E(c.headline) + '</td><td>' + E(c.hinh) + '</td><td>' + E(c.aw) + '</td></tr>').join('') + '</table>'; });
+    h += '</div>';
+  });
+  h += '<div class="card"><h3 style="margin-top:0">Cách đọc kết quả</h3><div>' + E(o.cach_doc) + '</div>' + ((o.luu_y || []).length ? '<h3>Lưu ý</h3><ul>' + o.luu_y.map(x => '<li>' + E(x) + '</li>').join('') + '</ul>' : '') + '<div style="margin-top:10px"><button class="sec" id="p_copy">Copy toàn bộ dạng chữ</button> <span id="p_cm" class="muted"></span></div></div>';
+  $('p_out').innerHTML = h;
+  $('p_copy').onclick = async () => { try{ await navigator.clipboard.writeText(planText(o)); $('p_cm').textContent = 'Đã copy.'; }catch(e){ $('p_cm').textContent = 'Không copy được.'; } };
+}
+
+// ================= khởi động =================
+function showLogin(msg){ $('login').style.display = 'flex'; $('lmsg').innerHTML = msg ? '<div class="err">' + E(msg) + '</div>' : ''; }
+$('lgo').onclick = async () => {
+  PASS = $('lpass').value; NAME = $('lname').value.trim();
+  if (!NAME){ $('lmsg').innerHTML = '<div class="err">Nhập tên của bạn.</div>'; return; }
+  try{ localStorage.setItem('ls_team_pass', PASS); localStorage.setItem('ls_team_name', NAME); }catch(e){}
+  try{ await refresh(); $('login').style.display = 'none'; }catch(e){ showLogin(e.auth ? 'Sai mật khẩu.' : (e.message || String(e))); }
+};
+(async () => {
+  renderNew();
+  if (!PASS){ showLogin(''); return; }
+  try{ await refresh(); }catch(e){ if (e.auth) showLogin('Sai mật khẩu hoặc phiên hết hạn.'); else $('n_msg').innerHTML = '<div class="err">' + E(e.message || e) + '</div>'; }
+})();
+</script>
+</body>
+</html>

@@ -366,6 +366,7 @@ h2{font-size:17px!important;letter-spacing:-.02em}
   <button class="tab on" data-t="new">Phân tích mới</button>
   <button class="tab" data-t="lib">Kho ad (<span id="cnt">0</span>)</button>
   <button class="tab" data-t="own">Ad của tôi (<span id="cnt2">0</span>)</button>
+  <button class="tab" data-t="stapp">Static (ad ảnh) (<span id="cntS">0</span>)</button>
   <button class="tab" data-t="exp">Biến thể</button>
   <button class="tab" data-t="bang">Bảng ý tưởng</button>
   <button class="tab" data-t="set">Kết nối Gemini</button>
@@ -455,6 +456,7 @@ h2{font-size:17px!important;letter-spacing:-.02em}
 
 
 <section id="exps" class="hidden"><div id="expbox"></div></section>
+<section id="stapp" class="hidden"><iframe id="stf" title="Static" style="width:100%;height:calc(100vh - 130px);min-height:620px;border:1px solid var(--line);border-radius:12px;background:#F6F5FB"></iframe></section>
 <section id="bangs" class="hidden"><iframe id="bangf" title="Bảng ý tưởng" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:1px solid #2A2A2A;border-radius:12px;background:#0E0E0E"></iframe></section>
 
 <section id="set" class="hidden">
@@ -526,6 +528,8 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   $('lib').classList.toggle('hidden', !isLibTab);
   $('set').classList.toggle('hidden', b.dataset.t !== 'set');
   $('exps').classList.toggle('hidden', b.dataset.t !== 'exp');
+  $('stapp').classList.toggle('hidden', b.dataset.t !== 'stapp');
+  if (b.dataset.t === 'stapp'){ if (!$('stf').getAttribute('src')) $('stf').src = 'static.html?embed=1'; }
   $('bangs').classList.toggle('hidden', b.dataset.t !== 'bang');
   if (b.dataset.t === 'bang'){ if (!$('bangf').getAttribute('src')) $('bangf').src = 'bang.html?embed=1'; }
   if (b.dataset.t === 'exp'){ renderExpPage(); refresh().then(renderExpPage); }
@@ -2455,6 +2459,7 @@ $('lpass').onkeydown = e => { if (e.key === 'Enter') $('lgo').click(); };
 $('logout').onclick = () => { try{ localStorage.removeItem('ls_team_pass'); }catch(e){} location.reload(); };
 if (PASS) boot(); else $('login').classList.remove('hidden');
 try{ if (location.origin === 'null' || !/^(file|http|https):$/.test(location.protocol) || window.self !== window.top) $('sandbox').classList.remove('hidden'); }catch(e){ $('sandbox').classList.remove('hidden'); }
+window.addEventListener("message", ev => { try{ if (ev.origin === location.origin && ev.data && typeof ev.data.stCount === "number") $("cntS").textContent = ev.data.stCount; }catch(_){} });
 </script>
 </body>
 </html>
