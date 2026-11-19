@@ -249,6 +249,7 @@ const SYS_FULL = 'Bạn là chuyên gia creative cho LIGHTSOUL (đèn decor và 
 'Ad ảnh không có âm thanh và không có dòng thời gian: người xem quyết định trong khoảnh khắc lướt. Hook là thứ mắt thấy đầu tiên (ảnh đầu, chữ lớn nhất, headline, khuôn mặt hoặc sản phẩm nổi bật). Với carousel, xét cách các ảnh dẫn người xem đi từ ảnh này sang ảnh kế.\n' +
 FRAME_RULE + '- Với ad ảnh, mã biến thể: _H1 headline hoặc chữ chính, _V1 ảnh chính hoặc bố cục, _O1 offer, _C1 CTA hoặc nút, _P1 proof, _F1 đổi format (ảnh sang carousel hoặc video). Thứ tự đổi: headline và ảnh đầu trước, rồi offer, CTA, proof, format sau cùng.\n' +
 '- Visual breakdown chia theo từng ảnh (Ảnh 1, Ảnh 2...), ghi chữ trên ảnh, bố cục, màu sắc, ánh sáng.\n' + MECH_RULE + '\n' +
+'- Không suy diễn: offer, persona, điểm mạnh, điểm yếu, bài học chỉ dựa vào chi tiết THẤY trong ad (hoặc người dùng đưa). Phần áp dụng cho LIGHTSOUL chỉ dùng thông tin sản phẩm đã cho, không thêm phụ kiện, dây cáp, thiệp, nắp hộp hay chi tiết ad không có. Nút CTA của Meta nằm ngoài ảnh nên ảnh không có CTA không phải điểm yếu mặc định.\n' +
 'Chỉ trả về JSON hợp lệ theo schema:\n' +
 '{"summary":"1-2 câu vì sao ad có thể hiệu quả","transcript_goc":"toàn bộ chữ trên các ảnh đúng ngôn ngữ gốc, ghi theo từng ảnh, ví dụ [Ảnh 1] ...; kèm nội dung bài đăng nếu người dùng cung cấp",\n' +
 '"transcript":"bản dịch tiếng Việt tự nhiên của toàn bộ chữ trên ảnh, cùng cách ghi theo ảnh",\n"language":"ngôn ngữ gốc của ad",\n' +
@@ -278,12 +279,15 @@ const CALIB = [
 '10. Biến thể: mỗi cái chỉ đổi MỘT biến; KHÔNG bịa số liệu, số sao, số lượt đánh giá, offer, lời khách (ghi [số thật], [lời khách thật]); KHÔNG đề xuất bỏ dòng disclaimer hay tuyên bố miễn trừ bắt buộc đi kèm claim; nội dung nhạy cảm (thuốc, sức khỏe) chỉ học cấu trúc.',
 '11. Hook/headline đề xuất cho LIGHTSOUL phải là câu khẳng định, không phải câu hỏi.',
 '12. Điểm yếu nhất phải là điểm yếu thật theo quy tắc trên, không lấy việc thiếu CTA trên ảnh làm điểm yếu mặc định.',
+'13. Offer: chỉ ghi offer THẤY trên ảnh hoặc trong primary text người dùng đưa (giảm giá, quà, freeship, bảo hành). Không ghi giá, quy cách gói, số lượng bán từ hiểu biết bên ngoài. Không thấy thì ghi "không thấy trong ảnh".',
+'14. Bài học, điểm mạnh, điểm yếu, biến thể chỉ dựa vào chi tiết THẤY trong ad. Khi áp dụng cho LIGHTSOUL chỉ dùng thông tin sản phẩm đã cho; không thêm phụ kiện, dây cáp, thiệp, nắp hộp hay chi tiết nào ad không có.',
+'15. Ghi "claims" bằng con số trước, ví dụ "4 (vượt ngưỡng 3)". Ghi "proof" là "Không có" hoặc loại cụ thể (sao, số đánh giá, trích dẫn, logo báo chí). Không gộp social proof hay mô tả vào ô claims.',
 'VÍ DỤ ĐÃ DUYỆT (chỉ để hiệu chỉnh mức khắt khe và cách ghi, không chép): Ad Grüns headline "THE BENEFITS OF FIBER WHEN CUTTING CALORIES", gói kẹo, 4 gạch đầu dòng lợi ích có dấu *, dòng disclaimer FDA. Thẻ duyệt: format "headline + lợi ích"; khối "Bold claim; Listicle"; phễu Giữa; tầng Solution aware (mở bằng loại giải pháp, không khoét nỗi đau); đầu phổ Rõ ràng; người lạ "Không chắc" (hiểu chủ đề chất xơ khi cắt calo nhưng sản phẩm là kẹo bổ sung chỉ rõ qua gói chữ nhỏ); persona "người đang cắt calo" (không thêm gì khác); số claim "4, vượt ngưỡng 3"; CTA "không có trên ảnh, bình thường với ad giữa phễu"; phản đối "không thấy trong ảnh"; social proof "không có"; nguyên lý "giảm tải (một phần vì 4 claim và disclaimer); niche hóa (cutting calories)"; điểm yếu nhất "4 claim sức khỏe và không có bằng chứng, rủi ro duyệt; dựa vào thương hiệu lớn nên khó chuyển giao"; biến thể "giữ disclaimer, thêm khung review thật, bỏ bớt 1 claim".'
 ].join('\n');
 
 const SPEC_ST = F.map(f => '"' + f.k + '": ' + (f.t === 's' ? 'một trong [' + f.o.map(o => '"' + o + '"').join(', ') + '] hoặc ""' : 'chuỗi ngắn tiếng Việt hoặc ""') + ' // ' + f.l).join('\n');
 const OUT_SCHEMA = 'Trả về MỘT đối tượng JSON với các khóa:\n' +
-'"title": "tên ngắn của ad",\n"transcript": "toàn bộ chữ trên ảnh, nguyên văn",\n"summary": "2-3 câu tóm tắt ad",\n' +
+'"title": "tên ngắn của ad",\n"tieu_de_ngan": "MỘT dòng, tối đa 70 ký tự, nói vì sao ad hiệu quả, ví dụ: Headline FIBER cỡ lớn + 4 lợi ích, hợp người cắt calo",\n"transcript": "toàn bộ chữ trên ảnh, nguyên văn",\n"summary": "2-3 câu tóm tắt ad",\n' +
 '"st": { ' + SPEC_ST.replace(/\n/g, '\n  ') + ' },\n' +
 '"viec": [ {"ten":"Dừng cuộn","muc":"Mạnh|Vừa|Yếu","ly_do":""}, {"ten":"Truyền thông điệp","muc":"Mạnh|Vừa|Yếu","ly_do":""}, {"ten":"Thúc hành động","muc":"Mạnh|Vừa|Yếu","ly_do":""} ],\n' +
 '"chia_khoa": {"de_luot":{"muc":"Mạnh|Vừa|Yếu","ly_do":""},"phan_doi":{"muc":"Mạnh|Vừa|Yếu|Không có","ly_do":""},"social_proof":{"muc":"Mạnh|Vừa|Yếu|Không có","ly_do":""}},\n' +
@@ -349,7 +353,7 @@ function toEntry(id, a, meta){
     lessons: (a.diem_manh || []).concat(a.van_de || []),
     compliance: a.compliance || [],
     variants: (a.bien_the || []).map(v => ({code: v.code, change: v.doi, idea: v.tu_den, hypothesis: v.gia_thuyet, keep: v.giu})),
-    static: {viec: a.viec || [], chia_khoa: a.chia_khoa || {}, lop: a.lop || {}, diem_nhin: a.diem_nhin || [], khop_chuoi: a.khop_chuoi || '', van_de: a.van_de || [], diem_yeu_nhat: a.diem_yeu_nhat || '', diem_manh: a.diem_manh || [], bien_the: a.bien_the || [], xoay: a.xoay || [], can_xin_them: a.can_xin_them || []}
+    static: {tieu_de_ngan: String(a.tieu_de_ngan || '').slice(0, 90), viec: a.viec || [], chia_khoa: a.chia_khoa || {}, lop: a.lop || {}, diem_nhin: a.diem_nhin || [], khop_chuoi: a.khop_chuoi || '', van_de: a.van_de || [], diem_yeu_nhat: a.diem_yeu_nhat || '', diem_manh: a.diem_manh || [], bien_the: a.bien_the || [], xoay: a.xoay || [], can_xin_them: a.can_xin_them || []}
   };
   let tr = a.transcript || '', trg = '';
   if (meta.full){
@@ -467,35 +471,58 @@ function sQuick(id){
   const nSame = k => { const v = val(x, k).toLowerCase(); return v ? others.filter(y => val(y, k).toLowerCase() === v).length : 0; };
   const words = v => String(v || '').toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[^a-z0-9à-ỹ]+/).filter(w => w.length >= 3);
   const nNear = (k, v) => { const ws = new Set(words(v)); if (!ws.size) return 0; return others.filter(y => { const u = words(val(y, k)); if (!u.length) return false; const i = u.filter(w => ws.has(w)).length; return i >= 2 && i / Math.min(ws.size, u.length) >= 0.5; }).length; };
-  const card = (lbl, v, sub, extra) => '<div style="background:#F7F5FC;border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-width:0"><div style="font-size:11.5px;color:var(--mut);margin-bottom:3px">' + lbl + '</div><div style="font-weight:800;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere">' + (v ? E(sTr(v, 110)) : '-') + '</div>' + (sub ? '<div style="font-size:12px;color:var(--mut);margin-top:3px;line-height:1.4">' + sub + '</div>' : '') + (extra || '') + '</div>';
-  const ul = arr => (arr && arr.length) ? '<ul style="margin:4px 0 0;padding-left:17px;font-size:12.5px;line-height:1.5">' + arr.slice(0, 3).map(t => '<li>' + E(sTr(typeof t === 'string' ? t : (t.text || t.note || ''), 140)) + '</li>').join('') + '</ul>' : '<div class="muted" style="font-size:12.5px">Chưa có.</div>';
+  const card = (lbl, v, sub, extra, tag) => '<div style="background:#F7F5FC;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0"><div style="font-size:11.5px;color:var(--mut);margin-bottom:3px">' + lbl + '</div><div style="font-weight:800;font-size:14px;line-height:1.3;overflow-wrap:anywhere">' + (tag || (v ? E(sTr(v, 90)) : '<span class="muted">-</span>')) + '</div>' + (sub ? '<div style="font-size:12px;color:var(--mut);margin-top:3px;line-height:1.4">' + sub + '</div>' : '') + (extra || '') + '</div>';
+  // ba cột cuối: tối đa 2 ý ngắn, chữ đủ đọc
+  const ul = arr => { arr = (arr || []).map(t => typeof t === 'string' ? t : (t && (t.text || t.note)) || '').filter(Boolean).slice(0, 2); return arr.length ? '<ul style="margin:4px 0 0;padding-left:17px;font-size:13px;line-height:1.5">' + arr.map(t => '<li>' + E(sTr(t, 95)) + '</li>').join('') + '</ul>' : '<div class="muted" style="font-size:13px">Chưa có.</div>'; };
   const fitL = a.fit && a.fit.level, fitC = {'tốt': 'var(--ok)', 'tạm': '#8A6100', 'lệch': 'var(--warn)'}[fitL];
   const state = isClaude(x) ? (!x.st ? 'Claude chấm, chưa gắn thẻ' : st.draft ? 'Claude chấm, chờ duyệt' : 'Claude chấm, đã duyệt') : x.st ? (st.draft ? 'Gemini nháp, chờ duyệt' : 'Đã duyệt') : 'Chưa chấm';
+  // số claim: lấy con số đầu tiên; quá 3 là vượt ngưỡng (đỏ), đúng 3 là sát ngưỡng (vàng)
+  const nClaim = (/(\d+)/.exec(String(st.claims || '')) || [])[1];
+  const claimTag = nClaim ? '<span class="tag ' + (+nClaim > 3 ? 'r' : +nClaim === 3 ? 'y' : 'g') + '" style="font-size:14px">' + nClaim + ' claim' + (+nClaim > 3 ? ', vượt ngưỡng 3' : +nClaim === 3 ? ', sát ngưỡng' : '') + '</span>' : '';
+  const proof = String(st.proof || (s.chia_khoa && s.chia_khoa.social_proof && s.chia_khoa.social_proof.ly_do) || '');
+  const proofNo = !proof || /^không( có)?\b|không có|chưa có|không thấy/i.test(proof);
+  const proofTag = '<span class="tag ' + (proofNo ? 'r' : 'g') + '" style="font-size:14px">' + (proofNo ? 'Không có' : 'Có') + '</span>';
+  // cờ: compliance và khó chuyển giao cho thương hiệu nhỏ
+  const cp = (a.compliance || []).filter(Boolean);
+  const issueTxt = [s.diem_yeu_nhat || ''].concat(s.van_de || [], a.weaknesses || []).join(' ');
+  const hardTransfer = /thương hiệu (lớn|đã quen|quen thuộc)|dựa vào (logo|thương hiệu)|khó chuyển giao/i.test(issueTxt);
+  const flags = (cp.length ? '<span class="tag r" title="' + E(cp.slice(0, 3).join(' | ')) + '">⚠ Rủi ro compliance' + (cp.length > 1 ? ' (' + cp.length + ')' : '') + '</span>' : '') +
+    (hardTransfer ? '<span class="tag y">Khó chuyển giao cho thương hiệu nhỏ</span>' : '') +
+    (st.status && st.status !== 'Chưa rõ' ? '<span class="tag ' + (st.status === 'Win' ? 'g' : st.status === 'Thua' ? 'r' : 'y') + '">' + E(st.status) + '</span>' : '');
+  // số liệu: ad của LIGHTSOUL (CTR, CPM, CPA) và ad đối thủ (số ngày chạy, số biến thể)
+  const met = [['CTR', st.ctr], ['CPM', st.cpm], ['CPA', st.cpa], ['Số ngày chạy', st.days], ['Số biến thể', st.variants]].filter(m => m[1] && !/^(không rõ|không có|không|chưa rõ|chưa có|không thấy.*|n\/?a|-)$/i.test(String(m[1]).trim()));
+  const metHtml = met.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + met.map(m => '<div style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px"><span class="muted">' + m[0] + '</span> <b>' + E(sTr(m[1], 30)) + '</b></div>').join('') + '</div>' : (own ? '<div class="muted" style="font-size:12.5px;margin-bottom:10px">Chưa có số liệu (CTR, CPA). Mở phân tích đầy đủ để nhập.</div>' : '');
   const th = (x.images && x.images.length ? x.images : x.thumbs) || [];
+  const viec = (s.viec || []).slice(0, 3);
   const left = '<div style="position:relative;background:#F0EEF6;border-radius:14px;overflow:hidden;min-height:300px;display:flex;align-items:center;justify-content:center">' +
     (th[0] && th[0].d ? '<img id="sqimg" src="' + th[0].d + '" style="width:100%;max-height:560px;object-fit:contain">' : '<span class="muted">Chưa có ảnh</span>') +
     '<span style="position:absolute;right:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px">' + (own ? 'AD CỦA LIGHTSOUL' : 'AD NGOÀI') + '</span>' +
     (th.length > 1 ? '<span style="position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px">' + th.length + ' ảnh</span>' : '') + '</div>' +
     (th.length > 1 ? '<div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto">' + th.slice(0, 6).map((f, i) => '<img data-sqth="' + i + '" src="' + f.d + '" style="height:56px;border-radius:6px;cursor:pointer;border:1px solid var(--line)">').join('') + '</div>' : '') +
-    ((s.viec || []).length ? '<div style="margin-top:10px"><b style="font-size:12.5px">Ba việc của ảnh</b><div style="margin-top:4px">' + s.viec.map(v => mucTag(v.muc) + '<span style="font-size:12.5px;margin-right:8px">' + E(v.ten) + '</span>').join('') + '</div></div>' : '');
-  const title = a.summary ? sTr(a.summary, 140) : String(x.title || id);
+    (viec.length ? '<div style="margin-top:10px"><b style="font-size:12.5px">Ba việc của ảnh</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:5px">' + viec.map(v => '<div style="border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center"><div style="font-size:11.5px;color:var(--mut);margin-bottom:3px">' + E(v.ten) + '</div>' + mucTag(v.muc) + '</div>').join('') + '</div></div>' : '');
+  // tiêu đề: một dòng ngắn nói vì sao hiệu quả (tieu_de_ngan do Claude/Gemini viết); chưa có thì dùng tên ad
+  const title = s.tieu_de_ngan || x.title || id;
   const nAw = nSame('aw'), nFmt = nSame('format'), nAng = nNear('angle', ang), nPer = nNear('persona', per);
-  const right = '<div style="min-width:0"><div style="font-weight:800;font-size:19px;line-height:1.3;padding-right:34px">' + E(title) + '</div>' +
-    '<div style="color:var(--mut);font-size:12.5px;margin:4px 0 12px">' + E(String(x.title || '').replace(/\s+/g, ' ')) + (st.brand || x.source ? ' · ' + E(st.brand || x.source) : '') + (x.date ? ' · ' + E(x.date) : '') + ' · <b>' + E(state) + '</b></div>' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' +
+  const right = '<div style="min-width:0"><div title="' + E(title) + '" style="font-weight:800;font-size:19px;line-height:1.3;padding-right:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(title) + '</div>' +
+    '<div style="color:var(--mut);font-size:12.5px;margin:4px 0 8px">' + (s.tieu_de_ngan ? E(String(x.title || '').replace(/\s+/g, ' ')) + ' · ' : '') + E(st.brand || x.source || '') + (x.date ? ' · ' + E(x.date) : '') + ' · <b>' + E(state) + '</b></div>' +
+    (flags ? '<div style="margin-bottom:8px">' + flags + '</div>' : '') + metHtml +
+    '<div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:10px">' +
     card('Tầng nhận thức', aw, (nAw ? nAw + ' ad ảnh khác cùng tầng' : '') + ((a.awareness_reason || st.aw_why) ? (nAw ? '<br>' : '') + E(sTr(a.awareness_reason || st.aw_why, 110)) : '')) +
+    card('Mức phễu', st.funnel || '', st.spectrum ? 'Đầu phổ: ' + E(st.spectrum) : '') + '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' +
     card('Format', fmt, nFmt ? nFmt + ' ad ảnh khác cùng format' : '', fitC ? '<div style="font-size:11px;font-weight:800;margin-top:4px;color:' + fitC + '">HỢP ' + E(fitL.toUpperCase()) + ' VỚI TẦNG NÀY</div>' : '') +
     card('Angle (lý do mua)', ang, nAng ? nAng + ' ad ảnh khác có angle gần giống' : 'Chưa thấy ad ảnh khác cùng angle') +
     card('Persona (nói với ai)', per, nPer ? nPer + ' ad ảnh khác nhắm nhóm gần giống' : 'Chưa thấy ad ảnh khác cùng nhóm') +
-    card('Hook (thứ mắt thấy đầu tiên)', hk.text || (s.lop && s.lop.hook) || '', hk.concept ? E(sTr(hk.concept, 120)) : (st.khoi ? 'Khối: ' + E(st.khoi) : '')) +
-    card('Offer / lý do mua', off, st.funnel ? 'Mức phễu: ' + E(st.funnel) : '') + '</div>' +
-    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px">' +
-    card('Bài kiểm tra người lạ', st.stranger || '', st.stranger_note ? E(sTr(st.stranger_note, 100)) : '') +
-    card('Đầu phổ', st.spectrum || '', '') +
-    card('Số claim', st.claims || '', st.proof ? 'Social proof: ' + E(sTr(st.proof, 70)) : '') + '</div>' +
+    card('Hook (thứ mắt thấy đầu tiên)', hk.text || (s.lop && s.lop.hook) || '', st.khoi ? 'Khối: ' + E(st.khoi) : '') +
+    card('Offer', off, '') +
+    card('Bài kiểm tra người lạ', '', st.stranger_note ? E(sTr(st.stranger_note, 100)) : '', '', st.stranger ? mucTag(st.stranger) : '') + '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' +
+    card('Số claim', '', '', '', claimTag || (st.claims ? E(sTr(st.claims, 40)) : '')) +
+    card('Social proof', '', proofNo ? '' : E(sTr(proof, 90)), '', st.proof || s.chia_khoa ? proofTag : '') + '</div>' +
     '<div style="border:1px solid var(--acc2);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:rgba(108,92,196,.08)"><div style="font-weight:800;font-size:13.5px;margin-bottom:4px">Vì sao ad này hiệu quả?</div><div style="font-size:13.5px;line-height:1.5">' + (a.key_factor ? E(a.key_factor) : '<span class="muted">Chưa có phân tích. Bấm "Copy lệnh cho Claude (Cowork)" ở tab Kho, hoặc mở phân tích đầy đủ và bấm "Gemini chấm lại".</span>') + '</div>' +
     (s.diem_yeu_nhat ? '<div style="font-weight:800;font-size:13px;margin-top:8px;color:var(--warn)">Điểm yếu nhất</div><div style="font-size:13px;line-height:1.5">' + E(s.diem_yeu_nhat) + '</div>' : '') + '</div>' +
-    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px"><div><b style="font-size:12.5px">Điểm mạnh</b>' + ul((a.strengths && a.strengths.length) ? a.strengths : s.diem_manh) + '</div><div><b style="font-size:12.5px">Điểm yếu</b>' + ul((a.weaknesses && a.weaknesses.length) ? a.weaknesses : s.van_de) + '</div><div><b style="font-size:12.5px">Bài học</b>' + ul(a.lessons) + '</div></div>' +
+    // Điểm mạnh / Điểm yếu lấy từ phần chấm static (bám vào ảnh); Bài học lấy cơ chế chuyển giao (một câu không gắn sản phẩm) trước
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px"><div><b style="font-size:13px">Điểm mạnh</b>' + ul((s.diem_manh && s.diem_manh.length) ? s.diem_manh : a.strengths) + '</div><div><b style="font-size:13px">Điểm yếu</b>' + ul((s.van_de && s.van_de.length) ? s.van_de : a.weaknesses) + '</div><div><b style="font-size:13px">Bài học</b>' + ul([(a.mechanism && a.mechanism.sentence) || ''].concat(a.lessons || [])) + '</div></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="sqfull">Xem phân tích đầy đủ</button><button class="sec" id="sqcp">Copy link</button></div></div>';
   const ov = document.createElement('div'); ov.id = 'sqm';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(20,16,40,.55);z-index:9000;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:28px 14px';
