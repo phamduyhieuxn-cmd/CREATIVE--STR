@@ -263,6 +263,24 @@ MECH_SCHEMA + '\n' +
 AW_RULE + ' Có đủ 9 beat và 5 đến 7 biến thể. Phần emotion để mảng rỗng vì ad ảnh không có dòng thời gian. Mọi chữ trên ảnh nếu không phải tiếng Việt thì dịch sang tiếng Việt tự nhiên (không dịch từng chữ) và ghi bản gốc trong ngoặc ở phần visual.';
 const hasFull = x => !!(x && x.analysis && Array.isArray(x.analysis.beats) && x.analysis.beats.length);
 
+// ---- Hiệu chỉnh Gemini: quy tắc sửa các lỗi hay gặp + ví dụ đã duyệt (thử trên ad kiểm thử, xem báo cáo) ----
+const CALIB = [
+'HIỆU CHỈNH (rút từ các lỗi thường gặp, hãy tuân thủ chặt):',
+'1. Không suy diễn. Chỉ ghi persona, phản đối, offer, landing, primary text nếu THẤY trong ảnh hoặc người dùng cung cấp. Không thấy thì ghi "không thấy trong ảnh". Không thêm chi tiết persona mà ảnh không nói.',
+'2. CTA: nút CTA của Meta nằm NGOÀI ảnh. Ảnh không có CTA không phải điểm yếu nặng; ad đầu/giữa phễu để mềm là bình thường. Chỉ chấm việc "Thúc hành động" là Yếu khi đó là ad đáy phễu mà thiếu offer hoặc lý do hành động.',
+'3. Đếm claim chính xác. Hơn 3 claim là vấn đề phải ghi vào "van_de".',
+'4. Khối concept: chỉ chọn khối có bằng chứng thấy được trong ảnh và chỉ dùng tên khối trong danh sách 31 khối. Thà ít khối còn hơn thừa khối (ví dụ chỉ chọn Ingredient spotlight nếu ảnh thật sự nói về thành phần hoặc quy trình làm).',
+'5. Bài kiểm tra người lạ: chỉ "Đạt" khi người chưa biết thương hiệu hiểu được cả BÁN GÌ và CHO AI trong 3 giây. Nếu chỉ hiểu chủ đề hoặc kết quả mà không biết sản phẩm là gì thì chọn "Không chắc" và nói rõ thiếu gì.',
+'6. Tầng nhận thức theo điểm BẮT ĐẦU (headline, ảnh đầu), không theo toàn bộ nội dung. Chỉ gắn Most aware khi ảnh có ưu đãi, giá, bảo hành hoặc CTA mua rõ ràng.',
+'7. Phản đối chỉ ghi khi ảnh nêu hoặc trả lời phản đối đó rõ ràng. Hình thức sản phẩm không tự động là xử lý phản đối. Social proof ghi rõ loại (sao, tên, trích dẫn, số lượng) và mức.',
+'8. Nguyên lý tâm lý: chỉ nêu nguyên lý có căn cứ; luôn xét thêm niche hóa (thu hẹp vào một kiểu khách) và ngôn ngữ khách nguyên văn. Phá nhịp chỉ ghi khi ảnh thật sự khác lối quen của ngành.',
+'9. Nếu ad dựa vào logo hoặc thương hiệu đã quen với người xem, ghi vào "van_de" hoặc "diem_yeu_nhat" rằng cách này khó chuyển giao cho thương hiệu nhỏ như LIGHTSOUL.',
+'10. Biến thể: mỗi cái chỉ đổi MỘT biến; KHÔNG bịa số liệu, số sao, số lượt đánh giá, offer, lời khách (ghi [số thật], [lời khách thật]); KHÔNG đề xuất bỏ dòng disclaimer hay tuyên bố miễn trừ bắt buộc đi kèm claim; nội dung nhạy cảm (thuốc, sức khỏe) chỉ học cấu trúc.',
+'11. Hook/headline đề xuất cho LIGHTSOUL phải là câu khẳng định, không phải câu hỏi.',
+'12. Điểm yếu nhất phải là điểm yếu thật theo quy tắc trên, không lấy việc thiếu CTA trên ảnh làm điểm yếu mặc định.',
+'VÍ DỤ ĐÃ DUYỆT (chỉ để hiệu chỉnh mức khắt khe và cách ghi, không chép): Ad Grüns headline "THE BENEFITS OF FIBER WHEN CUTTING CALORIES", gói kẹo, 4 gạch đầu dòng lợi ích có dấu *, dòng disclaimer FDA. Thẻ duyệt: format "headline + lợi ích"; khối "Bold claim; Listicle"; phễu Giữa; tầng Solution aware (mở bằng loại giải pháp, không khoét nỗi đau); đầu phổ Rõ ràng; người lạ "Không chắc" (hiểu chủ đề chất xơ khi cắt calo nhưng sản phẩm là kẹo bổ sung chỉ rõ qua gói chữ nhỏ); persona "người đang cắt calo" (không thêm gì khác); số claim "4, vượt ngưỡng 3"; CTA "không có trên ảnh, bình thường với ad giữa phễu"; phản đối "không thấy trong ảnh"; social proof "không có"; nguyên lý "giảm tải (một phần vì 4 claim và disclaimer); niche hóa (cutting calories)"; điểm yếu nhất "4 claim sức khỏe và không có bằng chứng, rủi ro duyệt; dựa vào thương hiệu lớn nên khó chuyển giao"; biến thể "giữ disclaimer, thêm khung review thật, bỏ bớt 1 claim".'
+].join('\n');
+
 const SPEC_ST = F.map(f => '"' + f.k + '": ' + (f.t === 's' ? 'một trong [' + f.o.map(o => '"' + o + '"').join(', ') + '] hoặc ""' : 'chuỗi ngắn tiếng Việt hoặc ""') + ' // ' + f.l).join('\n');
 const OUT_SCHEMA = 'Trả về MỘT đối tượng JSON với các khóa:\n' +
 '"title": "tên ngắn của ad",\n"transcript": "toàn bộ chữ trên ảnh, nguyên văn",\n"summary": "2-3 câu tóm tắt ad",\n' +
@@ -365,7 +383,7 @@ async function buildEntry(id, meta, existing, setStatus){
 }
 async function analyzeOne(entryLike){
   const parts = entryLike.files.slice(0, 6).map(f => ({inline_data: {mime_type: 'image/jpeg', data: String(f.d).split(',')[1]}}));
-  let ctx = RULES + '\n\n';
+  let ctx = RULES + '\n\n' + CALIB + '\n\n';
   if (entryLike.title) ctx += 'Tên ad: ' + entryLike.title + '\n';
   if (entryLike.src) ctx += 'Thương hiệu/nguồn: ' + entryLike.src + '\n';
   ctx += 'Loại: ' + (entryLike.kind === 'own' ? 'ad của chính LIGHTSOUL (trường "src" của st = "Của LIGHTSOUL")' : 'ad của người khác để học hỏi (đối thủ hoặc ngành khác)') + '\n';
@@ -402,6 +420,8 @@ function match(x){
   if (L.only === 'none' && x.st) return false;
   if (L.only === 'draft' && !(x.st && x.st.draft)) return false;
   if (L.only === 'own' && x.kind !== 'own') return false;
+  if (L.only === 'cl_no' && isClaude(x)) return false;
+  if (L.only === 'cl_yes' && !isClaude(x)) return false;
   for (const k in L.f){ if (L.f[k] && st[k] !== L.f[k]) return false; }
   if (L.q){ const t = (JSON.stringify(st) + ' ' + (x.title || '') + ' ' + (x.source || '')).toLowerCase(); if (!t.includes(L.q.toLowerCase())) return false; }
   return true;
@@ -411,17 +431,19 @@ function renderLib(){
   if (L.open){ renderDetail(b); return; }
   const all = imgs(), list = all.filter(match);
   const ok = all.filter(x => x.st && !x.st.draft).length, dr = all.filter(x => x.st && x.st.draft).length;
-  let h = '<div class="card"><h2>Kho ad ảnh</h2><div class="muted">' + all.length + ' ad. Đã duyệt: ' + ok + '. Nháp chờ duyệt: ' + dr + '. Chưa gắn: ' + (all.length - ok - dr) + '.</div>';
+  const nCl = all.filter(isClaude).length;
+  let h = '<div class="card"><h2>Kho ad ảnh</h2><div class="muted">' + all.length + ' ad. Đã duyệt: ' + ok + '. Nháp chờ duyệt: ' + dr + '. Chưa gắn: ' + (all.length - ok - dr) + '. Có phần Claude: ' + nCl + '/' + all.length + '.</div>';
+  h += '<div class="bar" style="margin-top:10px"><button class="pri" id="lcl">Copy lệnh cho Claude (Cowork): chấm ' + Math.min(CL_BATCH, all.length - nCl) + ' ad chưa có phần Claude</button></div><div id="lclm"></div>';
   h += '<div class="bar" style="margin-top:10px"><input id="lq" type="text" placeholder="Tìm trong thẻ, tiêu đề, nguồn..." value="' + E(L.q) + '">';
   FILT.forEach(p => { h += '<select data-sf="' + p[0] + '"><option value="">' + p[1] + ': tất cả</option>' + vals(p[0]).map(v => '<option' + (L.f[p[0]] === v ? ' selected' : '') + '>' + E(v) + '</option>').join('') + '</select>'; });
-  h += '<select id="lonly"><option value="">Mọi ad</option><option value="own"' + (L.only === 'own' ? ' selected' : '') + '>Ad của LIGHTSOUL</option><option value="none"' + (L.only === 'none' ? ' selected' : '') + '>Chưa gắn thẻ</option><option value="draft"' + (L.only === 'draft' ? ' selected' : '') + '>Nháp chờ duyệt</option></select>';
+  h += '<select id="lonly"><option value="">Mọi ad</option><option value="own"' + (L.only === 'own' ? ' selected' : '') + '>Ad của LIGHTSOUL</option><option value="none"' + (L.only === 'none' ? ' selected' : '') + '>Chưa gắn thẻ</option><option value="draft"' + (L.only === 'draft' ? ' selected' : '') + '>Nháp chờ duyệt</option><option value="cl_no"' + (L.only === 'cl_no' ? ' selected' : '') + '>Chưa có phần Claude</option><option value="cl_yes"' + (L.only === 'cl_yes' ? ' selected' : '') + '>Đã có phần Claude</option></select>';
   h += '<button class="sec" id="lbatch">Gemini chấm cho ad chưa gắn thẻ</button></div><div id="lmsg2"></div></div>';
   if (!all.length) h += '<div class="card muted">Chưa có ad ảnh nào. Vào tab "Chấm ad mới".</div>';
   else if (!list.length) h += '<div class="card muted">Không có ad nào khớp bộ lọc.</div>';
   h += '<div class="grid">' + list.map(x => {
     const st = x.st || {}, th = x.thumbs && x.thumbs[0] && x.thumbs[0].d;
     const tg = [st.funnel, st.spectrum, st.aw, st.format].filter(Boolean).map(v => '<span class="tag">' + E(v) + '</span>').join('');
-    const badge = x.st ? (x.st.draft ? '<span class="tag r">Nháp</span>' : '<span class="tag g">Đã duyệt</span>') : '<span class="tag">Chưa gắn</span>';
+    const badge = (isClaude(x) ? '<span class="tag g">Claude</span>' : '') + (x.st ? (x.st.draft ? '<span class="tag r">Nháp</span>' : '<span class="tag g">Đã duyệt</span>') : '<span class="tag">Chưa gắn</span>');
     return '<div class="item" data-id="' + E(x.id) + '"><div class="th">' + (th ? '<img src="' + E(th) + '" alt="">' : '') + '</div><div class="b"><div class="t">' + E(x.title || x.id) + '</div><div class="muted">' + E(st.brand || x.source || '') + (x.kind === 'own' ? ' · của LIGHTSOUL' : '') + '</div><div style="margin-top:6px">' + badge + tg + '</div></div></div>';
   }).join('') + '</div>';
   b.innerHTML = h;
@@ -429,6 +451,7 @@ function renderLib(){
   b.querySelectorAll('[data-sf]').forEach(s => s.onchange = () => { L.f[s.dataset.sf] = s.value; renderLib(); });
   $('lonly').onchange = e => { L.only = e.target.value; renderLib(); };
   $('lbatch').onclick = batchDraft;
+  $('lcl').onclick = copyClaude;
   b.querySelectorAll('.item').forEach(i => i.onclick = () => { L.open = i.dataset.id; renderLib(); window.scrollTo(0, 0); });
 }
 function mucTag(m){ m = String(m || ''); return '<span class="tag ' + (/Mạnh|Đạt/.test(m) ? 'g' : /Yếu|Không đạt|Không có/.test(m) ? 'r' : 'y') + '">' + E(m || '?') + '</span>'; }
@@ -490,7 +513,7 @@ async function renderDetail(b){
   if (x.ptext) h += '<h3>Primary text / landing</h3><div class="pre">' + E(x.ptext) + '</div>';
   if (x.notes) h += '<h3>Ghi chú người nhập</h3><div class="pre">' + E(x.notes) + '</div>';
   h += '</div><div class="card"><h2>Phân tích theo quy trình</h2>' + (x.analysis && x.analysis.summary ? '<div>' + E(x.analysis.summary) + '</div>' : '') + analysisHtml(x) + '</div>' + fullHtml(x) + '</div>';
-  h += '<div><div class="card"><h2>Thẻ static ' + (x.st ? (st.draft ? '<span class="tag r">Nháp, cần duyệt</span>' : '<span class="tag g">Đã duyệt</span>') : '') + '</h2>';
+  h += '<div><div class="card"><h2>Thẻ static ' + (x.st ? (st.draft ? '<span class="tag r">' + (isClaude(x) ? 'Claude chấm, cần duyệt' : 'Nháp, cần duyệt') + '</span>' : '<span class="tag g">Đã duyệt</span>') : '') + '</h2>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="pri" id="lsave">Lưu và đánh dấu đã duyệt</button></div><div id="lsm"></div>';
   let g = '';
   F.forEach(f => { if (f.g !== g){ if (g) h += '</div>'; g = f.g; h += '<h3>' + E(g) + '</h3><div class="row">'; } h += fieldHtml(f, st[f.k]); });
@@ -527,6 +550,84 @@ async function renderDetail(b){
     }catch(e){ msg(e.message || String(e), true, 'ldm'); $('lre').disabled = false; }
   };
 }
+// ================= Phần Claude (thủ công qua Cowork, như Kho ad video) =================
+// Bấm "Copy lệnh cho Claude" -> dán vào Claude trong Cowork. Claude dùng 3 skill static, mở trang này bằng Claude in Chrome,
+// xem ảnh qua LS_CLAUDE.view(), lấy khung JSON qua LS_CLAUDE.spec(), ghi kết quả qua LS_CLAUDE.save(). Kết quả: phần Claude, chờ bạn duyệt.
+const CL_BATCH = 5;
+const isClaude = x => !!(x && (x.mechBy === 'Claude' || (x.st && x.st.by === 'Claude')));
+function claudeAsk(list){
+  return [
+    'Chấm lô ad ẢNH (static) trong Kho static LIGHTSOUL. Dùng skill lightsoul-static-ads làm chính, kèm lightsoul-static-ads-library (concept, format, 31 khối, bộ thẻ, ví dụ ad thật) và lightsoul-static-ads-production (biến thể, lưới test). Không hỏi lại, làm hết lô rồi báo cáo.',
+    '',
+    'CÁCH LÀM (dùng Claude in Chrome, tab mới, đóng khi xong):',
+    '1. Mở https://creativestr.netlify.app/static.html (đã đăng nhập), chờ tải xong. Chạy javascript: LS_CLAUDE.spec("full") và LS_CLAUDE.spec("static") để lấy 2 khung JSON bắt buộc và quy tắc chấm của kho (đã rút từ chính các skill trên).',
+    '2. Với TỪNG ad trong danh sách bên dưới, lần lượt:',
+    '   a. Chạy await LS_CLAUDE.info("<id>") để lấy primary text, ghi chú, số ảnh.',
+    '   b. Với mỗi ảnh k = 0..(số ảnh - 1): chạy await LS_CLAUDE.view("<id>", k), rồi CHỤP MÀN HÌNH xem kỹ; chữ nhỏ thì zoom vào để đọc đúng nguyên văn.',
+    '   c. Phân tích theo skill static: bài kiểm tra người lạ, đầu phổ, ba việc, ba chìa khóa, thứ bậc nhìn và số claim, tầng nhận thức theo điểm BẮT ĐẦU, concept (persona, angle, offer), khối và format theo thư viện, nguyên lý tâm lý, khớp chuỗi, compliance, biến thể mỗi cái MỘT biến, hướng xoay concept, áp dụng cho Đèn Mây Xoay / Spacelamp. Chỉ ghi thứ THẤY trong ảnh hoặc có trong info; không thấy thì ghi "không thấy trong ảnh". Không bịa số liệu, số sao, lời khách.',
+    '   d. Ghi kết quả: await LS_CLAUDE.save("<id>", {full: {...đúng khung full...}, static: {...đúng khung static...}}). Phải trả về {ok:true}; nếu ok:false thì đọc lý do, sửa JSON rồi ghi lại. Xong ad này mới sang ad kế.',
+    '3. Chạy LS_CLAUDE.close(), đóng tab. Báo ngắn bằng tiếng Việt: từng ad đã chấm, format, tầng nhận thức, điểm yếu nhất, 1 biến thể nên test trước cho LIGHTSOUL.',
+    '',
+    'DANH SÁCH AD LÔ NÀY (' + list.length + '):',
+    ...list.map((x, i) => (i + 1) + '. id: ' + x.id + ' | ' + (x.title || '') + ' | ' + ((x.st && x.st.brand) || x.source || '') + ' | ' + ((x.images || x.thumbs || []).length || '?') + ' ảnh')
+  ].join('\n');
+}
+async function copyClaude(){
+  const m = $('lclm');
+  const todo = imgs().filter(x => !isClaude(x));
+  if (!todo.length){ m.innerHTML = '<div class="note">Tất cả ad ảnh đã có phần Claude.</div>'; return; }
+  const pick = todo.slice(0, CL_BATCH);
+  const text = claudeAsk(pick);
+  let ok = false;
+  try{ await navigator.clipboard.writeText(text); ok = true; }catch(_){ ok = false; }
+  m.innerHTML = '<div class="note">' + (ok ? 'Đã copy lệnh cho ' + pick.length + ' ad.' : 'Không tự copy được, hãy copy ô bên dưới.') + (todo.length > pick.length ? ' Còn ' + (todo.length - pick.length) + ' ad, làm lô sau khi Claude chấm xong.' : '') +
+    ' Dán vào một cuộc trò chuyện Claude trong Cowork (Chrome đang mở trang này và đã đăng nhập). Claude chấm xong, bấm tab Kho để tải lại.</div>' +
+    '<textarea readonly style="min-height:140px;margin-top:6px">' + E(text) + '</textarea>';
+}
+window.LS_CLAUDE = {
+  // danh sách ad ảnh chưa có phần Claude
+  todo(n){ return imgs().filter(x => !isClaude(x)).slice(0, n || CL_BATCH).map(x => ({id: x.id, title: x.title || '', brand: (x.st && x.st.brand) || x.source || '', kind: x.kind || 'ref', anh: ((x.images || x.thumbs || []).length) || 0})); },
+  // thông tin đi kèm ad (không gồm ảnh)
+  async info(id){ const x = await fullOf(id); if (!x) return {ok: false, why: 'Không thấy ad ' + id}; return {ok: true, id: x.id, title: x.title || '', brand: (x.st && x.st.brand) || x.source || '', kind: x.kind === 'own' ? 'ad của LIGHTSOUL' : 'ad của người khác (học hỏi)', so_anh: (x.images || x.thumbs || []).length, primary_text: x.ptext || '', ghi_chu: x.notes || '', chu_tren_anh_da_co: x.transcript || '', the_hien_tai: x.st || null}; },
+  // hiện ảnh thứ k toàn màn hình để Claude chụp và xem
+  async view(id, k){
+    const x = await fullOf(id); if (!x) return {ok: false, why: 'Không thấy ad ' + id};
+    const arr = (x.images || []).length ? x.images : (x.thumbs || []); k = Number(k) || 0;
+    if (!arr[k]) return {ok: false, why: 'Ad có ' + arr.length + ' ảnh (k từ 0 đến ' + (arr.length - 1) + ')'};
+    let ov = document.getElementById('lsclv');
+    if (!ov){ ov = document.createElement('div'); ov.id = 'lsclv'; ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#111;display:flex;align-items:center;justify-content:center;flex-direction:column'; document.body.appendChild(ov); }
+    ov.innerHTML = '<div style="color:#ddd;font:14px sans-serif;padding:6px">' + E(x.title || id) + ': ảnh ' + (k + 1) + '/' + arr.length + '</div><img src="' + arr[k].d + '" style="max-width:100vw;max-height:calc(100vh - 34px);object-fit:contain">';
+    window.scrollTo(0, 0);
+    return {ok: true, anh: k + 1, tong: arr.length};
+  },
+  close(){ const ov = document.getElementById('lsclv'); if (ov) ov.remove(); return true; },
+  // khung JSON + quy tắc chấm (rút từ 3 skill static)
+  spec(part){
+    if (part === 'full') return 'KHUNG "full" (phân tích đầy đủ kiểu Kho ad):\n' + SYS_FULL;
+    return 'KHUNG "static" (chấm theo quy trình static):\n' + RULES + '\n\n' + CALIB + '\n\n' + OUT_SCHEMA;
+  },
+  // ghi kết quả Claude vào kho (giữ ảnh, tiêu đề, ghi chú; trạng thái: Claude chấm, chờ duyệt)
+  async save(id, o){
+    try{
+      o = typeof o === 'string' ? JSON.parse(o) : (o || {});
+      const full = o.full, a = o.static;
+      if (!full || !Array.isArray(full.beats) || !full.beats.length) return {ok: false, why: 'Thiếu "full" hoặc full.beats (9 beat) rỗng'};
+      if (!a || !a.st || typeof a.st !== 'object') return {ok: false, why: 'Thiếu "static" hoặc static.st (bộ thẻ)'};
+      const x = await fullOf(id); if (!x) return {ok: false, why: 'Không thấy ad ' + id};
+      const ims = x.images || [];
+      if (!ims.length) return {ok: false, why: 'Ad chưa có ảnh đầy đủ'};
+      const meta = {files: ims.map((im, k) => ({d: im.d, t: (x.thumbs && x.thumbs[k] && x.thumbs[k].d) || im.d})), title: x.title, src: x.source, kind: x.kind, ptext: x.ptext || '', notes: x.notes || '', full: full};
+      const ne = toEntry(x.id, a, meta);
+      ne.title = x.title || ne.title; ne.date = x.date || ne.date; ne.author = x.author || ne.author;
+      ['transcript', 'transcript_goc'].forEach(k => { if (x[k] && !ne[k]) ne[k] = x[k]; });
+      ne.st.by = 'Claude'; ne.st.draft = true; ne.mechBy = 'Claude';
+      const bad = Object.keys(a.st).filter(k => a.st[k] && !(k in ne.st));
+      await api('put', {entry: ne});
+      const i = lib.findIndex(z => z.id === x.id); if (i >= 0) lib[i] = ne;
+      return {ok: true, id: x.id, bo_qua: bad.length ? 'Các thẻ sai giá trị cho phép nên bỏ: ' + bad.join(', ') : ''};
+    }catch(e){ return {ok: false, why: String(e.message || e)}; }
+  }
+};
 async function batchDraft(){
   const todo = imgs().filter(x => !x.st);
   const m = $('lmsg2');
