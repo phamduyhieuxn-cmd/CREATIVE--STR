@@ -289,7 +289,7 @@ export default async (req) => {
           country: String(j.country || "VN").toUpperCase().slice(0, 3), max: Math.min(Number(j.max) || 60, 150), top: Math.min(Number(j.top) || 10, 30),
           match: j.match ? String(j.match) : "", brands: Math.min(Number(j.brands) || 0, 5),
           // quét cho Kho static: chỉ lấy ad ảnh và tự đưa N ad mạnh nhất vào kho (máy chạy nền làm)
-          media: j.media === "image" ? "image" : "", dest: j.dest === "static" ? "static" : "", importN: Math.min(Number(j.importN) || 0, 20), minDays: Math.min(Number(j.minDays) || 0, 365),
+          media: j.media === "image" ? "image" : "", dest: j.dest === "static" ? "static" : "", importN: Math.min(Number(j.importN) || 0, 20), minDays: Math.min(Number(j.minDays) || 0, 365), onlyWin: j.onlyWin !== false,
           status: "pending", createdAt: now, createdBy: String(j.by || "").slice(0, 40), watchId: j.watchId || "", kalo: j.kalo ? { type: String(j.kalo.type || "product"), market: String(j.kalo.market || "VN"), keyword: String(j.kalo.keyword || "").slice(0, 80), rows: Math.min(Number(j.kalo.rows) || 20, 60), alt: String(j.kalo.alt || "").slice(0, 80), from: String(j.kalo.from || "").slice(0, 80), newOnly: !!j.kalo.newOnly } : null };
         await scans.setJSON("job/" + job.id, job);
         return json({ ok: true, job });

@@ -274,7 +274,7 @@ function renderFind(){
     '<div><label for="f_n">Số ad đưa vào kho</label><select id="f_n"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>' +
     '<div><label for="f_days">Ad thắng: chạy từ</label><select id="f_days"><option value="14">14 ngày</option><option value="30" selected>30 ngày</option><option value="60">60 ngày</option></select></div></div>' +
     '<div style="margin-top:12px"><button class="pri" id="f_go">Quét và đưa vào kho</button></div><div id="f_msg"></div>' +
-    '<div class="note">Máy chạy nền trên máy tính của bạn sẽ quét, mỗi lần khoảng 2 đến 6 phút. Chỉ lấy ad <b>ảnh</b> đang chạy, ưu tiên ad chạy lâu và ad nhiều biến thể, bỏ qua ad đã có trong kho. Ad vào kho ở trạng thái "Chưa gắn": sang tab Kho bấm "Copy lệnh cho Claude (Cowork)" để chấm.</div></div></div>' +
+    '<div class="note">Máy chạy nền trên máy tính của bạn sẽ quét, mỗi lần khoảng 2 đến 6 phút. Lấy ad <b>ảnh</b> đang chạy, ad win trước rồi tới ad đang chạy. Thẻ ad có tag <b>Đã win</b> (chạy từ số ngày bạn chọn trở lên: thư viện không có số tiền chi, nên chạy lâu là dấu hiệu họ có lãi) hoặc <b>Đang chạy</b>. Bỏ qua ad đã có trong kho. Ad vào kho ở trạng thái "Chưa gắn": sang tab Kho bấm "Copy lệnh cho Claude (Cowork)" để chấm.</div></div></div>' +
     '<div><div class="card"><h2>Các lần quét</h2><div id="f_run" class="muted">Đang kiểm tra máy chạy nền...</div><div id="f_list" style="margin-top:8px"></div></div></div></div>';
   const kind = $('f_kind'), val = $('f_val');
   kind.value = FD.kind; val.placeholder = FD_PH[FD.kind];
@@ -286,7 +286,7 @@ function renderFind(){
 async function findGo(){
   const kind = $('f_kind').value, v = $('f_val').value.trim(), m = t => { $('f_msg').innerHTML = t; };
   if (!v){ m('<div class="err">Nhập nội dung tìm trước đã.</div>'); return; }
-  const job = {kind: kind, country: $('f_cty').value, max: 120, top: 10, brands: 0, media: 'image', dest: 'static', importN: Number($('f_n').value), minDays: Number($('f_days').value), by: NAME || ''};
+  const job = {kind: kind, country: $('f_cty').value, max: 120, top: 10, brands: 0, media: 'image', dest: 'static', importN: Number($('f_n').value), minDays: Number($('f_days').value), onlyWin: false, by: NAME || ''};
   if (kind === 'brand'){ job.brand = v; job.title = 'Ad ảnh: ' + v; }
   else if (kind === 'page'){ const id = (v.match(/[?&](?:id|view_all_page_id)=(\d{5,})/) || v.match(/^(\d{8,})$/) || [])[1]; if (id) job.pageId = id; else job.pageLink = v; job.title = 'Ad ảnh: page ' + (id || v.replace(/^https?:\/\/(www\.)?facebook\.com\//i, '').slice(0, 40)); }
   else { job.keywords = v.split(/[,;\n]/).map(x => x.trim()).filter(Boolean).slice(0, 4); job.title = 'Ad ảnh: ' + job.keywords.join(', '); }
@@ -317,10 +317,16 @@ function drawFind(){
     const st = j.status === 'done' ? '<span class="tag g">Xong</span>' : j.status === 'error' ? '<span class="tag r">Lỗi</span>' : j.status === 'running' ? '<span class="tag y">Đang quét</span>' : '<span class="tag">Chờ máy chạy nền</span>';
     const r = FD.res[j.id];
     let info = '';
-    if (j.status === 'done' && r) info = r.imported.length ? 'Đã đưa ' + r.imported.length + ' ad vào kho' + (r.skipped ? ', bỏ qua ' + r.skipped + ' ad đã có' : '') + '.' : (r.skipped ? 'Các ad mạnh nhất đã có sẵn trong kho.' : 'Không tìm thấy ad ảnh nào đang chạy.');
+    if (j.status === 'done' && r){
+      const md = r.minDays || j.minDays || 30, rest = (r.running || 0) - (r.wins || 0);
+      if (r.noWin) info = '<span class="tag y">Chưa có ad win</span> ' + r.running + ' ad ảnh đang chạy, lâu nhất mới ' + (r.maxDays || 0) + ' ngày (cần từ ' + md + ' ngày). Không đưa ad nào vào kho.';
+      else if (r.imported.length) info = 'Đã đưa ' + r.imported.length + ' ad vào kho' + (r.skipped ? ', bỏ qua ' + r.skipped + ' ad đã có' : '') + '.' + (r.onlyWin && rest > 0 ? ' Còn ' + rest + ' ad đang chạy chưa win, không lấy.' : '') + (!r.onlyWin && r.running ? ' Trong ' + r.running + ' ad ảnh đang chạy có ' + (r.wins || 0) + ' ad đã win.' : '');
+      else info = r.skipped ? 'Các ad win đã có sẵn trong kho.' : 'Không tìm thấy ad ảnh nào đang chạy.';
+    }
     else if (j.status === 'error') info = E(j.error || '');
     else if (j.status === 'running') info = 'Bắt đầu lúc ' + E(new Date(j.startedAt || j.createdAt).toLocaleTimeString('vi-VN')) + ', thường mất 2 đến 6 phút.';
-    const list = r && r.imported.length ? '<ul style="margin:4px 0 0 18px;font-size:12.5px">' + r.imported.map(x => '<li><a href="#" data-fo="' + E(x.id) + '">' + E(x.title) + '</a> <span class="muted">' + E(x.days || '?') + ' ngày, ' + E(x.variants || 1) + ' biến thể</span></li>').join('') + '</ul>' : '';
+    const list = r && r.imported.length ? '<ul style="margin:4px 0 0 18px;font-size:12.5px">' + r.imported.map(x => '<li><a href="#" data-fo="' + E(x.id) + '">' + E(x.title) + '</a> ' + (/^Win|chạy lâu/i.test(x.rank || '') ? '<span class="tag g">Đã win</span>' : x.rank ? '<span class="tag y">Đang chạy</span>' : '') + '<span class="muted">' + E(x.days || '?') + ' ngày, ' + E(x.variants || 1) + ' biến thể</span></li>').join('') + '</ul>' :
+      (r && r.noWin && (r.others || []).length ? '<div class="muted" style="margin-top:3px">Ad đang chạy lâu nhất (xem trên thư viện):</div><ul style="margin:2px 0 0 18px;font-size:12.5px">' + r.others.map(o => '<li><a href="' + E(o.lib) + '" target="_blank" rel="noopener">' + E(o.title) + '</a> <span class="muted">' + E(o.days || '?') + ' ngày</span></li>').join('') + '</ul>' : '');
     return '<div style="border-top:1px solid var(--line);padding:9px 0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:13.5px">' + E(j.title) + '</b>' + st + '<span class="muted">' + E(new Date(j.createdAt).toLocaleString('vi-VN')) + (j.createdBy ? ' · ' + E(j.createdBy) : '') + '</span></div>' + (info ? '<div class="muted" style="margin-top:3px">' + info + '</div>' : '') + list + '</div>';
   }).join('');
   $('f_list').querySelectorAll('[data-fo]').forEach(a => a.onclick = async e => { e.preventDefault(); if (!lib.some(x => x.id === a.dataset.fo)) await refresh().catch(() => {}); go('lib'); sQuick(a.dataset.fo); });
@@ -529,6 +535,9 @@ function match(x){
   if (L.q){ const t = (JSON.stringify(st) + ' ' + (x.title || '') + ' ' + (x.source || '')).toLowerCase(); if (!t.includes(L.q.toLowerCase())) return false; }
   return true;
 }
+// ad do máy chạy nền lấy từ Meta Ads Library: "Đã win" (chạy đủ số ngày lúc quét) hoặc "Đang chạy"
+const fbWin = x => !!(x && x.fb && /^Win|chạy lâu/i.test(x.fb.rank || ''));
+const fbTag = x => !(x && x.fb) ? '' : fbWin(x) ? '<span class="tag g" title="Chạy ' + E(x.fb.days || '?') + ' ngày lúc quét">Đã win</span>' : '<span class="tag y" title="Chạy ' + E(x.fb.days || '?') + ' ngày lúc quét">Đang chạy</span>';
 function renderLib(){
   const b = $('s_lib');
   if (L.open){ renderDetail(b); return; }
@@ -546,7 +555,7 @@ function renderLib(){
   h += '<div class="grid">' + list.map(x => {
     const st = x.st || {}, th = x.thumbs && x.thumbs[0] && x.thumbs[0].d;
     const tg = [st.funnel, st.spectrum, st.aw, st.format].filter(Boolean).map(v => '<span class="tag">' + E(v) + '</span>').join('');
-    const badge = (isClaude(x) ? '<span class="tag g">Claude</span>' : '') + (x.st ? (x.st.draft ? '<span class="tag r">Nháp</span>' : '<span class="tag g">Đã duyệt</span>') : '<span class="tag">Chưa gắn</span>');
+    const badge = fbTag(x) + (isClaude(x) ? '<span class="tag g">Claude</span>' : '') + (x.st ? (x.st.draft ? '<span class="tag r">Nháp</span>' : '<span class="tag g">Đã duyệt</span>') : '<span class="tag">Chưa gắn</span>');
     return '<div class="item" data-id="' + E(x.id) + '"><div class="th">' + (th ? '<img src="' + E(th) + '" alt="">' : '') + '</div><div class="b"><div class="t">' + E(x.title || x.id) + '</div><div class="muted">' + E(st.brand || x.source || '') + (x.kind === 'own' ? ' · của LIGHTSOUL' : '') + '</div><div style="margin-top:6px">' + badge + tg + '</div></div></div>';
   }).join('') + '</div>';
   b.innerHTML = h;
@@ -585,7 +594,7 @@ function sQuick(id){
   const cp = (a.compliance || []).filter(Boolean);
   const issueTxt = [s.diem_yeu_nhat || ''].concat(s.van_de || [], a.weaknesses || []).join(' ');
   const hardTransfer = /thương hiệu (lớn|đã quen|quen thuộc)|dựa vào (logo|thương hiệu)|khó chuyển giao/i.test(issueTxt);
-  const flags = (cp.length ? '<span class="tag r" title="' + E(cp.slice(0, 3).join(' | ')) + '">⚠ Rủi ro compliance' + (cp.length > 1 ? ' (' + cp.length + ')' : '') + '</span>' : '') +
+  const flags = fbTag(x) + (cp.length ? '<span class="tag r" title="' + E(cp.slice(0, 3).join(' | ')) + '">⚠ Rủi ro compliance' + (cp.length > 1 ? ' (' + cp.length + ')' : '') + '</span>' : '') +
     (hardTransfer ? '<span class="tag y">Khó chuyển giao cho thương hiệu nhỏ</span>' : '') +
     (st.status && st.status !== 'Chưa rõ' ? '<span class="tag ' + (st.status === 'Win' ? 'g' : st.status === 'Thua' ? 'r' : 'y') + '">' + E(st.status) + '</span>' : '');
   // số liệu: ad của LIGHTSOUL (CTR, CPM, CPA) và ad đối thủ (số ngày chạy, số biến thể)
@@ -802,7 +811,7 @@ async function renderDetail(b){
   // cột phải: đầu trang, checklist, 9 mục, phân tích sâu, thẻ kho
   let R = '<div style="min-width:0"><div class="card" style="margin-bottom:10px"><div style="font-weight:800;font-size:18px;line-height:1.35">' + E(NOV(sa.tieu_de_ngan) || x.title || x.id) + '</div>' +
     '<div class="muted" style="margin:3px 0 8px">' + E(String(x.title || '').replace(/\s+/g, ' ')) + (st.brand || x.source ? ' · ' + E(st.brand || x.source) : '') + (x.date ? ' · ' + E(x.date) : '') + '</div>' +
-    '<div style="margin-bottom:6px">' + stState + (x.kind === 'own' ? '<span class="tag g">Của LIGHTSOUL</span>' : '<span class="tag">Ad ngoài</span>') + (stat ? '<span class="tag ' + (stat === 'Win' ? 'g' : stat === 'Thua' ? 'r' : 'y') + '">' + E(stat) + '</span>' : '') + (cpN ? '<span class="tag r">⚠ Rủi ro compliance (' + cpN + ')</span>' : '') + '</div>' +
+    '<div style="margin-bottom:6px">' + stState + fbTag(x) + (x.kind === 'own' ? '<span class="tag g">Của LIGHTSOUL</span>' : '<span class="tag">Ad ngoài</span>') + (stat ? '<span class="tag ' + (stat === 'Win' ? 'g' : stat === 'Thua' ? 'r' : 'y') + '">' + E(stat) + '</span>' : '') + (cpN ? '<span class="tag r">⚠ Rủi ro compliance (' + cpN + ')</span>' : '') + '</div>' +
     (a.summary ? '<div style="font-size:13.5px">' + E(a.summary) + '</div>' : '') +
     (a.key_factor ? '<div class="dcall"><b>Vì sao hiệu quả:</b> ' + E(a.key_factor) + '</div>' : '') +
     (x.st || (x.analysis && x.analysis.static) ? detailChecklist(x) : '<div class="muted">Ad này chưa được chấm. Bấm "Gemini chấm lại", hoặc "Copy lệnh cho Claude (Cowork)" ở tab Kho.</div>') + '</div>';
