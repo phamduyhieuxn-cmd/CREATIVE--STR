@@ -541,6 +541,25 @@ function adTier(days, variants, minDays){ days = Number(days) || 0; variants = N
 const TIER_TAG = {win: ['g', 'Đã win'], scale: ['', 'Đang scale'], run: ['y', 'Đang chạy']};
 const tierTag = (t, days, variants) => '<span class="tag ' + TIER_TAG[t][0] + '" title="Lúc quét: chạy ' + E(days || '?') + ' ngày, ' + E(variants || 1) + ' biến thể">' + TIER_TAG[t][1] + '</span>';
 const fbTag = x => !(x && x.fb) ? '' : tierTag(adTier(x.fb.days, x.fb.variants, x.fb.minDays), x.fb.days, x.fb.variants);
+// link của ad: Meta Ads Library và trang đích (ad do máy chạy nền lấy về có sẵn; ad tự tải thì đọc trong ghi chú/primary text)
+function adLinks(x){
+  const f = (x && x.fb) || {}, t = String((x && x.ptext) || '') + '\n' + String((x && x.notes) || '');
+  const lib = f.lib || ((t.match(/https?:\/\/(?:www\.)?facebook\.com\/ads\/library\/\?id=\d+/) || [])[0] || '');
+  const land = f.link || ((t.match(/Link đích:\s*(\S+)/) || [])[1] || '');
+  return {lib: lib, land: /^https?:/i.test(land) ? land : ''};
+}
+const LBTN = 'display:inline-flex;align-items:center;background:#fff;color:var(--acc);border:1px solid var(--acc);padding:7px 12px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none';
+const imgName = (x, i) => String((x && (x.source || (x.fb && x.fb.page_name) || x.title)) || 'ad').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40).toLowerCase() + '-' + String(x && x.id || '').slice(-6) + '-' + (i + 1) + '.jpg';
+async function dlImages(id, btn){
+  const old = btn ? btn.textContent : '';
+  try{
+    if (btn){ btn.disabled = true; btn.textContent = 'Đang tải...'; }
+    const x = await fullOf(id); const ims = (x.images && x.images.length ? x.images : x.thumbs) || [];
+    for (let i = 0; i < ims.length; i++){ const a = document.createElement('a'); a.href = ims[i].d; a.download = imgName(x, i); document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 350)); }
+    if (btn) btn.textContent = 'Đã tải ' + ims.length + ' ảnh';
+  }catch(e){ if (btn) btn.textContent = 'Không tải được'; }
+  if (btn) setTimeout(() => { btn.disabled = false; btn.textContent = old; }, 2500);
+}
 function renderLib(){
   const b = $('s_lib');
   if (L.open){ renderDetail(b); return; }
@@ -608,8 +627,8 @@ function sQuick(id){
   const left = '<div style="position:relative;background:#F0EEF6;border-radius:14px;overflow:hidden;min-height:300px;display:flex;align-items:center;justify-content:center">' +
     (th[0] && th[0].d ? '<img id="sqimg" src="' + th[0].d + '" style="width:100%;max-height:560px;object-fit:contain">' : '<span class="muted">Chưa có ảnh</span>') +
     '<span style="position:absolute;right:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px">' + (own ? 'AD CỦA LIGHTSOUL' : 'AD NGOÀI') + '</span>' +
-    (th.length > 1 ? '<span style="position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px">' + th.length + ' ảnh</span>' : '') + '</div>' +
-    (th.length > 1 ? '<div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto">' + th.slice(0, 6).map((f, i) => '<img data-sqth="' + i + '" src="' + f.d + '" style="height:56px;border-radius:6px;cursor:pointer;border:1px solid var(--line)">').join('') + '</div>' : '') +
+    '<span id="sqcount" style="position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px;' + (th.length > 1 ? '' : 'display:none') + '">' + th.length + ' ảnh</span>' + '</div>' +
+    '<div id="sqstrip">' + (th.length > 1 ? '<div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto">' + th.slice(0, 10).map((f, i) => '<img data-sqth="' + i + '" src="' + f.d + '" style="height:56px;border-radius:6px;cursor:pointer;border:1px solid var(--line)">').join('') + '</div>' : '') + '</div>' +
     (viec.length ? '<div style="margin-top:10px"><b style="font-size:12.5px">Ba việc của ảnh</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:5px">' + viec.map(v => '<div style="border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center"><div style="font-size:11.5px;color:var(--mut);margin-bottom:3px">' + E(v.ten) + '</div>' + mucTag(v.muc) + '</div>').join('') + '</div></div>' : '');
   // tiêu đề: một dòng ngắn nói vì sao hiệu quả (tieu_de_ngan do Claude/Gemini viết); chưa có thì dùng tên ad
   const title = s.tieu_de_ngan || x.title || id;
@@ -634,7 +653,7 @@ function sQuick(id){
     (s.diem_yeu_nhat ? '<div style="font-weight:800;font-size:13px;margin-top:8px;color:var(--warn)">Điểm yếu nhất</div><div style="font-size:13px;line-height:1.5">' + E(s.diem_yeu_nhat) + '</div>' : '') + '</div>' +
     // Điểm mạnh / Điểm yếu lấy từ phần chấm static (bám vào ảnh); Bài học lấy cơ chế chuyển giao (một câu không gắn sản phẩm) trước
     '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px"><div><b style="font-size:13px">Điểm mạnh</b>' + ul((s.diem_manh && s.diem_manh.length) ? s.diem_manh : a.strengths) + '</div><div><b style="font-size:13px">Điểm yếu</b>' + ul((s.van_de && s.van_de.length) ? s.van_de : a.weaknesses) + '</div><div><b style="font-size:13px">Bài học</b>' + ul([(a.mechanism && a.mechanism.sentence) || ''].concat(a.lessons || [])) + '</div></div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="sqfull">Xem phân tích đầy đủ</button><button class="sec" id="sqcp">Copy link</button></div></div>';
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="sqfull">Xem phân tích đầy đủ</button><button class="sec" id="sqdl">Tải ảnh về máy</button>' + (adLinks(x).lib ? '<a style="' + LBTN + '" href="' + E(adLinks(x).lib) + '" target="_blank" rel="noopener">Xem ad trên Meta ↗</a>' : '') + (adLinks(x).land ? '<a style="' + LBTN + '" href="' + E(adLinks(x).land) + '" target="_blank" rel="noopener">Trang đích ↗</a>' : '') + '<button class="sec" id="sqcp">Copy link thẻ</button></div></div>';
   const ov = document.createElement('div'); ov.id = 'sqm';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(20,16,40,.55);z-index:9000;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:28px 14px';
   ov.innerHTML = '<div style="position:relative;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:18px;max-width:1080px;width:100%;padding:18px;display:grid;grid-template-columns:minmax(240px,360px) 1fr;gap:20px"><button id="sqx" aria-label="Đóng" style="position:absolute;right:12px;top:10px;background:transparent;border:0;color:inherit;font-size:22px;cursor:pointer;line-height:1">×</button><div>' + left + '</div>' + right + '</div>';
@@ -645,8 +664,12 @@ function sQuick(id){
   ov.onclick = e => { if (e.target === ov) close(); };
   ov.querySelector('#sqx').onclick = close;
   ov.querySelector('#sqfull').onclick = () => { close(); openFull(id); };
-  ov.querySelector('#sqcp').onclick = async () => { const b = ov.querySelector('#sqcp'); try{ await navigator.clipboard.writeText(location.origin + '/static.html#ad=' + id); b.textContent = 'Đã copy'; }catch(e){ b.textContent = 'Không copy được'; } setTimeout(() => { b.textContent = 'Copy link'; }, 2000); };
+  ov.querySelector('#sqcp').onclick = async () => { const b = ov.querySelector('#sqcp'); try{ await navigator.clipboard.writeText(location.origin + '/static.html#ad=' + id); b.textContent = 'Đã copy'; }catch(e){ b.textContent = 'Không copy được'; } setTimeout(() => { b.textContent = 'Copy link thẻ'; }, 2000); };
   ov.querySelectorAll('[data-sqth]').forEach(i => i.onclick = () => { const m = ov.querySelector('#sqimg'); if (m) m.src = i.src; });
+  ov.querySelector('#sqdl').onclick = e => dlImages(id, e.currentTarget);
+  // danh sách chỉ có tối đa 4 ảnh nhỏ: tải bản đủ để hiện mọi ảnh của carousel
+  fullOf(id).then(f => { const all = (f && f.images) || []; if (all.length <= 1 || !document.body.contains(ov)) return; const c = ov.querySelector('#sqcount'); if (c){ c.textContent = all.length + ' ảnh'; c.style.display = ''; }
+    const st2 = ov.querySelector('#sqstrip'); if (st2){ st2.innerHTML = '<div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto">' + all.slice(0, 10).map((g, k) => '<img data-sqth="' + k + '" src="' + g.d + '" style="height:56px;border-radius:6px;cursor:pointer;border:1px solid var(--line)">').join('') + '</div>'; st2.querySelectorAll('[data-sqth]').forEach(i => i.onclick = () => { const m = ov.querySelector('#sqimg'); if (m) m.src = i.src; }); } }).catch(() => {});
   // ảnh trong danh sách là ảnh thu nhỏ: tải ảnh gốc cho rõ
   if (!(x.images && x.images.length)) fullOf(id).then(f => { const m = ov.querySelector('#sqimg'); if (f && f.images && f.images[0] && m) m.src = f.images[0].d; }).catch(() => {});
 }
@@ -806,7 +829,9 @@ async function renderDetail(b){
   let h = '<div class="bar"><button class="sec" id="lback">← Quay lại kho</button><button class="pri" id="lsave">Lưu thẻ và đánh dấu đã duyệt</button><button class="sec" id="lre">Gemini chấm lại</button><button class="sec del" id="ldel">Xóa ad</button></div><div id="ldm"></div><div id="lsm"></div>';
   // cột trái: ảnh và chữ gốc (dính khi cuộn)
   const ims = ((x.images || []).length ? x.images : (x.thumbs || []));
-  let L1 = '<div class="dleft"><div class="card" style="padding:12px">' + (ims.length ? ims.map(im => '<img src="' + E(im.d) + '" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:6px" alt="">').join('') : '<div class="muted">Chưa có ảnh</div>');
+  const lk = adLinks(x);
+  let L1 = '<div class="dleft"><div class="card" style="padding:12px">' + (ims.length ? '<div style="max-height:70vh;overflow-y:auto">' + ims.map((im, i) => '<div style="position:relative"><img src="' + E(im.d) + '" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:6px" alt=""><a href="' + E(im.d) + '" download="' + E(imgName(x, i)) + '" style="position:absolute;right:6px;top:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:3px 9px;border-radius:99px;text-decoration:none">Tải ảnh ' + (ims.length > 1 ? (i + 1) : '') + '</a></div>').join('') + '</div>' : '<div class="muted">Chưa có ảnh</div>') +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + (ims.length ? '<button class="sec" id="ldl">Tải ' + (ims.length > 1 ? 'cả ' + ims.length + ' ảnh' : 'ảnh') + '</button>' : '') + (lk.lib ? '<a style="' + LBTN + '" href="' + E(lk.lib) + '" target="_blank" rel="noopener">Xem ad trên Meta ↗</a>' : '') + (lk.land ? '<a style="' + LBTN + '" href="' + E(lk.land) + '" target="_blank" rel="noopener">Trang đích ↗</a>' : '') + '</div>';
   if (x.transcript) L1 += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:13px">Chữ trên ảnh</summary><div class="pre">' + E(x.transcript) + '</div></details>';
   if (x.ptext) L1 += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:13px">Primary text / landing</summary><div class="pre">' + E(x.ptext) + '</div></details>';
   if (x.notes) L1 += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:13px">Ghi chú người nhập</summary><div class="pre">' + E(x.notes) + '</div></details>';
@@ -829,6 +854,7 @@ async function renderDetail(b){
   b.innerHTML = h;
   b.querySelectorAll('[data-ds]').forEach(btn => btn.onclick = () => { const d = document.getElementById('ds_' + btn.dataset.ds); if (d){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); } });
   $('lback').onclick = () => { L.open = null; renderLib(); };
+  if ($('ldl')) $('ldl').onclick = e => dlImages(x.id, e.currentTarget);
   const msg = (t, e, id) => { $(id || 'lsm').innerHTML = '<div class="' + (e ? 'err' : 'note') + '">' + E(t) + '</div>'; };
   $('lsave').onclick = async () => {
     try{
