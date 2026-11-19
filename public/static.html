@@ -274,7 +274,7 @@ function renderFind(){
     '<div><label for="f_n">Số ad đưa vào kho</label><select id="f_n"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>' +
     '<div><label for="f_days">Ad thắng: chạy từ</label><select id="f_days"><option value="14">14 ngày</option><option value="30" selected>30 ngày</option><option value="60">60 ngày</option><option value="90">3 tháng</option><option value="180">6 tháng</option><option value="365">1 năm</option></select></div></div>' +
     '<div style="margin-top:12px"><button class="pri" id="f_go">Quét và đưa vào kho</button></div><div id="f_msg"></div>' +
-    '<div class="note">Máy chạy nền trên máy tính của bạn sẽ quét, mỗi lần khoảng 2 đến 6 phút. Lấy ad <b>ảnh</b> đang chạy, ad win trước rồi tới ad đang chạy. Thẻ ad có tag <b>Đã win</b> (chạy từ số ngày bạn chọn trở lên: thư viện không có số tiền chi, nên chạy lâu là dấu hiệu họ có lãi) hoặc <b>Đang chạy</b>. Bỏ qua ad đã có trong kho. Ad vào kho ở trạng thái "Chưa gắn": sang tab Kho bấm "Copy lệnh cho Claude (Cowork)" để chấm.</div></div></div>' +
+    '<div class="note">Máy chạy nền trên máy tính của bạn sẽ quét, mỗi lần khoảng 2 đến 6 phút. Lấy ad <b>ảnh</b> đang chạy, ad win trước, rồi ad đang scale, rồi ad đang chạy. Thư viện không có số tiền chi nên tool suy luận: <b>Đã win</b> = chạy từ số ngày bạn chọn, hoặc từ 10 biến thể và chạy từ 30 ngày (nhân nhiều bản là đang đổ tiền); <b>Đang scale</b> = từ 5 biến thể; còn lại là <b>Đang chạy</b>. Bỏ qua ad đã có trong kho. Ad vào kho ở trạng thái "Chưa gắn": sang tab Kho bấm "Copy lệnh cho Claude (Cowork)" để chấm.</div></div></div>' +
     '<div><div class="card"><h2>Các lần quét</h2><div id="f_run" class="muted">Đang kiểm tra máy chạy nền...</div><div id="f_list" style="margin-top:8px"></div></div></div></div>';
   const kind = $('f_kind'), val = $('f_val');
   kind.value = FD.kind; val.placeholder = FD_PH[FD.kind];
@@ -325,7 +325,7 @@ function drawFind(){
     }
     else if (j.status === 'error') info = E(j.error || '');
     else if (j.status === 'running') info = 'Bắt đầu lúc ' + E(new Date(j.startedAt || j.createdAt).toLocaleTimeString('vi-VN')) + ', thường mất 2 đến 6 phút.';
-    const list = r && r.imported.length ? '<ul style="margin:4px 0 0 18px;font-size:12.5px">' + r.imported.map(x => '<li><a href="#" data-fo="' + E(x.id) + '">' + E(x.title) + '</a> ' + (/^Win|chạy lâu/i.test(x.rank || '') ? '<span class="tag g">Đã win</span>' : x.rank ? '<span class="tag y">Đang chạy</span>' : '') + '<span class="muted">' + E(x.days || '?') + ' ngày, ' + E(x.variants || 1) + ' biến thể</span></li>').join('') + '</ul>' :
+    const list = r && r.imported.length ? '<ul style="margin:4px 0 0 18px;font-size:12.5px">' + r.imported.map(x => '<li><a href="#" data-fo="' + E(x.id) + '">' + E(x.title) + '</a> ' + tierTag(adTier(x.days, x.variants, j.minDays), x.days, x.variants) + '<span class="muted">' + E(x.days || '?') + ' ngày, ' + E(x.variants || 1) + ' biến thể</span></li>').join('') + '</ul>' :
       (r && r.noWin && (r.others || []).length ? '<div class="muted" style="margin-top:3px">Ad đang chạy lâu nhất (xem trên thư viện):</div><ul style="margin:2px 0 0 18px;font-size:12.5px">' + r.others.map(o => '<li><a href="' + E(o.lib) + '" target="_blank" rel="noopener">' + E(o.title) + '</a> <span class="muted">' + E(o.days || '?') + ' ngày</span></li>').join('') + '</ul>' : '');
     return '<div style="border-top:1px solid var(--line);padding:9px 0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:13.5px">' + E(j.title) + '</b>' + st + '<span class="muted">' + E(new Date(j.createdAt).toLocaleString('vi-VN')) + (j.createdBy ? ' · ' + E(j.createdBy) : '') + '</span></div>' + (info ? '<div class="muted" style="margin-top:3px">' + info + '</div>' : '') + list + '</div>';
   }).join('');
@@ -535,9 +535,12 @@ function match(x){
   if (L.q){ const t = (JSON.stringify(st) + ' ' + (x.title || '') + ' ' + (x.source || '')).toLowerCase(); if (!t.includes(L.q.toLowerCase())) return false; }
   return true;
 }
-// ad do máy chạy nền lấy từ Meta Ads Library: "Đã win" (chạy đủ số ngày lúc quét) hoặc "Đang chạy"
-const fbWin = x => !!(x && x.fb && /^Win|chạy lâu/i.test(x.fb.rank || ''));
-const fbTag = x => !(x && x.fb) ? '' : fbWin(x) ? '<span class="tag g" title="Chạy ' + E(x.fb.days || '?') + ' ngày lúc quét">Đã win</span>' : '<span class="tag y" title="Chạy ' + E(x.fb.days || '?') + ' ngày lúc quét">Đang chạy</span>';
+// ad do máy chạy nền lấy từ Meta Ads Library (thư viện không có tiền chi, chỉ suy luận):
+//  Đã win: chạy từ số ngày đã chọn lúc quét, HOẶC từ 10 biến thể và chạy từ 30 ngày. Đang scale: từ 5 biến thể. Còn lại: Đang chạy
+function adTier(days, variants, minDays){ days = Number(days) || 0; variants = Number(variants) || 1; minDays = Number(minDays) || 30; return days >= minDays || (variants >= 10 && days >= 30) ? 'win' : variants >= 5 ? 'scale' : 'run'; }
+const TIER_TAG = {win: ['g', 'Đã win'], scale: ['', 'Đang scale'], run: ['y', 'Đang chạy']};
+const tierTag = (t, days, variants) => '<span class="tag ' + TIER_TAG[t][0] + '" title="Lúc quét: chạy ' + E(days || '?') + ' ngày, ' + E(variants || 1) + ' biến thể">' + TIER_TAG[t][1] + '</span>';
+const fbTag = x => !(x && x.fb) ? '' : tierTag(adTier(x.fb.days, x.fb.variants, x.fb.minDays), x.fb.days, x.fb.variants);
 function renderLib(){
   const b = $('s_lib');
   if (L.open){ renderDetail(b); return; }
