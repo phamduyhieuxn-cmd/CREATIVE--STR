@@ -238,6 +238,31 @@ const RULES = [
   'BIẾN THỂ: 4 đến 5 biến thể, MỖI BIẾN THỂ CHỈ ĐỔI MỘT BIẾN, giữ khoảng 80%, đủ lớn để đo được (đổi hẳn headline/lập luận, cấu trúc hình, bằng chứng; KHÔNG đổi màu nền hay tư thế vặt vì Meta gộp chúng thành cùng một ad). Mỗi biến thể có giả thuyết một câu "Đổi [chi tiết] từ A sang B để cải thiện [chỉ số] vì [lý do]". Thêm 2 đến 3 hướng XOAY concept (giữ format, đổi persona hoặc angle hoặc offer). Hook của sản phẩm LIGHTSOUL là câu khẳng định. Sản phẩm: ' + 'Đèn Mây Xoay (440k-527k, đế xoay 360 độ, 3 chế độ ánh sáng, vân mây làm thủ công, Pink/Macaron/Blue); Đèn Vũ Trụ Spacelamp (430k-450k, hộp quà kèm thiệp). Offer hiện tại: khách mới giảm 10%.'
 ].join('\n\n');
 
+// ---- Phân tích đầy đủ kiểu video (cùng khuôn với Kho ad: visual, 9 beat, cơ chế, áp dụng LIGHTSOUL) ----
+const PRODUCTS_TXT = 'Đèn Mây Xoay (440k-527k, đế xoay 360 độ, 3 chế độ ánh sáng, vân mây làm thủ công, màu Pink/Macaron/Blue, dùng decor hoặc tặng quà); Đèn Vũ Trụ Spacelamp (430k-450k, đóng hộp quà kèm thiệp, hợp tặng quà). Offer hiện tại: khách mới giảm 10%.';
+const MECH_RULE = '- Cơ chế chuyển giao: tách content thành các lớp (persona, angle, hook, format, offer, proof) và tìm lớp tạo ra hiệu quả; viết cơ chế thành MỘT câu không chứa tên sản phẩm; kiểm tra từng sản phẩm LIGHTSOUL có nguyên liệu THẬT để chạy cơ chế đó không (nếu không có thì fits=false và nói rõ vì sao); giữ khoảng 80% khung, chỉ đổi khoảng 20%; bỏ phần vi phạm compliance (ví dụ phần y tế). Sản phẩm LIGHTSOUL: ' + PRODUCTS_TXT + ' Không bịa số liệu hay lời khách, chỗ cần dữ liệu thật ghi [chèn ...]. Hook của sản phẩm là câu khẳng định.';
+const MECH_SCHEMA = '"mechanism":{"sentence":"cơ chế một câu, không chứa tên sản phẩm","driver":"lớp tạo ra hiệu quả (hook, angle, format, offer, proof hoặc persona) và vì sao","needs":["nguyên liệu thật sản phẩm cần có để chạy cơ chế"],"keep":["phần giữ lại, khoảng 80%"],"change":["phần đổi, khoảng 20%"],"drop":["phần phải bỏ vì compliance"]},\n"adaptations":[{"product":"Đèn Mây Xoay","fits":true,"ingredients":["nguyên liệu thật dùng được"],"hook":"câu hook khẳng định","script":[{"beat":"Hook","line":"lời hoặc cảnh"}],"note":"lưu ý, chỗ cần chèn dữ liệu thật"}],';
+const FRAME_RULE = 'Khung phân tích:\n- Concept = Persona x Angle x Offer x Format. Angle là lý do mua.\n- Tầng nhận thức: Unaware, Problem aware, Solution aware, Product aware, Most aware.\n- Script 9 beat: Hook, Problem, Promise, Mechanism, Objection, Proof, Offer, Risk reversal, CTA. Mỗi beat nói có hay không và nhận xét ngắn.\n- Biến thể: phân biệt variation và iteration có ý nghĩa; giữ khoảng 80% yếu tố đang tốt, chỉ đổi 1 biến. Thứ tự đổi: Sớm (hook), Script, Tinh chỉnh (CTA/offer/chữ), Muộn (format). Mã đặt tên: _H1 hook, _S1 script, _C1 CTA, _O1 offer, _P1 proof, _V1 format, _AW-PROBLEM tầng nhận thức.\n- Compliance khi áp dụng cho LIGHTSOUL: không claim sức khoẻ hay tâm lý (healing, chữa lành, giảm stress), không từ tuyệt đối (nhất, chắc chắn, đảm bảo, vô cùng), hook là câu khẳng định không phải câu hỏi, chỉ dùng chuyện và proof có thật.\n';
+const AW_RULE = 'Nếu hook hoặc 3 giây đầu nêu đích danh sản phẩm/thương hiệu (Đèn Mây Xoay, Spacelamp, LIGHTSOUL) thì gắn Product aware. Cách gắn tầng nhận thức (awareness): xét theo thông điệp CHÍNH mà ad nói với người xem, không theo nỗi đau mà người xem có thể có. Unaware: mở bằng chuyện đời thường, chưa nêu vấn đề hay giải pháp. Problem aware: ad mở bằng nỗi đau hoặc vấn đề và dành thời gian khoét sâu nó, giải pháp đến sau. Solution aware: ad mở bằng kết quả hoặc loại giải pháp (một chiếc đèn, một món quà, một góc bàn), người xem đã biết loại giải pháp này tồn tại và ad cho thấy nó hợp thế nào. Product aware: ad nhắc đích danh thương hiệu hoặc sản phẩm, so sánh hoặc nêu lý do chọn. Most aware: ad đi thẳng vào ưu đãi, giá, bảo hành, CTA. Nếu hook nêu giải pháp và ad không có đoạn nêu vấn đề thì KHÔNG phải Problem aware. Viết tiếng Việt có dấu.';
+const SYS_FULL = 'Bạn là chuyên gia creative cho LIGHTSOUL (đèn decor và quà tặng: Đèn Vũ Trụ, Đèn Mây Xoay, set quà; thị trường Việt Nam, chạy Meta và TikTok).\n' +
+'Nhiệm vụ: phân tích MỘT ad dạng ẢNH (một ảnh, hoặc carousel nhiều ảnh theo đúng thứ tự gửi) mà người dùng thấy hay để học ý tưởng. Hãy xem kỹ từng ảnh và đọc mọi chữ trên ảnh. Không bịa; nếu không rõ thì ghi "không rõ".\n' +
+'Ad ảnh không có âm thanh và không có dòng thời gian: người xem quyết định trong khoảnh khắc lướt. Hook là thứ mắt thấy đầu tiên (ảnh đầu, chữ lớn nhất, headline, khuôn mặt hoặc sản phẩm nổi bật). Với carousel, xét cách các ảnh dẫn người xem đi từ ảnh này sang ảnh kế.\n' +
+FRAME_RULE + '- Với ad ảnh, mã biến thể: _H1 headline hoặc chữ chính, _V1 ảnh chính hoặc bố cục, _O1 offer, _C1 CTA hoặc nút, _P1 proof, _F1 đổi format (ảnh sang carousel hoặc video). Thứ tự đổi: headline và ảnh đầu trước, rồi offer, CTA, proof, format sau cùng.\n' +
+'- Visual breakdown chia theo từng ảnh (Ảnh 1, Ảnh 2...), ghi chữ trên ảnh, bố cục, màu sắc, ánh sáng.\n' + MECH_RULE + '\n' +
+'Chỉ trả về JSON hợp lệ theo schema:\n' +
+'{"summary":"1-2 câu vì sao ad có thể hiệu quả","transcript_goc":"toàn bộ chữ trên các ảnh đúng ngôn ngữ gốc, ghi theo từng ảnh, ví dụ [Ảnh 1] ...; kèm nội dung bài đăng nếu người dùng cung cấp",\n' +
+'"transcript":"bản dịch tiếng Việt tự nhiên của toàn bộ chữ trên ảnh, cùng cách ghi theo ảnh",\n"language":"ngôn ngữ gốc của ad",\n' +
+'"hook":{"text":"headline hoặc chữ chính thu hút nhất, dịch sang tiếng Việt","text_goc":"bản gốc nếu không phải tiếng Việt","type":"loại hook","concept":"ý tưởng và cơ chế khiến người xem dừng lại khi lướt, 1-2 câu","first3s":"ấn tượng đầu tiên khi lướt: ảnh đầu, chữ lớn nhất, màu, điểm nhìn đầu tiên"},\n' +
+MECH_SCHEMA + '\n' +
+'"tags":{"angle":"","persona":"","awareness":"Unaware|Problem aware|Solution aware|Product aware|Most aware","format":"ảnh đơn hoặc carousel, kèm kiểu (lifestyle, so sánh, bảng giá, UGC...)","offer":""},\n' +
+'"awareness_reason":"vì sao chọn tầng này, 1 câu, trích đúng chữ hoặc chi tiết trên ảnh làm căn cứ",\n"key_factor":"MỘT yếu tố quyết định nhất khiến ad hiệu quả, 1-2 câu, đây là nhận định chứ không phải số liệu",\n' +
+'"fit":{"level":"tốt|tạm|lệch","note":"format ảnh này hợp hay không hợp với tầng nhận thức của ad và vì sao, 1-2 câu"},\n"emotion":[],\n' +
+'"visual":[{"time":"Ảnh 1","scene":"nội dung ảnh và chữ trên ảnh (kèm bản gốc trong ngoặc nếu không phải tiếng Việt)","camera":"bố cục, màu sắc, ánh sáng, điểm nhìn đầu tiên","purpose":"tác dụng với người xem"}],\n' +
+'"beats":[{"beat":"Hook","present":true,"note":"xét qua ảnh, chữ trên ảnh và nội dung bài đăng nếu có"}],\n"strengths":[""],"weaknesses":[""],\n' +
+'"variants":[{"code":"_H1","change":"đổi gì","idea":"ý tưởng cụ thể cho LIGHTSOUL","hypothesis":"giả thuyết cần kiểm chứng của biến thể này","priority":"cao|vừa|thấp"}],\n"lessons":["bài học áp dụng cho LIGHTSOUL"],"compliance":["điều cần tránh khi áp dụng"]}\n' +
+AW_RULE + ' Có đủ 9 beat và 5 đến 7 biến thể. Phần emotion để mảng rỗng vì ad ảnh không có dòng thời gian. Mọi chữ trên ảnh nếu không phải tiếng Việt thì dịch sang tiếng Việt tự nhiên (không dịch từng chữ) và ghi bản gốc trong ngoặc ở phần visual.';
+const hasFull = x => !!(x && x.analysis && Array.isArray(x.analysis.beats) && x.analysis.beats.length);
+
 const SPEC_ST = F.map(f => '"' + f.k + '": ' + (f.t === 's' ? 'một trong [' + f.o.map(o => '"' + o + '"').join(', ') + '] hoặc ""' : 'chuỗi ngắn tiếng Việt hoặc ""') + ' // ' + f.l).join('\n');
 const OUT_SCHEMA = 'Trả về MỘT đối tượng JSON với các khóa:\n' +
 '"title": "tên ngắn của ad",\n"transcript": "toàn bộ chữ trên ảnh, nguyên văn",\n"summary": "2-3 câu tóm tắt ad",\n' +
@@ -299,7 +324,7 @@ function cleanSt(st){
 function toEntry(id, a, meta){
   const st = cleanSt(a.st); st.by = 'Gemini'; st.at = new Date().toISOString(); st.draft = true;
   if (!st.brand && meta.src) st.brand = meta.src;
-  const an = {
+  let an = {
     summary: a.summary || '',
     tags: {angle: st.angle || '', persona: st.persona || '', awareness: st.aw || '', format: st.format || '', offer: st.offer || ''},
     hook: {type: '', concept: (a.lop && a.lop.hook) || '', first3s: (a.lop && a.lop.hook) || ''},
@@ -308,7 +333,35 @@ function toEntry(id, a, meta){
     variants: (a.bien_the || []).map(v => ({code: v.code, change: v.doi, idea: v.tu_den, hypothesis: v.gia_thuyet, keep: v.giu})),
     static: {viec: a.viec || [], chia_khoa: a.chia_khoa || {}, lop: a.lop || {}, diem_nhin: a.diem_nhin || [], khop_chuoi: a.khop_chuoi || '', van_de: a.van_de || [], diem_yeu_nhat: a.diem_yeu_nhat || '', diem_manh: a.diem_manh || [], bien_the: a.bien_the || [], xoay: a.xoay || [], can_xin_them: a.can_xin_them || []}
   };
-  return {id: id, title: meta.title || a.title || 'Ad ảnh', source: meta.src || '', date: new Date().toISOString().slice(0, 10), duration: 0, media: 'image', images: meta.files.map(f => ({d: f.d})), thumbs: meta.files.slice(0, 4).map((f, i) => ({t: i, d: f.t})), kind: meta.kind, transcript: a.transcript || '', transcript_goc: '', author: NAME, notes: meta.notes, ptext: meta.ptext, analysis: an, st: st};
+  let tr = a.transcript || '', trg = '';
+  if (meta.full){
+    const fu = meta.full;
+    const cp = []; (fu.compliance || []).concat(an.compliance || []).forEach(c => { if (c && !cp.includes(c)) cp.push(c); });
+    const stat = an.static;
+    an = Object.assign({}, fu, {static: stat, compliance: cp});
+    tr = fu.transcript || tr; trg = fu.transcript_goc || '';
+  }
+  return {id: id, title: meta.title || a.title || 'Ad ảnh', source: meta.src || '', date: new Date().toISOString().slice(0, 10), duration: 0, media: 'image', images: meta.files.map(f => ({d: f.d})), thumbs: meta.files.slice(0, 4).map((f, i) => ({t: i, d: f.t})), kind: meta.kind, transcript: tr, transcript_goc: trg, author: NAME, notes: meta.notes, ptext: meta.ptext, analysis: an, st: st};
+}
+// chấm đầy đủ: (1) phân tích kiểu video như Kho ad, (2) lớp static; ad đã có phân tích đầy đủ thì giữ và chỉ chấm lớp static
+async function analyzeFull(meta){
+  const parts = meta.files.slice(0, 6).map(f => ({inline_data: {mime_type: 'image/jpeg', data: String(f.d).split(',')[1]}}));
+  let t = SYS_FULL + '\n\n';
+  if (meta.title) t += 'Tên ad: ' + meta.title + '\n';
+  if (meta.src) t += 'Thương hiệu/nguồn: ' + meta.src + '\n';
+  if (meta.ptext) t += 'Nội dung bài đăng, headline, landing người dùng cung cấp:\n' + meta.ptext + '\n';
+  if (meta.notes) t += 'Số liệu và ghi chú người dùng cung cấp:\n' + meta.notes + '\n';
+  parts.push({text: t});
+  return parseJSON(await gem(parts, true));
+}
+async function buildEntry(id, meta, existing, setStatus){
+  const say = setStatus || (() => {});
+  let full = hasFull(existing) ? existing.analysis : null;
+  if (!full){ say('Bước 1/2: phân tích đầy đủ (visual, 9 beat, cơ chế, áp dụng LIGHTSOUL)...'); full = await analyzeFull(meta); }
+  say('Bước 2/2: chấm theo quy trình static (người lạ, đầu phổ, ba chìa khóa, biến thể)...');
+  const a = await analyzeOne(meta);
+  const m2 = Object.assign({}, meta, {full: full});
+  return toEntry(id, a, m2);
 }
 async function analyzeOne(entryLike){
   const parts = entryLike.files.slice(0, 6).map(f => ({inline_data: {mime_type: 'image/jpeg', data: String(f.d).split(',')[1]}}));
@@ -328,9 +381,8 @@ async function analyzeNew(){
   NEW.busy = true; $('n_go').disabled = true; $('n_msg').innerHTML = '<div class="note">Gemini đang xem ảnh và chấm... (có thể mất 20 đến 60 giây)</div>';
   const meta = {files: NEW.files, title: $('n_title').value.trim(), src: $('n_src').value.trim(), kind: $('n_kind').value, ptext: $('n_ptext').value.trim(), notes: $('n_notes').value.trim()};
   try{
-    const a = await analyzeOne(meta);
     const id = 'st_' + Date.now();
-    const entry = toEntry(id, a, meta);
+    const entry = await buildEntry(id, meta, null, t => { $('n_msg').innerHTML = '<div class="note">' + E(t) + ' (mỗi bước khoảng 1 đến 2 phút)</div>'; });
     await api('put', {entry});
     entry._partial = true; lib.unshift(Object.assign({}, entry, {images: undefined}));
     $('cnt').textContent = imgs().length;
@@ -400,6 +452,26 @@ function analysisHtml(x){
   if ((s.can_xin_them || []).length) h += '<h3>Dữ liệu cần xin thêm</h3><ul>' + s.can_xin_them.map(d => '<li>' + E(d) + '</li>').join('') + '</ul>';
   return h;
 }
+function fullHtml(x){
+  const a = x.analysis || {};
+  if (!hasFull(x)) return '<div class="card"><h2>Phân tích đầy đủ (kiểu video)</h2><div class="muted">Ad này chưa có phân tích đầy đủ (visual, 9 beat, cơ chế, áp dụng LIGHTSOUL). Bấm "Gemini chấm lại" để bổ sung.</div></div>';
+  let h = '<div class="card"><h2>Phân tích đầy đủ (kiểu video)</h2>';
+  if (a.key_factor) h += '<h3>Yếu tố quyết định</h3><div>' + E(a.key_factor) + '</div>';
+  const hk = a.hook || {};
+  if (hk.text || hk.concept) h += '<h3>Hook</h3><ul><li><b>Chữ chính:</b> ' + E(hk.text) + (hk.text_goc ? ' <span class="muted">(' + E(hk.text_goc) + ')</span>' : '') + '</li><li><b>Loại:</b> ' + E(hk.type) + '</li><li><b>Cơ chế dừng cuộn:</b> ' + E(hk.concept) + '</li><li><b>Ấn tượng đầu:</b> ' + E(hk.first3s) + '</li></ul>';
+  if (a.awareness_reason) h += '<h3>Tầng nhận thức</h3><div>' + E((a.tags || {}).awareness) + ': ' + E(a.awareness_reason) + '</div>';
+  if (a.fit && a.fit.level) h += '<div style="margin-top:6px"><b>Format hợp tầng:</b> ' + mucTag(a.fit.level === 'tốt' ? 'Mạnh' : a.fit.level === 'lệch' ? 'Yếu' : 'Vừa') + ' ' + E(a.fit.note) + '</div>';
+  if ((a.visual || []).length) h += '<h3>Visual breakdown</h3><table><tr><th>Ảnh</th><th>Nội dung</th><th>Bố cục, màu, ánh sáng</th><th>Tác dụng</th></tr>' + a.visual.map(v => '<tr><td>' + E(v.time) + '</td><td>' + E(v.scene) + '</td><td>' + E(v.camera) + '</td><td>' + E(v.purpose) + '</td></tr>').join('') + '</table>';
+  if ((a.beats || []).length) h += '<h3>Script 9 beat</h3><table><tr><th>Beat</th><th>Có</th><th>Nhận xét</th></tr>' + a.beats.map(b => '<tr><td>' + E(b.beat) + '</td><td>' + (b.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Không</span>') + '</td><td>' + E(b.note) + '</td></tr>').join('') + '</table>';
+  if ((a.strengths || []).length) h += '<h3>Điểm mạnh</h3><ul>' + a.strengths.map(s => '<li>' + E(s) + '</li>').join('') + '</ul>';
+  if ((a.weaknesses || []).length) h += '<h3>Điểm yếu</h3><ul>' + a.weaknesses.map(s => '<li>' + E(s) + '</li>').join('') + '</ul>';
+  const m = a.mechanism || {};
+  if (m.sentence) h += '<h3>Cơ chế chuyển giao</h3><ul><li><b>Cơ chế:</b> ' + E(m.sentence) + '</li><li><b>Lớp tạo hiệu quả:</b> ' + E(m.driver) + '</li><li><b>Cần có:</b> ' + E((m.needs || []).join('; ')) + '</li><li><b>Giữ (khoảng 80%):</b> ' + E((m.keep || []).join('; ')) + '</li><li><b>Đổi (khoảng 20%):</b> ' + E((m.change || []).join('; ')) + '</li><li><b>Bỏ vì compliance:</b> ' + E((m.drop || []).join('; ')) + '</li></ul>';
+  if ((a.adaptations || []).length) h += '<h3>Áp dụng cho LIGHTSOUL</h3>' + a.adaptations.map(p => '<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px"><b>' + E(p.product) + '</b> ' + (p.fits ? '<span class="tag g">Hợp</span>' : '<span class="tag r">Không hợp</span>') + '<div><b>Hook:</b> ' + E(p.hook) + '</div>' + (p.ingredients && p.ingredients.length ? '<div class="muted">Nguyên liệu: ' + E(p.ingredients.join('; ')) + '</div>' : '') + ((p.script || []).length ? '<ul>' + p.script.map(s => '<li><b>' + E(s.beat) + ':</b> ' + E(s.line) + '</li>').join('') + '</ul>' : '') + (p.note ? '<div class="muted">' + E(p.note) + '</div>' : '') + '</div>').join('');
+  if ((a.variants || []).length) h += '<h3>Biến thể (khuôn Kho ad)</h3><table><tr><th>Mã</th><th>Đổi gì</th><th>Ý tưởng cho LIGHTSOUL</th><th>Giả thuyết</th><th>Ưu tiên</th></tr>' + a.variants.map(v => '<tr><td>' + E(v.code) + '</td><td>' + E(v.change) + '</td><td>' + E(v.idea) + '</td><td>' + E(v.hypothesis) + '</td><td>' + E(v.priority) + '</td></tr>').join('') + '</table>';
+  if ((a.lessons || []).length) h += '<h3>Bài học</h3><ul>' + a.lessons.map(s => '<li>' + E(s) + '</li>').join('') + '</ul>';
+  return h + '</div>';
+}
 function fieldHtml(f, v){
   const id = 'stf_' + f.k;
   const c = f.t === 's' ? '<select id="' + id + '"><option value=""></option>' + f.o.map(o => '<option' + (v === o ? ' selected' : '') + '>' + E(o) + '</option>').join('') + '</select>' : '<input type="text" id="' + id + '" value="' + E(v || '') + '">';
@@ -417,7 +489,7 @@ async function renderDetail(b){
   if (x.transcript) h += '<h3>Chữ trên ảnh</h3><div class="pre">' + E(x.transcript) + '</div>';
   if (x.ptext) h += '<h3>Primary text / landing</h3><div class="pre">' + E(x.ptext) + '</div>';
   if (x.notes) h += '<h3>Ghi chú người nhập</h3><div class="pre">' + E(x.notes) + '</div>';
-  h += '</div><div class="card"><h2>Phân tích theo quy trình</h2>' + (x.analysis && x.analysis.summary ? '<div>' + E(x.analysis.summary) + '</div>' : '') + analysisHtml(x) + '</div></div>';
+  h += '</div><div class="card"><h2>Phân tích theo quy trình</h2>' + (x.analysis && x.analysis.summary ? '<div>' + E(x.analysis.summary) + '</div>' : '') + analysisHtml(x) + '</div>' + fullHtml(x) + '</div>';
   h += '<div><div class="card"><h2>Thẻ static ' + (x.st ? (st.draft ? '<span class="tag r">Nháp, cần duyệt</span>' : '<span class="tag g">Đã duyệt</span>') : '') + '</h2>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="pri" id="lsave">Lưu và đánh dấu đã duyệt</button></div><div id="lsm"></div>';
   let g = '';
@@ -445,9 +517,10 @@ async function renderDetail(b){
     try{
       const meta = {files: (x.images || []).map(i => ({d: i.d, t: i.d})), title: x.title, src: x.source, kind: x.kind, ptext: x.ptext || '', notes: x.notes || ''};
       if (!meta.files.length) throw new Error('Ad chưa có ảnh đầy đủ.');
-      const a = await analyzeOne(meta);
-      const ne = toEntry(x.id, a, Object.assign(meta, {files: (x.images || []).map((i, k) => ({d: i.d, t: (x.thumbs && x.thumbs[k] && x.thumbs[k].d) || i.d}))}));
+      meta.files = (x.images || []).map((i, k) => ({d: i.d, t: (x.thumbs && x.thumbs[k] && x.thumbs[k].d) || i.d}));
+      const ne = await buildEntry(x.id, meta, x, t => msg(t, false, 'ldm'));
       ne.title = x.title; ne.date = x.date; ne.author = x.author || ne.author;
+      ['transcript', 'transcript_goc'].forEach(k => { if (x[k] && !ne[k]) ne[k] = x[k]; });
       await api('put', {entry: ne});
       const k = lib.findIndex(i => i.id === x.id); if (k >= 0) lib[k] = ne;
       renderLib();
@@ -466,9 +539,9 @@ async function batchDraft(){
       const x = await fullOf(todo[i].id);
       const files = (x.images || []).map((im, k) => ({d: im.d, t: (x.thumbs && x.thumbs[k] && x.thumbs[k].d) || im.d}));
       if (!files.length) throw new Error('không có ảnh');
-      const a = await analyzeOne({files, title: x.title, src: x.source, kind: x.kind, ptext: x.ptext || '', notes: x.notes || ''});
-      const ne = toEntry(x.id, a, {files, title: x.title, src: x.source, kind: x.kind, ptext: x.ptext || '', notes: x.notes || ''});
-      ne.date = x.date; ne.author = x.author || ne.author;
+      const ne = await buildEntry(x.id, {files, title: x.title, src: x.source, kind: x.kind, ptext: x.ptext || '', notes: x.notes || ''}, x, null);
+      ne.title = x.title; ne.date = x.date; ne.author = x.author || ne.author;
+      ['transcript', 'transcript_goc'].forEach(k => { if (x[k] && !ne[k]) ne[k] = x[k]; });
       await api('put', {entry: ne}); const k = lib.findIndex(z => z.id === x.id); if (k >= 0) lib[k] = ne; ok++;
     }catch(e){ fail++; console.warn(e); if (/hạn mức|429|khoá Gemini/.test(String(e.message))){ m.innerHTML = '<div class="err">' + E(e.message) + '</div>'; return; } }
   }
