@@ -41,6 +41,36 @@ td{border:1px solid var(--line);padding:7px 9px;vertical-align:top}
 .tag.g{background:#E2F4EA;color:var(--ok)}
 .tag.r{background:#FDE7DD;color:var(--warn)}
 .tag.y{background:#FFF1CC;color:#8A6100}
+.dgrid{display:grid;grid-template-columns:minmax(250px,340px) minmax(0,1fr);gap:18px;align-items:start}
+.dleft{position:sticky;top:10px}
+@media(max-width:900px){.dgrid{grid-template-columns:1fr}.dleft{position:static}}
+.dtoc{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.dtoc button{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 11px;font-size:12px;cursor:pointer;color:var(--acc);font-weight:600}
+.dtoc button:hover{border-color:var(--acc2)}
+details.dsec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+details.dsec>summary{list-style:none;cursor:pointer;padding:11px 14px;font-weight:800;font-size:14.5px;color:var(--acc);display:flex;align-items:center;gap:9px}
+details.dsec>summary::-webkit-details-marker{display:none}
+details.dsec>summary::after{content:'▾';margin-left:auto;color:var(--mut);font-size:13px}
+details.dsec:not([open])>summary::after{content:'▸'}
+.dn{display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;flex:none}
+.dsrc{font-weight:400;font-size:11px;color:var(--mut);background:#F3F1FA;border-radius:99px;padding:1px 8px}
+.dbody{padding:0 14px 13px}
+.kv{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);border-top:1px solid var(--line)}
+.kv>div{padding:7px 4px;border-bottom:1px solid var(--line);font-size:13.5px;overflow-wrap:anywhere}
+.kv>.k{color:var(--mut);font-size:12.5px}
+@media(max-width:560px){.kv{grid-template-columns:1fr}.kv>.k{border-bottom:0;padding-bottom:0}}
+.dtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.dtiles{grid-template-columns:1fr}}
+.dtile{background:#F7F5FC;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;min-width:0}
+.dtile b{display:block;font-size:12.5px;color:var(--acc);margin-bottom:3px}
+.dq{font-style:italic;margin:5px 0;overflow-wrap:anywhere}
+.dck{display:flex;flex-wrap:wrap;gap:6px}
+.dck .tag{font-size:12.5px;padding:4px 10px}
+.dcall{border-left:4px solid var(--acc2);background:rgba(108,92,196,.07);border-radius:8px;padding:9px 12px;margin:8px 0;font-size:13.5px}
+.dcall.w{border-color:var(--warn);background:#FDF1EA}
+.deye{counter-reset:e;list-style:none;padding:0;margin:0 0 8px}
+.deye li{counter-increment:e;display:flex;gap:8px;align-items:flex-start;margin-bottom:5px;font-size:13.5px}
+.deye li::before{content:counter(e);flex:none;width:20px;height:20px;border-radius:50%;background:#EEEAF7;color:var(--acc);font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .item{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer}
 .item:hover{border-color:var(--acc2)}
@@ -562,9 +592,8 @@ function analysisHtml(x){
 }
 function fullHtml(x){
   const a = x.analysis || {};
-  if (!hasFull(x)) return '<div class="card"><h2>Phân tích đầy đủ (kiểu video)</h2><div class="muted">Ad này chưa có phân tích đầy đủ (visual, 9 beat, cơ chế, áp dụng LIGHTSOUL). Bấm "Gemini chấm lại" để bổ sung.</div></div>';
-  let h = '<div class="card"><h2>Phân tích đầy đủ (kiểu video)</h2>';
-  if (a.key_factor) h += '<h3>Yếu tố quyết định</h3><div>' + E(a.key_factor) + '</div>';
+  if (!hasFull(x)) return '<div><div class="muted">Ad này chưa có phân tích đầy đủ (visual, 9 beat, cơ chế, áp dụng LIGHTSOUL). Bấm "Gemini chấm lại" để bổ sung.</div></div>';
+  let h = '<div>';
   const hk = a.hook || {};
   if (hk.text || hk.concept) h += '<h3>Hook</h3><ul><li><b>Chữ chính:</b> ' + E(hk.text) + (hk.text_goc ? ' <span class="muted">(' + E(hk.text_goc) + ')</span>' : '') + '</li><li><b>Loại:</b> ' + E(hk.type) + '</li><li><b>Cơ chế dừng cuộn:</b> ' + E(hk.concept) + '</li><li><b>Ấn tượng đầu:</b> ' + E(hk.first3s) + '</li></ul>';
   if (a.awareness_reason) h += '<h3>Tầng nhận thức</h3><div>' + E((a.tags || {}).awareness) + ': ' + E(a.awareness_reason) + '</div>';
@@ -580,6 +609,104 @@ function fullHtml(x){
   if ((a.lessons || []).length) h += '<h3>Bài học</h3><ul>' + a.lessons.map(s => '<li>' + E(s) + '</li>').join('') + '</ul>';
   return h + '</div>';
 }
+/* ===== Bảng chi tiết theo 9 mục của skill static (định dạng trả lời khi chấm một ad ảnh) ===== */
+const NOV = v => { v = String(v == null ? '' : v).trim(); return v && !/^(không rõ|không có|không|chưa rõ|chưa có|không thấy.*|n\/?a|-|\?)$/i.test(v) ? v : ''; };
+const T = v => NOV(v) ? E(NOV(v)) : '';
+function dSec(n, id, title, src, body, open){ if (!body) return ''; return '<details class="dsec" id="ds_' + id + '"' + (open === false ? '' : ' open') + '><summary><span class="dn">' + n + '</span>' + E(title) + (src ? '<span class="dsrc">' + E(src) + '</span>' : '') + '</summary><div class="dbody">' + body + '</div></details>'; }
+function kv(rows){ rows = rows.filter(r => r && r[1]); return rows.length ? '<div class="kv">' + rows.map(r => '<div class="k">' + E(r[0]) + '</div><div class="v">' + r[1] + '</div>').join('') + '</div>' : ''; }
+const dList = (arr, n) => { arr = (arr || []).map(t => typeof t === 'string' ? t : (t && (t.text || t.note)) || '').filter(t => NOV(t)); return arr.length ? '<ul style="margin:4px 0;padding-left:18px;font-size:13.5px">' + arr.slice(0, n || 99).map(t => '<li>' + E(t) + '</li>').join('') + '</ul>' : ''; };
+const ckMuc = c => c && (c.muc || c.ly_do) ? mucTag(c.muc) + ' ' + E(c.ly_do || '') : '';
+function claimTag(v){ v = NOV(v); if (!v) return ''; const n = parseInt(v, 10); return '<span class="tag ' + (n > 3 ? 'r' : n === 3 ? 'y' : 'g') + '">' + E(v) + '</span>' + (n > 3 ? ' <span class="muted">skill: tối đa khoảng 3 claim</span>' : ''); }
+function detailChecklist(x){
+  const a = x.analysis || {}, s = a.static || {}, st = x.st || {}, ck = s.chia_khoa || {};
+  const lv = m => { m = String(m || ''); return /Mạnh|Đạt|^Có/i.test(m) && !/Không đạt/i.test(m) ? 1 : /Yếu|Không đạt|Không có|^Không$/i.test(m) ? -1 : 0; };
+  const n = parseInt(NOV(st.claims), 10), cp = (a.compliance || []).filter(Boolean), kc = String(s.khop_chuoi || '');
+  const proofV = NOV(st.proof);
+  const items = [
+    ['Người lạ hiểu ngay', lv(st.stranger)],
+    ['Hiểu trong ~1 giây', lv(ck.de_luot && ck.de_luot.muc)],
+    ['Không quá 3 claim', isNaN(n) ? 0 : n <= 3 ? 1 : -1],
+    ['Chọn một đầu phổ', /Rõ ràng|Tò mò/.test(st.spectrum || '') ? 1 : 0],
+    ['Có social proof', ck.social_proof && ck.social_proof.muc ? lv(ck.social_proof.muc) : proofV ? 1 : /không có/i.test(st.proof || '') ? -1 : 0],
+    ['Xử lý phản đối', lv(ck.phan_doi && ck.phan_doi.muc) || (NOV(st.objection) ? 1 : 0)],
+    ['Ảnh, copy, landing khớp tầng', /lệch|không khớp/i.test(kc) ? -1 : /khớp/i.test(kc) ? 1 : 0],
+    ['Không rủi ro compliance', cp.length ? -1 : 1]
+  ];
+  const ok = items.filter(i => i[1] > 0).length;
+  return '<div style="font-size:12.5px;color:var(--mut);margin-bottom:6px">Checklist thiết kế (skill production, mục QA): đạt <b style="color:var(--tx)">' + ok + '/' + items.length + '</b></div><div class="dck">' +
+    items.map(i => '<span class="tag ' + (i[1] > 0 ? 'g' : i[1] < 0 ? 'r' : 'y') + '">' + (i[1] > 0 ? '✓ ' : i[1] < 0 ? '✗ ' : '? ') + E(i[0]) + '</span>').join('') + '</div>';
+}
+function detailBody(x){
+  const a = x.analysis || {}, s = a.static || {}, st = x.st || {}, tg = a.tags || {}, hk = a.hook || {}, ck = s.chia_khoa || {}, lop = s.lop || {};
+  const cp = (a.compliance || []).filter(Boolean);
+  const fitL = a.fit && a.fit.level;
+  const secs = [];
+  const add = (id, label, html) => { if (html) secs.push([id, label, html]); };
+  // 1. Concept và khối
+  add('concept', 'Concept', dSec(1, 'concept', 'Concept và khối', 'static-ads · library', kv([
+    ['Persona (nói với ai)', T(st.persona || tg.persona)],
+    ['Angle (lý do mua)', T(st.angle || tg.angle)],
+    ['Offer', T(st.offer || tg.offer) || '<span class="muted">Không thấy offer trên ảnh</span>'],
+    ['Khối concept', T(st.khoi)],
+    ['Format', T(st.format || tg.format) + (fitL ? ' ' + mucTag(fitL === 'tốt' ? 'Mạnh' : fitL === 'lệch' ? 'Yếu' : 'Vừa') + '<span class="muted">hợp tầng nhận thức</span>' : '')],
+    ['Người mua và người dùng', T(st.buyer)],
+    ['Persona thể hiện trong ảnh', T(st.persona_img)],
+    ['Mong muốn sâu', T(st.desire)]
+  ])));
+  // 2. Mức phễu và đầu phổ
+  const spec = NOV(st.spectrum);
+  add('funnel', 'Phễu', dSec(2, 'funnel', 'Mức phễu và đầu phổ', 'static-ads mục 2', kv([
+    ['Mức phễu', T(st.funnel)],
+    ['Đầu phổ', spec ? '<span class="tag">' + E(spec) + '</span>' + (spec === 'Tò mò' ? ' <span class="muted">cần primary text dài hoặc landing giáo dục</span>' : ' <span class="muted">người lạ nhìn 3-4 giây phải biết bán gì</span>') : '<span class="tag y">Chưa rõ, dễ rơi vào vùng lưng chừng</span>'],
+    ['Bước sau cú bấm', T(st.landing)]
+  ])));
+  // 3. Người lạ, tâm lý, số claim
+  add('stranger', 'Người lạ', dSec(3, 'stranger', 'Người lạ, tâm lý, số claim', 'static-ads mục 2, 3b, 3c', kv([
+    ['Bài kiểm tra người lạ', NOV(st.stranger) ? mucTag(st.stranger) + ' ' + T(st.stranger_note) : ''],
+    ['Hiểu trong ~1 giây', ckMuc(ck.de_luot)],
+    ['Nguyên lý tâm lý chính', T(st.principles)],
+    ['Số claim', claimTag(st.claims)],
+    ['Vì sao dừng cuộn', T(st.stop) || T(hk.concept)]
+  ])));
+  // 4. Ba lớp và ba việc
+  const viec = s.viec || [], lops = [['Hook', lop.hook, 'Dừng cuộn'], ['Body', lop.body, 'Truyền thông điệp'], ['CTA', lop.cta, 'Thúc hành động']];
+  const tiles = lops.map((l, i) => { const v = viec[i] || {}; if (!NOV(l[1]) && !v.muc) return ''; return '<div class="dtile"><b>' + l[0] + ' · ' + E(v.ten || l[2]) + '</b>' + (v.muc ? mucTag(v.muc) : '') + (NOV(l[1]) ? '<div class="dq">“' + E(l[1]) + '”</div>' : '<div class="muted">Không có chữ cho lớp này trên ảnh</div>') + (v.ly_do ? '<div class="muted">' + E(v.ly_do) + '</div>' : '') + '</div>'; }).join('');
+  add('lop', 'Ba lớp', dSec(4, 'lop', 'Ba lớp chữ và ba việc của ảnh', 'static-ads mục 2', tiles ? '<div class="dtiles">' + tiles + '</div>' + (/CTA|thúc/i.test(String((viec[2] || {}).ly_do || '')) ? '' : '<div class="muted" style="margin-top:6px">Nút CTA của Meta nằm ngoài ảnh, nên ảnh không có CTA không phải điểm yếu mặc định.</div>') : ''));
+  // 5. Social proof và phản đối
+  add('proof', 'Social proof', dSec(5, 'proof', 'Social proof và phản đối', 'static-ads mục 3c', kv([
+    ['Social proof', ckMuc(ck.social_proof) || T(st.proof) || (/không có/i.test(st.proof || '') ? '<span class="tag r">Không có</span>' : '')],
+    ['Loại social proof', ckMuc(ck.social_proof) && NOV(st.proof) ? T(st.proof) : ''],
+    ['Phản đối được xử lý', ckMuc(ck.phan_doi) || T(st.objection)],
+    ['Chi tiết phản đối', ckMuc(ck.phan_doi) && NOV(st.objection) ? T(st.objection) : '']
+  ])));
+  // 6. Tầng nhận thức và khớp chuỗi
+  add('aw', 'Tầng nhận thức', dSec(6, 'aw', 'Tầng nhận thức và khớp chuỗi', 'static-ads mục 2', kv([
+    ['Tầng nhận thức', T(st.aw || tg.awareness) ? '<span class="tag">' + T(st.aw || tg.awareness) + '</span>' : ''],
+    ['Căn cứ (trích từ ảnh)', T(st.aw_why || a.awareness_reason)],
+    ['Ảnh, copy, landing', T(s.khop_chuoi)],
+    ['Primary text gánh việc gì', T(st.ptext)],
+    ['Ngôn ngữ', T(st.lang)]
+  ])));
+  // 7. Đường mắt và thiết kế
+  const eye = (s.diem_nhin || []).filter(NOV);
+  add('eye', 'Đường mắt', dSec(7, 'eye', 'Đường mắt và thiết kế', 'static-ads mục 3 · library mục 7', (eye.length ? '<ol class="deye">' + eye.map(d => '<li><span>' + E(d) + '</span></li>').join('') + '</ol>' : (T(st.gaze) ? '<div class="dcall">' + T(st.gaze) + '</div>' : '')) + kv([
+    ['Bố cục', T(st.layout)], ['Chữ đặt ở đâu', T(st.text_pos)], ['Độ phủ chữ', T(st.text_cover)], ['Có người', T(st.has_person)], ['Hình hóa cảm giác', T(st.visual_feel)]
+  ])));
+  // 8. Đánh giá: mạnh, yếu, rủi ro
+  const manh = (s.diem_manh || []).length ? s.diem_manh : a.strengths, yeu = (s.van_de || []).length ? s.van_de : a.weaknesses;
+  const ev = (NOV(s.diem_yeu_nhat) ? '<div class="dcall w"><b>Điểm yếu nhất:</b> ' + E(s.diem_yeu_nhat) + '</div>' : '') +
+    ((dList(manh) || dList(yeu)) ? '<div class="row" style="gap:12px"><div><b style="color:var(--ok)">Điểm mạnh</b>' + (dList(manh, 4) || '<div class="muted">Chưa có.</div>') + '</div><div><b style="color:var(--warn)">Điểm yếu</b>' + (dList(yeu, 4) || '<div class="muted">Chưa có.</div>') + '</div></div>' : '') +
+    (cp.length ? '<div class="dcall w"><b>⚠ Rủi ro compliance</b>' + dList(cp) + '</div>' : '') +
+    (dList(s.can_xin_them) ? '<div style="margin-top:6px"><b>Dữ liệu cần xin thêm</b>' + dList(s.can_xin_them) + '</div>' : '');
+  add('eval', 'Đánh giá', dSec(8, 'eval', 'Điểm mạnh, điểm yếu, rủi ro', 'static-ads mục 7 · library mục 6', ev));
+  // 9. Biến thể và hướng xoay
+  let vb = '';
+  if ((s.bien_the || []).length) vb += '<table><tr><th>Mã</th><th>Đổi một biến</th><th>Giả thuyết</th><th>Giữ nguyên</th></tr>' + s.bien_the.map(v => '<tr><td>' + E(v.code) + '</td><td>' + E(v.doi) + (v.tu_den ? '<br><span class="muted">' + E(v.tu_den) + '</span>' : '') + '</td><td>' + E(v.gia_thuyet) + '</td><td>' + E(v.giu) + '</td></tr>').join('') + '</table>';
+  else if ((a.variants || []).length) vb += '<table><tr><th>Mã</th><th>Đổi gì</th><th>Ý tưởng cho LIGHTSOUL</th><th>Ưu tiên</th></tr>' + a.variants.map(v => '<tr><td>' + E(v.code) + '</td><td>' + E(v.change) + '</td><td>' + E(v.idea) + '</td><td>' + E(v.priority) + '</td></tr>').join('') + '</table>';
+  if ((s.xoay || []).length) vb += '<div style="margin-top:8px"><b>Hướng xoay concept</b> <span class="muted">(giữ format, đổi một trong persona, angle, offer)</span><ul style="margin:4px 0;padding-left:18px;font-size:13.5px">' + s.xoay.map(v => '<li><b>Giữ</b> ' + E(v.giu) + '; <b>đổi</b> ' + E(v.doi) + ': ' + E(v.y_tuong) + '</li>').join('') + '</ul></div>';
+  add('var', 'Biến thể', dSec(9, 'var', 'Biến thể và hướng xoay concept', 'static-ads mục 4 · production', vb));
+  return secs;
+}
 function fieldHtml(f, v){
   const id = 'stf_' + f.k;
   const c = f.t === 's' ? '<select id="' + id + '"><option value=""></option>' + f.o.map(o => '<option' + (v === o ? ' selected' : '') + '>' + E(o) + '</option>').join('') + '</select>' : '<input type="text" id="' + id + '" value="' + E(v || '') + '">';
@@ -590,20 +717,35 @@ async function renderDetail(b){
   let x;
   try{ x = await fullOf(L.open); }catch(e){ b.innerHTML = '<div class="err">' + E(e.message || e) + '</div><button class="sec" id="lback">Quay lại</button>'; $('lback').onclick = () => { L.open = null; renderLib(); }; return; }
   if (!x){ L.open = null; renderLib(); return; }
-  const st = x.st || {};
-  let h = '<div class="bar"><button class="sec" id="lback">← Quay lại kho</button><button class="sec" id="lre">Gemini chấm lại</button><button class="sec del" id="ldel">Xóa ad</button></div><div id="ldm"></div>';
-  h += '<div class="row"><div><div class="card"><h2>' + E(x.title || x.id) + (x.kind === 'own' ? ' <span class="tag g">Của LIGHTSOUL</span>' : '') + '</h2><div class="muted">' + E(x.source || '') + ' ' + E(x.date || '') + '</div>';
-  h += '<div class="thumbs" style="flex-direction:column;overflow:visible">' + ((x.images || []).length ? x.images : (x.thumbs || [])).map(im => '<img src="' + E(im.d) + '" style="height:auto;max-width:100%" alt="">').join('') + '</div>';
-  if (x.transcript) h += '<h3>Chữ trên ảnh</h3><div class="pre">' + E(x.transcript) + '</div>';
-  if (x.ptext) h += '<h3>Primary text / landing</h3><div class="pre">' + E(x.ptext) + '</div>';
-  if (x.notes) h += '<h3>Ghi chú người nhập</h3><div class="pre">' + E(x.notes) + '</div>';
-  h += '</div><div class="card"><h2>Phân tích theo quy trình</h2>' + (x.analysis && x.analysis.summary ? '<div>' + E(x.analysis.summary) + '</div>' : '') + analysisHtml(x) + '</div>' + fullHtml(x) + '</div>';
-  h += '<div><div class="card"><h2>Thẻ static ' + (x.st ? (st.draft ? '<span class="tag r">' + (isClaude(x) ? 'Claude chấm, cần duyệt' : 'Nháp, cần duyệt') + '</span>' : '<span class="tag g">Đã duyệt</span>') : '') + '</h2>';
-  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="pri" id="lsave">Lưu và đánh dấu đã duyệt</button></div><div id="lsm"></div>';
+  const st = x.st || {}, a = x.analysis || {}, sa = a.static || {};
+  const cpN = (a.compliance || []).filter(Boolean).length;
+  const stState = x.st ? (st.draft ? '<span class="tag r">' + (isClaude(x) ? 'Claude chấm, chờ duyệt' : 'Gemini nháp, chờ duyệt') + '</span>' : '<span class="tag g">Đã duyệt</span>') : '<span class="tag y">Chưa chấm</span>';
+  const stat = NOV(st.status);
+  let h = '<div class="bar"><button class="sec" id="lback">← Quay lại kho</button><button class="pri" id="lsave">Lưu thẻ và đánh dấu đã duyệt</button><button class="sec" id="lre">Gemini chấm lại</button><button class="sec del" id="ldel">Xóa ad</button></div><div id="ldm"></div><div id="lsm"></div>';
+  // cột trái: ảnh và chữ gốc (dính khi cuộn)
+  const ims = ((x.images || []).length ? x.images : (x.thumbs || []));
+  let L1 = '<div class="dleft"><div class="card" style="padding:12px">' + (ims.length ? ims.map(im => '<img src="' + E(im.d) + '" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:6px" alt="">').join('') : '<div class="muted">Chưa có ảnh</div>');
+  if (x.transcript) L1 += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:13px">Chữ trên ảnh</summary><div class="pre">' + E(x.transcript) + '</div></details>';
+  if (x.ptext) L1 += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:13px">Primary text / landing</summary><div class="pre">' + E(x.ptext) + '</div></details>';
+  if (x.notes) L1 += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:13px">Ghi chú người nhập</summary><div class="pre">' + E(x.notes) + '</div></details>';
+  L1 += '</div></div>';
+  // cột phải: đầu trang, checklist, 9 mục, phân tích sâu, thẻ kho
+  let R = '<div style="min-width:0"><div class="card" style="margin-bottom:10px"><div style="font-weight:800;font-size:18px;line-height:1.35">' + E(NOV(sa.tieu_de_ngan) || x.title || x.id) + '</div>' +
+    '<div class="muted" style="margin:3px 0 8px">' + E(String(x.title || '').replace(/\s+/g, ' ')) + (st.brand || x.source ? ' · ' + E(st.brand || x.source) : '') + (x.date ? ' · ' + E(x.date) : '') + '</div>' +
+    '<div style="margin-bottom:6px">' + stState + (x.kind === 'own' ? '<span class="tag g">Của LIGHTSOUL</span>' : '<span class="tag">Ad ngoài</span>') + (stat ? '<span class="tag ' + (stat === 'Win' ? 'g' : stat === 'Thua' ? 'r' : 'y') + '">' + E(stat) + '</span>' : '') + (cpN ? '<span class="tag r">⚠ Rủi ro compliance (' + cpN + ')</span>' : '') + '</div>' +
+    (a.summary ? '<div style="font-size:13.5px">' + E(a.summary) + '</div>' : '') +
+    (a.key_factor ? '<div class="dcall"><b>Vì sao hiệu quả:</b> ' + E(a.key_factor) + '</div>' : '') +
+    (x.analysis ? detailChecklist(x) : '<div class="muted">Ad này chưa được chấm. Bấm "Gemini chấm lại", hoặc "Copy lệnh cho Claude (Cowork)" ở tab Kho.</div>') + '</div>';
+  const secs = detailBody(x);
+  if (secs.length) R += '<div class="dtoc">' + secs.map(q => '<button data-ds="' + q[0] + '">' + E(q[1]) + '</button>').join('') + (hasFull(x) ? '<button data-ds="deep">Phân tích sâu</button>' : '') + '<button data-ds="tag">Thẻ kho</button></div>' + secs.map(q => q[2]).join('');
+  R += '<details class="dsec" id="ds_deep"><summary><span class="dn">+</span>Phân tích sâu kiểu video<span class="dsrc">visual, 9 beat, cơ chế, áp dụng LIGHTSOUL</span></summary><div class="dbody">' + fullHtml(x) + '</div></details>';
+  R += '<details class="dsec" id="ds_tag"><summary><span class="dn">#</span>Thẻ kho (sửa rồi bấm Lưu ở trên)<span class="dsrc">library mục 7</span></summary><div class="dbody">';
   let g = '';
-  F.forEach(f => { if (f.g !== g){ if (g) h += '</div>'; g = f.g; h += '<h3>' + E(g) + '</h3><div class="row">'; } h += fieldHtml(f, st[f.k]); });
-  h += '</div></div></div></div>';
+  F.forEach(f => { if (f.g !== g){ if (g) R += '</div>'; g = f.g; R += '<h3>' + E(g) + '</h3><div class="row">'; } R += fieldHtml(f, st[f.k]); });
+  R += '</div></div></details></div>';
+  h += '<div class="dgrid">' + L1 + R + '</div>';
   b.innerHTML = h;
+  b.querySelectorAll('[data-ds]').forEach(btn => btn.onclick = () => { const d = document.getElementById('ds_' + btn.dataset.ds); if (d){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); } });
   $('lback').onclick = () => { L.open = null; renderLib(); };
   const msg = (t, e, id) => { $(id || 'lsm').innerHTML = '<div class="' + (e ? 'err' : 'note') + '">' + E(t) + '</div>'; };
   $('lsave').onclick = async () => {
@@ -612,7 +754,7 @@ async function renderDetail(b){
       o.by = NAME || ''; o.at = new Date().toISOString(); o.draft = false;
       x.st = o;
       x.analysis = x.analysis || {}; x.analysis.tags = {angle: o.angle || '', persona: o.persona || '', awareness: o.aw || '', format: o.format || '', offer: o.offer || ''};
-      await api('put', {entry: x}); msg('Đã lưu thẻ.');
+      await api('put', {entry: x}); const k = lib.findIndex(i => i.id === x.id); if (k >= 0) lib[k] = Object.assign({}, lib[k], {st: o}); msg('Đã lưu thẻ và đánh dấu đã duyệt.');
     }catch(e){ msg('Không lưu được: ' + (e.message || e), true); }
   };
   $('ldel').onclick = async () => {
