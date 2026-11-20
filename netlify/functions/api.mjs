@@ -321,7 +321,9 @@ export default async (req) => {
           perBrand: Math.min(Number(j.perBrand) || 0, 20), fromJob: j.fromJob ? String(j.fromJob).slice(0, 40) : "",
           // lấy cả video (từ 2 biến thể và chạy từ 30 ngày) đưa vào Kho ad
           withVideo: !!j.withVideo, perVideo: Math.min(Number(j.perVideo) || 3, 10),
-          pageList: Array.isArray(j.pageList) ? j.pageList.slice(0, 10).map((p) => ({ id: String(p.id || "").replace(/\D/g, "").slice(0, 25), name: String(p.name || "").slice(0, 80) })).filter((p) => p.id) : [],
+          // tìm thương hiệu ở nhiều nước một lúc (gộp 1 bảng xếp hạng)
+          countries: Array.isArray(j.countries) ? j.countries.slice(0, 5).map((c) => String(c).toUpperCase().slice(0, 2)).filter((c) => /^[A-Z]{2}$/.test(c)) : [],
+          pageList: Array.isArray(j.pageList) ? j.pageList.slice(0, 10).map((p) => ({ id: String(p.id || "").replace(/\D/g, "").slice(0, 25), name: String(p.name || "").slice(0, 80), country: /^[A-Z]{2}$/.test(String(p.country || "")) ? String(p.country) : "" })).filter((p) => p.id) : [],
           status: "pending", createdAt: now, createdBy: String(j.by || "").slice(0, 40), watchId: j.watchId || "", kalo: j.kalo ? { type: String(j.kalo.type || "product"), market: String(j.kalo.market || "VN"), keyword: String(j.kalo.keyword || "").slice(0, 80), rows: Math.min(Number(j.kalo.rows) || 20, 60), alt: String(j.kalo.alt || "").slice(0, 80), from: String(j.kalo.from || "").slice(0, 80), newOnly: !!j.kalo.newOnly } : null };
         await scans.setJSON("job/" + job.id, job);
         return json({ ok: true, job });
