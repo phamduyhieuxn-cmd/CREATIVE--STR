@@ -133,6 +133,51 @@ tr:hover td,tbody tr:hover td{background:#1C1C1C!important;color:#F2F2F2!importa
 td,th{color:#E6E6E6}th{background:#141414!important;color:#9A9A9A!important}
 button,.btn{color:#F2F2F2}button.pri{color:#0E0E0E!important}
 .card,.panel,section>div{--card:#171717}
+/* ===== Kho kiến thức > Theo kênh / Theo video: kiểu thẻ + trang đọc (20/11/2026) ===== */
+.nb{--s1:#161920;--s2:#1d2129;--ln:#262b33;--mu:#929ba6;--soft:rgba(198,244,50,.08)}
+.nb .lh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.nb .lh h1{font-size:24px;margin:0;color:#fff}.nb .lh p{color:var(--mu);margin:4px 0 0;max-width:80ch}
+.nb .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.nb .f{background:transparent!important;border:1px solid var(--ln)!important;color:var(--mu)!important;border-radius:999px!important;padding:5px 14px;font-size:13px;cursor:pointer;font-weight:500}
+.nb .f.on{background:#C6F432!important;border-color:#C6F432!important;color:#141a00!important;font-weight:700}.nb .f .n{opacity:.7;margin-left:4px}
+.nb .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.nb .vc{background:var(--s1);border:1px solid var(--ln);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s;cursor:pointer;color:#eaedf1}
+.nb .vc:hover{transform:translateY(-2px);border-color:#C6F432;text-decoration:none}
+.nb .th{aspect-ratio:16/9;background:var(--s2);position:relative;border-bottom:1px solid var(--ln);overflow:hidden}.nb .th img{width:100%;height:100%;object-fit:cover;display:block}
+.nb .dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.75);color:#fff;font-size:12px;padding:1px 6px;border-radius:4px}
+.nb .cb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.nb .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nb .tg{font-size:11.5px;color:var(--mu);background:var(--s2);border-radius:6px;padding:1px 8px}
+.nb .sx{font-size:11.5px;display:inline-flex;align-items:center;gap:5px;color:var(--mu);margin-left:auto}.nb .sx::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ln)}.nb .sx.ok::before{background:#C6F432}.nb .sx.nw::before{background:#7fd1ff}
+.nb .vc h3{margin:0;font-size:16px;line-height:1.35;color:#fff}
+.nb .vc p{margin:0;color:var(--mu);font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nb .rule{font-size:13.5px;border-top:1px dashed var(--ln);padding-top:10px;margin-top:auto;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#d6dbe1}.nb .rule b{color:#C6F432;font-weight:600}
+.nb .chs{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px}
+.nb .ch{flex:none;width:220px;background:var(--s1)!important;border:1px solid var(--ln)!important;border-radius:14px!important;padding:14px;cursor:pointer;text-align:left;color:#eaedf1!important;display:flex;flex-direction:column;gap:8px;font-weight:500}
+.nb .ch.on{border-color:#C6F432!important}.nb .ch .t{display:flex;gap:10px;align-items:center}.nb .ch small{color:var(--mu);font-size:12.5px;line-height:1.4}
+.nb .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#111;flex:none}
+.nb .pb2{height:5px;border-radius:3px;overflow:hidden;background:var(--s2)}.nb .pb2 i{display:block;height:100%;background:#C6F432}
+.nb .read{display:grid;grid-template-columns:230px minmax(0,1fr) 200px;gap:40px;align-items:start}
+.nb .rail{position:sticky;top:64px;max-height:calc(100vh - 84px);overflow:auto;font-size:13.5px}
+.nb .rail h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)!important;margin:0 0 8px;font-weight:600}
+.nb .rail a{display:block;padding:6px 10px;border-radius:8px;color:var(--mu);line-height:1.4;cursor:pointer}.nb .rail a:hover{background:var(--s1);color:#fff;text-decoration:none}.nb .rail a.on{background:var(--soft);color:#fff;box-shadow:inset 2px 0 0 #C6F432}
+.nb .toc a{border-radius:0;border-left:1px solid var(--ln);padding:4px 0 4px 12px}.nb .toc a.on{box-shadow:none;background:none;border-color:#C6F432;color:#fff}
+.nb article{max-width:70ch;font-size:16px;line-height:1.7;color:#eaedf1}
+.nb .back{display:inline-block;color:var(--mu);font-size:14px;margin-bottom:12px;cursor:pointer}.nb .back:hover{color:#fff;text-decoration:none}
+.nb article h1{font-size:28px;line-height:1.25;margin:4px 0 10px;color:#fff}
+.nb article h2{font-size:20px;margin:34px 0 12px;scroll-margin-top:70px}
+.nb .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mu)}
+.nb .bx{margin:26px 0 0;background:var(--soft);border:1px solid var(--ln);border-left:3px solid #C6F432;border-radius:10px;padding:16px 20px;scroll-margin-top:70px}.nb .bx b.l{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#C6F432;margin-bottom:4px}.nb .bx ul{margin:4px 0 0;padding-left:20px}
+.nb ol.steps{list-style:none;padding:0;margin:0;counter-reset:s;display:flex;flex-direction:column;gap:12px}
+.nb ol.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:12px}
+.nb ol.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--s1);border:1px solid var(--ln);display:grid;place-items:center;font-size:13px;font-weight:600}.nb ol.steps b{display:block}
+.nb .ex{background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:14px 18px;margin-bottom:10px}.nb .ex b{display:block;margin-bottom:2px}.nb .ex .vd{color:var(--mu);font-size:14.5px;margin-top:6px}
+.nb ul.plain{margin:0;padding-left:20px}.nb ul.plain li{margin-bottom:6px}
+.nb .links{display:flex;flex-direction:column;gap:8px}.nb .links a{display:flex;justify-content:space-between;gap:12px;background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:12px 16px;cursor:pointer;color:#eaedf1}.nb .links a:hover{border-color:#C6F432;text-decoration:none}.nb .links small{color:var(--mu);white-space:nowrap}
+.nb .yi{background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:12px 16px;margin-bottom:8px}.nb .yi b{color:#fff}.nb .yi div{color:var(--mu);font-size:14px}
+.nb .pager{display:flex;justify-content:space-between;gap:12px;margin-top:40px}.nb .pager a{flex:1;border:1px solid var(--ln);border-radius:10px;padding:12px 16px;font-size:14px;cursor:pointer;color:#eaedf1}.nb .pager a small{display:block;color:var(--mu)}.nb .pager a:last-child{text-align:right}.nb .pager a:hover{border-color:#C6F432;text-decoration:none}
+.nb .chinfo{margin-top:22px}
+@media(max-width:1100px){.nb .read{grid-template-columns:200px minmax(0,1fr)}.nb .toc{display:none}}
+@media(max-width:760px){.nb .read{grid-template-columns:1fr}.nb .rail{display:none}.nb article h1{font-size:23px}}
 </style>
 </head>
 <body>
@@ -174,6 +219,73 @@ function vidTitle(id){ const V = (D.deep || {})[id]; return V ? V.tieu_de : id; 
 function videoList(){ const by = {}; D.items.forEach(i => { const s = i.source || {}, id = vidOf(s.url) || s.title || '?'; (by[id] = by[id] || {id, src: s, list: []}).list.push(i); });
   Object.keys(D.deep || {}).forEach(id => { if (!by[id]){ const V = D.deep[id]; by[id] = {id, src: {title: V.tieu_de, channel: V.kenh, date: V.ngay, url: 'https://www.youtube.com/watch?v=' + id}, list: []}; } });
   return Object.values(by).sort((a, b) => String(b.src.date || '').localeCompare(String(a.src.date || ''))); }
+// ===== Kho kiến thức > Theo kênh / Theo video (kiểu mới) =====
+let NBS = '';
+const NB_AV = ['#C6F432', '#7fd1ff', '#ffb36b', '#f28bd1', '#9b8cff', '#6be3c1', '#ffd86b', '#ff8a8a'];
+const nbAv = s => NB_AV[[...String(s)].reduce((h, c) => h + c.charCodeAt(0), 0) % NB_AV.length];
+const nbStg = k => { const S = D.system || {}; const g = (S.giai_doan || []).concat(S.lop_nen || []).find(x => x.key === k); return g ? g.ten.split(':')[0] : (k || ''); };
+function nbVids(){ return videoList().map(g => Object.assign({}, g, {V: (D.deep || {})[g.id] || {}})).sort((a, b) => String(b.src.date || b.V.ngay || '').localeCompare(String(a.src.date || a.V.ngay || ''))); }
+function nbCard(g){
+  const V = g.V || (D.deep || {})[g.id] || {}, ok = g.list.filter(i => i.status === 'approved').length, nw = g.list.filter(i => i.status === 'new').length;
+  const yt = /^[\w-]{11}$/.test(g.id);
+  return '<a class="vc" data-nbv="' + esc(g.id) + '">' + (yt ? '<div class="th"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + esc(g.id) + '/mqdefault.jpg">' + (V.do_dai ? '<span class="dur">' + esc(V.do_dai) + '</span>' : '') + '</div>' : '') +
+    '<div class="cb"><div class="row"><span class="tg">' + esc(g.src.channel || V.kenh || 'Video') + '</span>' + (V.giai_doan ? '<span class="tg">' + esc(nbStg(V.giai_doan)) + '</span>' : '') +
+    (nw ? '<span class="sx nw">' + nw + ' chờ duyệt</span>' : ok ? '<span class="sx ok">' + ok + ' ý đã duyệt</span>' : '<span class="sx">' + (V.tom_tat ? 'Đã phân tích' : 'Chưa phân tích sâu') + '</span>') + '</div>' +
+    '<h3>' + esc(g.src.title || V.tieu_de || g.id) + '</h3>' + (V.tom_tat ? '<p>' + esc(V.tom_tat) + '</p>' : '') +
+    ((V.ap_dung || [])[0] ? '<div class="rule"><b>Áp dụng:</b> ' + esc(V.ap_dung[0]) + '</div>' : '') + '</div></a>';
+}
+// dải kênh + lưới video (cur = kênh đang chọn, '' = tất cả)
+function nbChannels(cur){
+  const all = nbVids(), by = {}; all.forEach(g => { const k = g.src.channel || g.V.kenh || 'Không rõ kênh'; (by[k] = by[k] || []).push(g); });
+  (D.sources || []).forEach(s => { if (!Object.keys(by).some(k => k.toLowerCase().includes(String(s.name).toLowerCase()) || String(s.name).toLowerCase().includes(k.toLowerCase()))) by[s.name] = by[s.name] || []; });
+  const names = Object.keys(by).sort((a, b) => by[b].length - by[a].length), mx = Math.max(1, ...names.map(k => by[k].length));
+  const L = cur ? (by[cur] || all.filter(g => String(g.src.channel || '').toLowerCase().includes(cur.toLowerCase()))) : all;
+  return '<div class="nb"><div class="lh"><div><h1>' + (cur ? esc(cur) : 'Kênh &amp; video') + '</h1><p>' + (cur ? L.length + ' video của kênh. Bấm một thẻ để đọc phân tích đầy đủ và các ý rút ra.' : names.length + ' kênh, ' + all.length + ' video đã học. Chọn một kênh để xem video và phân tích kênh.') + '</p></div></div>' +
+    '<div class="chs">' + names.map(k => { const ok = by[k].reduce((t, g) => t + g.list.filter(i => i.status === 'approved').length, 0), nw = by[k].reduce((t, g) => t + g.list.filter(i => i.status === 'new').length, 0);
+      return '<button class="ch' + (cur === k ? ' on' : '') + '" data-ch="' + esc(k) + '"><div class="t"><span class="av" style="background:' + nbAv(k) + '">' + esc(k.trim().charAt(0).toUpperCase()) + '</span><b>' + esc(k) + '</b></div><small>' + by[k].length + ' video · ' + ok + ' ý đã duyệt' + (nw ? ' · ' + nw + ' chờ duyệt' : '') + '</small><div class="pb2"><i style="width:' + Math.round(100 * by[k].length / mx) + '%"></i></div></button>'; }).join('') + '</div>' +
+    (cur ? '<div class="filters"><button class="f on" id="chback">' + esc(cur) + ' ✕</button></div>' : '') +
+    (L.length ? '<div class="grid">' + L.map(nbCard).join('') + '</div>' : '<p class="muted">Kênh này chưa có video nào được học.</p>') + '</div>';
+}
+// Theo video: lọc theo giai đoạn
+function nbVideos(){
+  const S = D.system || {}, st = (S.giai_doan || []).concat(S.lop_nen || []), all = nbVids();
+  const inS = (g, k) => g.V.giai_doan === k || (g.V.giai_doan_phu || []).includes(k);
+  const L = all.filter(g => !NBS || inS(g, NBS));
+  const ch = (k, l, n) => '<button class="f' + (NBS === k ? ' on' : '') + '" data-nbs="' + esc(k) + '">' + esc(l) + '<span class="n">' + n + '</span></button>';
+  return '<div class="nb"><div class="lh"><div><h1>Theo video</h1><p>Mỗi thẻ là một video đã học. Bấm vào để đọc: video đi qua những ý gì, dạy gì, áp dụng cho LIGHTSOUL ra sao, nối với video nào.</p></div><span class="tg">' + L.length + ' video</span></div>' +
+    '<div class="filters">' + ch('', 'Tất cả', all.length) + st.map(g => [g.key, (g.so ? g.so + '. ' : '') + g.ten.split(':')[0], all.filter(x => inS(x, g.key)).length]).filter(x => x[2]).map(x => ch(x[0], x[1], x[2])).join('') + '</div>' +
+    '<div class="grid">' + L.map(nbCard).join('') + '</div></div>';
+}
+// trang đọc một video
+function nbRead(g){
+  const V = (D.deep || {})[g.id] || {}, SL = {new: 'Chờ duyệt', approved: 'Đã duyệt', duplicate: 'Trùng skill', rejected: 'Đã bỏ'};
+  const all = nbVids(), chn = g.src.channel || V.kenh || '', same = CH ? all.filter(x => (x.src.channel || x.V.kenh || '') === chn) : all.filter(x => x.V.giai_doan && x.V.giai_doan === V.giai_doan);
+  const rail = (same.length ? same : all), ix = rail.findIndex(x => x.id === g.id), prev = rail[ix - 1], next = rail[ix + 1];
+  const sec = [], add = (id, t, h) => { if (h) sec.push([id, t, h]); };
+  add('nb-tt', 'Tóm tắt', V.tom_tat ? '<div class="bx" id="nb-tt" style="margin-top:0"><b class="l">Tóm tắt</b>' + esc(V.tom_tat) + '</div>' : '<p class="muted" id="nb-tt">Chưa có bản phân tích sâu cho video này. Nhắn Claude "phân tích sâu video mới".</p>');
+  add('nb-ct', 'Video đi qua những ý gì', (V.cau_truc || []).length ? '<h2 id="nb-ct">Video đi qua những ý gì</h2><ol class="steps">' + V.cau_truc.map(x => '<li><div><b>' + esc(x.phan) + '</b>' + esc(x.noi_dung) + '</div></li>').join('') + '</ol>' : '');
+  add('nb-bh', 'Bài học', (V.bai_hoc || []).length ? '<h2 id="nb-bh">Video dạy gì: các bài học</h2>' + V.bai_hoc.map((x, n) => '<div class="ex"><b>' + (n + 1) + '. ' + esc(x.y) + '</b>' + esc(x.giai_thich) + (x.vi_du ? '<div class="vd">Ví dụ trong video: ' + esc(x.vi_du) + '</div>' : '') + '</div>').join('') : '');
+  add('nb-tn', 'Thuật ngữ', (V.thuat_ngu || []).length ? '<h2 id="nb-tn">Thuật ngữ và khung trong video</h2><ul class="plain">' + V.thuat_ngu.map(x => '<li><b>' + esc(x.ten) + ':</b> ' + esc(x.nghia) + '</li>').join('') + '</ul>' : '');
+  add('nb-sl', 'Sai lầm cần tránh', (V.sai_lam || []).length ? '<h2 id="nb-sl">Sai lầm video cảnh báo</h2><ul class="plain">' + V.sai_lam.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '');
+  add('nb-ad', 'Áp dụng cho LIGHTSOUL', (V.ap_dung || []).length ? '<div class="bx" id="nb-ad"><b class="l">Áp dụng cho LIGHTSOUL</b><ul>' + V.ap_dung.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '');
+  add('nb-dg', 'Đánh giá', V.danh_gia || V.nguoi_noi_ban_gi ? '<h2 id="nb-dg">Đánh giá cho LIGHTSOUL</h2>' + (V.danh_gia ? '<p>' + esc(V.danh_gia) + '</p>' : '') + (V.nguoi_noi_ban_gi ? '<p class="muted" style="font-size:14.5px"><b>Người nói bán gì:</b> ' + esc(V.nguoi_noi_ban_gi) + '</p>' : '') : '');
+  add('nb-y', 'Ý rút ra', g.list.length ? '<h2 id="nb-y">Ý kiến thức rút ra từ video này (' + g.list.length + ')</h2>' + g.list.map(i => '<div class="yi"><span class="chip' + (i.status === 'approved' ? ' ok' : i.status === 'duplicate' ? ' dup' : '') + '">' + (SL[i.status] || i.status) + '</span>' + (i.stage ? stgChip(i.stage, true) : '') + '<b style="display:block;margin-top:6px">' + esc(i.title) + '</b><div>' + esc(i.summary || '') + '</div>' + (i.matchSkill ? '<div style="margin-top:4px">So với skill: ' + esc(i.matchSkill) + '</div>' : '') + '</div>').join('') + '<p class="muted">Duyệt các ý mới ở mục "Duyệt".</p>' : '');
+  add('nb-lk', 'Video liên quan', (V.lien_ket || []).length ? '<h2 id="nb-lk">Liên kết với video khác</h2><div class="links">' + V.lien_ket.map(x => '<a data-nbv="' + esc(x.video) + '"><span>' + esc(vidTitle(x.video)) + '</span><small>' + esc(x.vi || '') + '</small></a>').join('') + '</div>' : '');
+  return '<div class="nb"><div class="read"><nav class="rail"><h4>' + esc(CH ? chn : (V.giai_doan ? nbStg(V.giai_doan) : 'Video')) + '</h4>' + rail.map(x => '<a data-nbv="' + esc(x.id) + '"' + (x.id === g.id ? ' class="on"' : '') + '>' + esc(x.src.title || x.V.tieu_de || x.id) + '</a>').join('') + '</nav>' +
+    '<article><a class="back" id="vback">' + (CH ? '← Kênh ' + esc(CH) : '← Tất cả video') + '</a><h1>' + esc(g.src.title || V.tieu_de || g.id) + '</h1>' +
+    '<div class="meta">' + [chn, g.src.date || V.ngay, V.do_dai].filter(Boolean).map(esc).join(' · ') + (g.src.url ? ' · <a href="' + esc(g.src.url) + '" target="_blank" rel="noopener">Xem trên YouTube ↗</a>' : '') + '</div>' +
+    '<div style="margin-top:10px">' + [V.giai_doan].concat(V.giai_doan_phu || []).filter(Boolean).map((k, n) => stgChip(k, n > 0)).join('') + '</div>' +
+    '<div style="margin-top:22px">' + sec.map(x => x[2]).join('') + '</div>' +
+    '<div class="pager">' + (prev ? '<a data-nbv="' + esc(prev.id) + '"><small>← Video trước</small>' + esc(prev.src.title || prev.id) + '</a>' : '<span></span>') + (next ? '<a data-nbv="' + esc(next.id) + '"><small>Video sau →</small>' + esc(next.src.title || next.id) + '</a>' : '<span></span>') + '</div></article>' +
+    '<nav class="rail toc"><h4>Trong trang này</h4>' + sec.map(x => '<a data-toc="' + x[0] + '">' + esc(x[1]) + '</a>').join('') + '</nav></div></div>';
+}
+function nbBind(){
+  document.querySelectorAll('[data-nbv]').forEach(e => e.onclick = ev => { ev.preventDefault(); const id = e.dataset.nbv; if (!videoList().some(x => x.id === id) && !(D.deep || {})[id]) return; TAB = 'videos'; VID = id; render(); window.scrollTo(0, 0); });
+  document.querySelectorAll('[data-nbs]').forEach(e => e.onclick = () => { NBS = e.dataset.nbs; render(); });
+  const toc = [...document.querySelectorAll('[data-toc]')];
+  toc.forEach(a => a.onclick = e => { e.preventDefault(); const t = $(a.dataset.toc); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  if (toc.length && 'IntersectionObserver' in window){ const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) toc.forEach(a => a.classList.toggle('on', a.dataset.toc === en.target.id)); }), {rootMargin: '-80px 0px -60% 0px'}); toc.forEach(a => { const t = $(a.dataset.toc); if (t) io.observe(t); }); }
+}
 function deepHTML(id){
   const V = (D.deep || {})[id]; if (!V) return '';
   const ul = a => (a && a.length) ? '<ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
@@ -504,27 +616,18 @@ function renderBody(){
       const L = ch[CH], src = srcOf(CH) || {}, A = src.analysis || {}, vs = vidsOf(L);
       const topics = {}; L.forEach(i => { const t = i.topic || 'Khác'; topics[t] = (topics[t] || 0) + 1; });
       const bars = Object.entries(topics).sort((a, b) => b[1] - a[1]).map(([t, n]) => '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:190px">' + esc(t) + '</span><div style="background:var(--acc);height:10px;border-radius:5px;width:' + Math.round(n / L.length * 100) * 2 + 'px"></div><span class="muted">' + n + ' ý</span></div>').join('');
-      v.innerHTML = '<button class="sec" id="chback" style="margin-bottom:12px">← Tất cả kênh</button>' +
-        '<div class="card"><h2>📁 ' + esc(CH) + '</h2>' + (src.url ? '<div class="muted"><a href="' + esc(src.url) + '" target="_blank" rel="noopener">' + esc(src.url) + '</a></div>' : '') +
-        '<div class="muted" style="margin:8px 0">' + vs.length + ' video đã học · ' + L.length + ' ý rút ra · ' + cn(L, 'new') + ' chờ duyệt · ' + cn(L, 'approved') + ' đã duyệt · ' + cn(L, 'duplicate') + ' trùng skill · ' + cn(L, 'rejected') + ' bỏ</div></div>' +
-        '<h2 style="margin:18px 0 8px">Video của kênh (' + vs.length + ')</h2>' +
-        '<div class="note" style="margin-bottom:12px">Bấm vào một video để đọc bản phân tích đầy đủ và các ý rút ra. Việc duyệt kiến thức làm ở thẻ "Chờ duyệt".</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">' +
-        (vs.map(g => { const id = vidOf(g.src.url), V = (D.deep || {})[id] || {};
-          return '<div class="card" data-cv="' + esc(id) + '" style="cursor:pointer;margin:0"><div><span class="chip">' + esc(g.src.date || '') + '</span>' + (V.do_dai ? '<span class="chip">' + esc(V.do_dai) + '</span>' : '') + '</div><div style="margin:6px 0">' + stgChip(V.giai_doan) + '</div><h3 style="margin:4px 0">' + esc(g.src.title || id) + '</h3><div class="muted">' + esc((V.tom_tat || '').slice(0, 170)) + (V.tom_tat ? '...' : '') + '</div><div style="margin-top:6px"><span class="chip ok">' + cn(g.list, 'new') + ' chờ duyệt</span><span class="chip dup">' + cn(g.list, 'duplicate') + ' trùng</span>' + (V.tom_tat ? '<span class="chip">có phân tích sâu</span>' : '<span class="chip">chưa có phân tích sâu</span>') + '</div></div>'; }).join('') || '<div class="card"><p class="muted">Chưa học video nào của kênh này.</p></div>') + '</div>' +
+      v.innerHTML = nbChannels(CH) + '<div class="chinfo"></div>' +
         '<div class="card" style="margin-top:18px"><h2>Phân tích kênh</h2>' + (A.tom_tat ? '<p>' + esc(A.tom_tat) + '</p>' : '<p class="muted">Chưa có bản phân tích kênh. Nhắn Claude "phân tích kênh mới" để bổ sung.</p>') +
         (A.chu_de ? '<h3>Chủ đề kênh hay nói</h3>' + li(A.chu_de) : '') + (A.the_manh ? '<h3>Điểm mạnh để học</h3>' + li(A.the_manh) : '') + (A.han_che ? '<h3>Hạn chế cần lưu ý</h3>' + li(A.han_che) : '') + (A.ap_dung ? '<div class="apply"><b>Áp dụng cho LIGHTSOUL:</b>' + li(A.ap_dung) + '</div>' : '') +
         '<h3>Phân bố chủ đề các ý đã rút</h3>' + (bars || '<p class="muted">Chưa có.</p>') + '</div>';
-      document.querySelectorAll('[data-cv]').forEach(e => e.onclick = () => { TAB = 'videos'; VID = e.dataset.cv; render(); window.scrollTo(0, 0); });
+      nbBind(); document.querySelectorAll('[data-ch]').forEach(e => e.onclick = () => { CH = e.dataset.ch; render(); window.scrollTo(0, 0); });
       document.querySelectorAll('[data-st]').forEach(e => e.onclick = () => { CST = e.dataset.st; render(); });
       document.querySelectorAll('[data-gv]').forEach(e => e.onclick = () => { CHV = e.dataset.gv; render(); });
       document.querySelectorAll('details[data-k]').forEach(e => e.addEventListener('toggle', () => { e.open ? OPEN.add(e.dataset.k) : OPEN.delete(e.dataset.k); }));
       bind();
       $('chback').onclick = () => { CH = ''; render(); };
     } else {
-      v.innerHTML = '<div class="note" style="margin-bottom:12px">Mỗi kênh là một thư mục. Bấm vào thư mục để duyệt kiến thức theo kỹ năng và xem phân tích kênh, từng video.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">' +
-        (names.map(n => { const L = ch[n], A = (srcOf(n) || {}).analysis || {};
-          return '<div class="card" data-ch="' + esc(n) + '" style="cursor:pointer;margin:0"><div style="font-size:34px">📁</div><h3 style="margin:4px 0">' + esc(n) + '</h3><div class="muted">' + vidsOf(L).length + ' video · ' + L.length + ' ý</div><div style="margin:8px 0"><span class="chip ok">' + cn(L, 'new') + ' mới</span><span class="chip dup">' + cn(L, 'duplicate') + ' trùng</span></div>' + (A.tom_tat ? '<div class="muted">' + esc(A.tom_tat.slice(0, 110)) + '...</div>' : '') + '</div>'; }).join('') || '<div class="card"><p class="muted">Chưa có kênh nào.</p></div>') + '</div>';
+      v.innerHTML = nbChannels(''); nbBind();
       document.querySelectorAll('[data-ch]').forEach(e => e.onclick = () => { CH = e.dataset.ch; render(); window.scrollTo(0, 0); });
     }
   } else if (TAB === 'system'){
@@ -609,14 +712,10 @@ function renderBody(){
     if (cur){
       const g = cur, A = ((D.sources.find(s => String(s.name).toLowerCase().includes(String((g.src.channel || '').split(' ')[0]).toLowerCase())) || {}).analysis || {}), VA = (A.videos || []).find(x => x.tieu_de && g.src.title && g.src.title.startsWith(x.tieu_de.slice(0, 30))) || {};
       const n = g.list.filter(i => i.status === 'new').length, d = g.list.filter(i => i.status === 'duplicate').length;
-      v.innerHTML = '<button class="sec" id="vback" style="margin-bottom:12px">' + (CH ? '← Quay lại kênh ' + esc(CH) : '← Tất cả kênh') + '</button><div class="card"><div><span class="chip">' + esc(g.src.channel || '') + '</span><span class="chip">' + esc(g.src.date || '') + '</span><span class="chip ok">' + n + ' mới</span><span class="chip dup">' + d + ' trùng skill</span></div>' +
-        '<h2 style="margin-top:8px">' + (g.src.url ? '<a href="' + esc(g.src.url) + '" target="_blank" rel="noopener">' + esc(g.src.title || g.src.url) + '</a>' : esc(g.src.title || 'Không rõ nguồn')) + '</h2>' +
-        (D.deep && D.deep[g.id] ? deepHTML(g.id) : (VA.tom_tat ? '<p>' + esc(VA.tom_tat) + '</p>' : '<p class="muted">Chưa có bản phân tích sâu cho video này. Nhắn Claude "phân tích sâu video mới".</p>')) + '</div>' +
-        '<div class="card"><h2>Ý kiến thức rút ra từ video này (' + g.list.length + ')</h2><table><tr><th style="width:130px">Trạng thái</th><th>Ý rút ra</th><th style="width:200px">So với skill</th></tr>' + g.list.map(i => '<tr><td><span class="' + SC[i.status] + '">' + SL[i.status] + '</span>' + (i.stage ? '<div style="margin-top:4px">' + stgChip(i.stage, true) + '</div>' : '') + '</td><td><b>' + esc(i.title) + '</b><div class="muted">' + esc(i.summary) + '</div></td><td class="muted">' + esc(i.matchSkill ? i.matchSkill + ': ' : '') + esc(i.matchNote || '') + '</td></tr>').join('') + '</table></div>';
+      v.innerHTML = nbRead(g); nbBind();
       $('vback').onclick = () => { VID = ''; TAB = 'channels'; render(); window.scrollTo(0, 0); };
     } else {
-      v.innerHTML = '<div class="note" style="margin-bottom:12px">Mỗi thẻ là một video đã học. Bấm vào thẻ để đọc bản giảng giải đầy đủ: video nói về gì, đi qua những ý nào, dạy gì, áp dụng ra sao và nối với video nào.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">' +
-        (vl.map(g => { const V = (D.deep || {})[g.id] || {}; return '<div class="card" data-vid="' + esc(g.id) + '" style="cursor:pointer;margin:0"><div><span class="chip">' + esc(g.src.channel || '') + '</span><span class="chip">' + esc(g.src.date || '') + '</span></div><div style="margin:6px 0">' + stgChip(V.giai_doan) + '</div><h3 style="margin:4px 0">' + esc(g.src.title || g.id) + '</h3><div class="muted">' + esc((V.tom_tat || '').slice(0, 170)) + (V.tom_tat ? '...' : '') + '</div><div style="margin-top:6px"><span class="chip ok">' + g.list.filter(i => i.status === 'new').length + ' mới</span><span class="chip dup">' + g.list.filter(i => i.status === 'duplicate').length + ' trùng</span></div></div>'; }).join('') || '<div class="card"><p class="muted">Chưa học video nào.</p></div>') + '</div>';
+      v.innerHTML = nbVideos(); nbBind();
     }
   } else if (TAB === 'auto'){
     v.innerHTML = '<div class="card"><h2>Tự động hằng tuần và hằng ngày</h2><div id="autost" class="muted">Đang kiểm tra kết nối...</div></div><div id="autoact"></div>';
