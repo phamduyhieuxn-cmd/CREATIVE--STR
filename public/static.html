@@ -41,6 +41,9 @@ td{border:1px solid var(--line);padding:7px 9px;vertical-align:top}
 .tag.g{background:#E2F4EA;color:var(--ok)}
 .tag.r{background:#FDE7DD;color:var(--warn)}
 .tag.y{background:#FFF1CC;color:#8A6100}
+.ico{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--acc);font-size:12.5px;font-weight:700;text-decoration:none;cursor:pointer}
+.ico:hover{border-color:var(--acc2)}
+.ico.dk{background:rgba(0,0,0,.6);border-color:transparent;color:#fff;width:30px;padding:0;justify-content:center;border-radius:50%}
 .dgrid{display:grid;grid-template-columns:minmax(250px,340px) minmax(0,1fr);gap:18px;align-items:start}
 .dleft{position:sticky;top:10px}
 @media(max-width:900px){.dgrid{grid-template-columns:1fr}.dleft{position:static}}
@@ -551,14 +554,27 @@ function adLinks(x){
 const LBTN = 'display:inline-flex;align-items:center;background:#fff;color:var(--acc);border:1px solid var(--acc);padding:7px 12px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none';
 const imgName = (x, i) => String((x && (x.source || (x.fb && x.fb.page_name) || x.title)) || 'ad').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40).toLowerCase() + '-' + String(x && x.id || '').slice(-6) + '-' + (i + 1) + '.jpg';
 async function dlImages(id, btn){
-  const old = btn ? btn.textContent : '';
+  const old = btn ? btn.innerHTML : '';
   try{
     if (btn){ btn.disabled = true; btn.textContent = 'Đang tải...'; }
     const x = await fullOf(id); const ims = (x.images && x.images.length ? x.images : x.thumbs) || [];
     for (let i = 0; i < ims.length; i++){ const a = document.createElement('a'); a.href = ims[i].d; a.download = imgName(x, i); document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 350)); }
     if (btn) btn.textContent = 'Đã tải ' + ims.length + ' ảnh';
   }catch(e){ if (btn) btn.textContent = 'Không tải được'; }
-  if (btn) setTimeout(() => { btn.disabled = false; btn.textContent = old; }, 2500);
+  if (btn) setTimeout(() => { btn.disabled = false; btn.innerHTML = old; }, 2500);
+}
+const ICO_DL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
+// 5 tầng nhận thức xếp theo phễu (skill copy-research-voice / static-ads)
+const AW_INFO = {
+  'Unaware': ['Đầu', 'Chưa biết mình có vấn đề'],
+  'Problem aware': ['Đầu', 'Biết vấn đề, chưa biết cách giải'],
+  'Solution aware': ['Giữa', 'Biết loại giải pháp, chưa biết sản phẩm này'],
+  'Product aware': ['Giữa', 'Biết sản phẩm, chưa chắc mua'],
+  'Most aware': ['Đáy', 'Sẵn sàng mua, chỉ cần ưu đãi hoặc lý do chốt']
+};
+function awLadder(aw){
+  return '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px">' + AW.map(k => { const on = k === aw, f = AW_INFO[k][0];
+    return '<div title="' + E(AW_INFO[k][1]) + '" style="border:1px solid ' + (on ? 'var(--acc)' : 'var(--line)') + ';background:' + (on ? 'var(--acc)' : (f === 'Đầu' ? '#F7F5FC' : f === 'Giữa' ? '#F1EEFA' : '#E9E4F7')) + ';color:' + (on ? '#fff' : 'var(--mut)') + ';border-radius:8px;padding:5px 4px;text-align:center;font-size:11px;line-height:1.25"><div style="font-weight:800">' + E(k) + '</div><div style="opacity:.85">' + f + ' phễu</div></div>'; }).join('') + '</div>';
 }
 function renderLib(){
   const b = $('s_lib');
@@ -638,7 +654,7 @@ function sQuick(id){
     (flags ? '<div style="margin-bottom:8px">' + flags + '</div>' : '') + metHtml +
     '<div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:10px">' +
     card('Tầng nhận thức', aw, (nAw ? nAw + ' ad ảnh khác cùng tầng' : '') + ((a.awareness_reason || st.aw_why) ? (nAw ? '<br>' : '') + E(sTr(a.awareness_reason || st.aw_why, 110)) : '')) +
-    card('Mức phễu', st.funnel || '', st.spectrum ? 'Đầu phổ: ' + E(st.spectrum) : '') + '</div>' +
+    card('Mức phễu', (st.funnel || (AW_INFO[aw] ? AW_INFO[aw][0] : '')) ? (st.funnel || AW_INFO[aw][0]) + ' phễu' + (aw ? ' · ' + aw : '') : '', (AW_INFO[aw] ? E(AW_INFO[aw][1]) : '') + (st.spectrum ? (AW_INFO[aw] ? '<br>' : '') + 'Đầu phổ: ' + E(st.spectrum) : '')) + '</div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' +
     card('Format', fmt, nFmt ? nFmt + ' ad ảnh khác cùng format' : '', fitC ? '<div style="font-size:11px;font-weight:800;margin-top:4px;color:' + fitC + '">HỢP ' + E(fitL.toUpperCase()) + ' VỚI TẦNG NÀY</div>' : '') +
     card('Angle (lý do mua)', ang, nAng ? nAng + ' ad ảnh khác có angle gần giống' : 'Chưa thấy ad ảnh khác cùng angle') +
@@ -760,8 +776,10 @@ function detailBody(x){
   ])));
   // 2. Mức phễu và đầu phổ
   const spec = NOV(st.spectrum);
-  add('funnel', 'Phễu', dSec(2, 'funnel', 'Mức phễu và đầu phổ', 'static-ads mục 2', kv([
-    ['Mức phễu', T(st.funnel)],
+  const aw2 = NOV(st.aw || tg.awareness), awI = AW_INFO[aw2];
+  add('funnel', 'Phễu', dSec(2, 'funnel', 'Mức phễu, tầng nhận thức và đầu phổ', 'static-ads mục 2', kv([
+    ['Mức phễu', (T(st.funnel) || (awI ? E(awI[0]) : '')) ? '<b>' + (T(st.funnel) || E(awI[0])) + ' phễu</b>' + (aw2 ? ' · <span class="tag">' + E(aw2) + '</span>' : '') + (awI ? '<span class="muted">' + E(awI[1]) + '</span>' : '') + (awI && NOV(st.funnel) && awI[0] !== NOV(st.funnel) ? '<div class="muted" style="margin-top:3px">Lưu ý: tầng ' + E(aw2) + ' thường thuộc ' + E(awI[0].toLowerCase()) + ' phễu, khác mức phễu đã chấm.</div>' : '') + (aw2 ? awLadder(aw2) : '') : ''],
+    ['Vì sao ở tầng này', T(st.aw_why || a.awareness_reason)],
     ['Đầu phổ', spec ? '<span class="tag">' + E(spec) + '</span>' + (spec === 'Tò mò' ? ' <span class="muted">cần primary text dài hoặc landing giáo dục</span>' : ' <span class="muted">người lạ nhìn 3-4 giây phải biết bán gì</span>') : '<span class="tag y">Chưa rõ, dễ rơi vào vùng lưng chừng</span>'],
     ['Bước sau cú bấm', T(st.landing)]
   ])));
@@ -830,11 +848,16 @@ async function renderDetail(b){
   // cột trái: ảnh và chữ gốc (dính khi cuộn)
   const ims = ((x.images || []).length ? x.images : (x.thumbs || []));
   const lk = adLinks(x);
-  let L1 = '<div class="dleft"><div class="card" style="padding:12px">' + (ims.length ? '<div style="max-height:70vh;overflow-y:auto">' + ims.map((im, i) => '<div style="position:relative"><img src="' + E(im.d) + '" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:6px" alt=""><a href="' + E(im.d) + '" download="' + E(imgName(x, i)) + '" style="position:absolute;right:6px;top:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:3px 9px;border-radius:99px;text-decoration:none">Tải ảnh ' + (ims.length > 1 ? (i + 1) : '') + '</a></div>').join('') + '</div>' : '<div class="muted">Chưa có ảnh</div>') +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + (ims.length ? '<button class="sec" id="ldl">Tải ' + (ims.length > 1 ? 'cả ' + ims.length + ' ảnh' : 'ảnh') + '</button>' : '') + (lk.lib ? '<a style="' + LBTN + '" href="' + E(lk.lib) + '" target="_blank" rel="noopener">Xem ad trên Meta ↗</a>' : '') + (lk.land ? '<a style="' + LBTN + '" href="' + E(lk.land) + '" target="_blank" rel="noopener">Trang đích ↗</a>' : '') + '</div>';
+  // cột ảnh: hàng biểu tượng phía trên (tải ảnh, link ad, trang đích, ngày thêm vào kho), mỗi ảnh có biểu tượng tải riêng
+  const added = x.date || (x.savedAt ? new Date(x.savedAt).toISOString().slice(0, 10) : '');
+  const addedTxt = added ? added.split('-').reverse().join('/') : '';
+  let L1 = '<div class="dleft"><div class="card" style="padding:12px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">' +
+    (ims.length ? '<button class="ico" id="ldl" title="Tải ' + (ims.length > 1 ? 'cả ' + ims.length + ' ảnh' : 'ảnh') + ' về máy" aria-label="Tải ảnh về máy">' + ICO_DL + (ims.length > 1 ? '<span>' + ims.length + '</span>' : '') + '</button>' : '') +
+    (lk.lib ? '<a class="ico" href="' + E(lk.lib) + '" target="_blank" rel="noopener" title="Xem ad trên Meta Ads Library">Meta ↗</a>' : '') +
+    (lk.land ? '<a class="ico" href="' + E(lk.land) + '" target="_blank" rel="noopener" title="Mở trang đích của ad">Trang đích ↗</a>' : '') +
+    (addedTxt ? '<span class="muted" style="margin-left:auto">Thêm vào kho: ' + E(addedTxt) + '</span>' : '') + '</div>' +
+    (ims.length ? '<div style="max-height:72vh;overflow-y:auto">' + ims.map((im, i) => '<div style="position:relative"><img src="' + E(im.d) + '" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:6px" alt=""><a class="ico dk" href="' + E(im.d) + '" download="' + E(imgName(x, i)) + '" title="Tải ảnh ' + (i + 1) + '" aria-label="Tải ảnh ' + (i + 1) + '" style="position:absolute;right:6px;top:6px">' + ICO_DL + '</a></div>').join('') + '</div>' : '<div class="muted">Chưa có ảnh</div>');
   if (x.transcript) L1 += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:13px">Chữ trên ảnh</summary><div class="pre">' + E(x.transcript) + '</div></details>';
-  if (x.ptext) L1 += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:13px">Primary text / landing</summary><div class="pre">' + E(x.ptext) + '</div></details>';
-  if (x.notes) L1 += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:13px">Ghi chú người nhập</summary><div class="pre">' + E(x.notes) + '</div></details>';
   L1 += '</div></div>';
   // cột phải: đầu trang, checklist, 9 mục, phân tích sâu, thẻ kho
   let R = '<div style="min-width:0"><div class="card" style="margin-bottom:10px"><div style="font-weight:800;font-size:18px;line-height:1.35">' + E(NOV(sa.tieu_de_ngan) || x.title || x.id) + '</div>' +
