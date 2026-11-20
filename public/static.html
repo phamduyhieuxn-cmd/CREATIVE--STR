@@ -209,6 +209,18 @@ table.mx2 tr.mxsum td{background:transparent;color:#9A9A9A;font-size:13px;font-w
 .trn{width:100%;border-collapse:collapse}.trn td{border:0!important;border-bottom:1px solid #262626!important;padding:6px 4px!important;vertical-align:top;font-size:14.5px}
 .trn .vi{color:#F2F2F2;font-weight:600}.trn .goc{color:#8A8A8A;font-size:12.5px;margin-top:2px}
 .trn .an{color:#C6F432;font-size:12px;font-weight:800;padding-top:10px!important}
+/* ===== Phân tích chi tiết theo bước (20/11) ===== */
+.stp{display:flex;gap:6px;flex-wrap:wrap;padding:6px;background:#141414;border:1px solid #2A2A2A;border-radius:16px;margin:0 0 12px;position:sticky;top:0;z-index:5}
+.stp button{flex:1 1 150px;border:0;background:none;color:#9A9A9A;padding:9px 12px;border-radius:12px;cursor:pointer;font:inherit;text-align:left}
+.stp button b{display:block;color:#F2F2F2;font-size:14.5px}.stp button span{font-size:12px}
+.stp button:hover{background:#1E1E1E}
+.stp button.on{background:#C6F432;color:#1B1F10}.stp button.on b{color:#0E0E0E}
+.stq{border-left:3px solid #C6F432;background:#1B1F10;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:14.5px}
+.stq b{color:#C6F432}
+.pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:12px;align-items:start}
+.pg>details.dsec{margin:0}.pg>.full{grid-column:1/-1}
+@media(max-width:700px){.pg{grid-template-columns:1fr}}
+.stnav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -1026,6 +1038,7 @@ function fieldHtml(f, v){
   const c = f.t === 's' ? '<select id="' + id + '"><option value=""></option>' + f.o.map(o => '<option' + (v === o ? ' selected' : '') + '>' + E(o) + '</option>').join('') + '</select>' : '<input type="text" id="' + id + '" value="' + E(v || '') + '">';
   return '<div><label for="' + id + '">' + E(f.l) + '</label>' + c + '</div>';
 }
+const DSTEP = {tab: 'tq'};
 async function renderDetail(b){
   b.innerHTML = '<div class="card muted">Đang tải ad...</div>';
   let x;
@@ -1035,7 +1048,7 @@ async function renderDetail(b){
   const cpN = (a.compliance || []).filter(Boolean).length;
   const stState = x.st ? (st.draft ? '<span class="tag r">' + (isClaude(x) ? 'Claude chấm, chờ duyệt' : 'Gemini nháp, chờ duyệt') + '</span>' : '<span class="tag g">Đã duyệt</span>') : '<span class="tag y">Chưa chấm</span>';
   const stat = NOV(st.status);
-  let h = '<div class="bar"><button class="sec" id="lback">← Quay lại kho</button><button class="pri" id="lsave">Lưu thẻ và đánh dấu đã duyệt</button><button class="sec" id="lre">Gemini chấm lại</button><button class="sec del" id="ldel">Xóa ad</button></div><div id="ldm"></div><div id="lsm"></div>';
+  let h = '<div class="bar"><button class="sec" id="lback">← Quay lại kho</button><button class="pri" id="lsave">Lưu thẻ và đánh dấu đã duyệt</button>' + (isClaude(x) ? '' : '<button class="sec" id="lre">Gemini chấm lại</button>') + '<button class="sec del" id="ldel">Xóa ad</button></div><div id="ldm"></div><div id="lsm"></div>';
   // cột trái: ảnh và chữ gốc (dính khi cuộn)
   const ims = ((x.images || []).length ? x.images : (x.thumbs || []));
   const lk = adLinks(x);
@@ -1058,16 +1071,33 @@ async function renderDetail(b){
     (a.key_factor ? '<div class="dcall"><b>Vì sao hiệu quả:</b> ' + E(a.key_factor) + '</div>' : '') +
     (x.st || (x.analysis && x.analysis.static) ? detailChecklist(x) : '<div class="muted">Ad này chưa được chấm. Bấm "Gemini chấm lại", hoặc "Copy lệnh cho Claude (Cowork)" ở tab Kho.</div>') + '</div>';
   const secs = detailBody(x);
-  R += detailDash(x);
-  if (secs.length) R += '<div class="dtoc">' + secs.map(q => '<button data-ds="' + q[0] + '">' + E(q[1]) + '</button>').join('') + '<button data-ds="deep">Áp dụng LIGHTSOUL</button>' + '</div>' + secs.map(q => q[2]).join('');
-  R += '<details class="dsec" id="ds_deep" open><summary><span class="dn">★</span>Áp dụng cho sản phẩm LIGHTSOUL<span class="dsrc">cơ chế chuyển giao · production mục 13</span></summary><div class="dbody">' + applyHtml(x) + '</div></details>';
+  const R_DASH = detailDash(x).replace('<details class="dsec"', '<details class="dsec full"');
+  // Chia theo các bước của quy trình chấm ad ảnh (skill static-ads, "định dạng trả lời"): mỗi bước trả lời một câu hỏi
+  const SM = {}; secs.forEach(q => { SM[q[0]] = q[2]; });
+  const apply = '<details class="dsec full" id="ds_deep" open><summary><span class="dn">★</span>Áp dụng cho sản phẩm LIGHTSOUL<span class="dsrc">cơ chế chuyển giao · production mục 13</span></summary><div class="dbody">' + applyHtml(x) + '</div></details>';
+  const STEPS = [
+    ['tq', 'Tổng quan', 'điểm và checklist', 'Ad này mạnh, yếu ở đâu, nhìn một lần là biết.', [R_DASH]],
+    ['ai', '1. Nói với ai', 'tầng nhận thức, phễu', 'Ad nói với ai, họ đang ở tầng nhận thức nào, ad đứng ở đâu trong phễu?', ['funnel', 'aw']],
+    ['cc', '2. Bán bằng gì', 'concept, offer, format', 'Concept là gì: persona, angle (lý do mua), offer, format và khối?', ['concept']],
+    ['an', '3. Ảnh làm việc', 'dừng cuộn, đọc, tin', 'Ảnh có dừng cuộn được không, người lạ hiểu ngay không, mắt đi đâu, có gì để tin?', ['stranger', 'proof', 'lop', 'eye']],
+    ['dg', '4. Đánh giá', 'mạnh, yếu, rủi ro', 'Điều gì làm ad thắng, điều gì kéo ad xuống, rủi ro gì cần tránh?', ['eval']],
+    ['ad', '5. Áp dụng', 'biến thể, LIGHTSOUL', 'Học được gì và làm gì tiếp cho Đèn Mây Xoay, Spacelamp?', ['var', 'APPLY']]
+  ];
+  const FULL = {lop: 1, var: 1, eval: 1, eye: 1, concept: 1};
+  const panel = (st0, si) => { let c = 0; return st0[4].map(k => k === R_DASH ? R_DASH : k === 'APPLY' ? apply : SM[k] ? (FULL[k] ? SM[k].replace('<details class="dsec"', '<details class="dsec full"') : SM[k]) : '').join('').replace(/<span class="dn">[^<]*<\/span>/g, () => '<span class="dn" style="width:auto;padding:0 7px;border-radius:99px">' + (si ? si + '.' + (++c) : '★') + '</span>'); };
+  const cur = STEPS.some(t => t[0] === DSTEP.tab) ? DSTEP.tab : 'tq';
+  R += '<div class="stp">' + STEPS.map(t => '<button data-step="' + t[0] + '"' + (t[0] === cur ? ' class="on"' : '') + '><b>' + E(t[1]) + '</b><span>' + E(t[2]) + '</span></button>').join('') + '</div>' +
+    STEPS.map((t, i) => '<div class="stpane' + (t[0] === cur ? '' : ' hidden') + '" data-pane="' + t[0] + '"><div class="stq"><b>Câu hỏi của bước:</b> ' + E(t[3]) + '</div><div class="pg">' + panel(t, i) + '</div>' +
+      '<div class="stnav">' + (i ? '<button class="sec" data-go="' + STEPS[i - 1][0] + '">← ' + E(STEPS[i - 1][1]) + '</button>' : '<span></span>') + (i < STEPS.length - 1 ? '<button class="pri" data-go="' + STEPS[i + 1][0] + '">' + E(STEPS[i + 1][1]) + ' →</button>' : '') + '</div></div>').join('');
   R += '<details class="dsec hidden" id="ds_tag" open><summary><span class="dn">⚙</span>Thẻ kho (sửa rồi bấm "Lưu thẻ và đánh dấu đã duyệt" ở trên)<span class="dsrc">library mục 7</span></summary><div class="dbody">';
   let g = '';
   F.forEach(f => { if (f.g !== g){ if (g) R += '</div>'; g = f.g; R += '<h3>' + E(g) + '</h3><div class="row">'; } R += fieldHtml(f, st[f.k]); });
   R += '</div></div></details></div>';
   h += '<div class="dgrid">' + L1 + R + '</div>';
   b.innerHTML = h;
-  b.querySelectorAll('[data-ds]').forEach(btn => btn.onclick = () => { const d = document.getElementById('ds_' + btn.dataset.ds); if (d){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); } });
+  const goStep = k => { DSTEP.tab = k; b.querySelectorAll('[data-step]').forEach(z => z.classList.toggle('on', z.dataset.step === k)); b.querySelectorAll('[data-pane]').forEach(z => z.classList.toggle('hidden', z.dataset.pane !== k)); const bar = b.querySelector('.stp'); if (bar && bar.getBoundingClientRect().top < 0) bar.scrollIntoView({block: 'start'}); };
+  b.querySelectorAll('[data-step]').forEach(z => z.onclick = () => goStep(z.dataset.step));
+  b.querySelectorAll('[data-go]').forEach(z => z.onclick = () => goStep(z.dataset.go));
   $('lback').onclick = () => { L.open = null; renderLib(); };
   if ($('ldl')) $('ldl').onclick = e => dlImages(x.id, e.currentTarget);
   $('ltag').onclick = () => { const d = $('ds_tag'), on = d.classList.toggle('hidden') === false; $('ltag').classList.toggle('on', on); if (on){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); } };
@@ -1086,7 +1116,7 @@ async function renderDetail(b){
     if (!confirm('Xóa ad này khỏi kho chung? Không hoàn tác được.')) return;
     try{ await api('del', {id: x.id}); lib = lib.filter(i => i.id !== x.id); L.open = null; $('cnt').textContent = imgs().length; renderLib(); }catch(e){ msg('Không xóa được: ' + (e.message || e), true, 'ldm'); }
   };
-  $('lre').onclick = async () => {
+  if ($('lre')) $('lre').onclick = async () => {
     if (!confirm('Gemini chấm lại sẽ ghi đè phần phân tích và thẻ hiện tại (thẻ trở lại trạng thái nháp). Tiếp tục?')) return;
     $('lre').disabled = true; msg('Gemini đang chấm lại...', false, 'ldm');
     try{
