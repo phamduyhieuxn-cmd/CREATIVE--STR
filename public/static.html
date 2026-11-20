@@ -307,6 +307,26 @@ img[data-zoom]{cursor:zoom-in}
 .kgrid .dcall,.kgrid .jbreak{margin:0;height:100%}
 .nxg{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:1000px){.nxg{grid-template-columns:1fr}}
+/* ===== Ý tưởng cho LIGHTSOUL, 3 bố cục thử (20/11) ===== */
+.card.idea{border:1px solid #C6F432!important;background:#131806!important}
+.idea .khead h2{color:#C6F432}
+.imech{background:#1B2210;border-radius:12px;padding:10px 14px;margin:10px 0;font-size:15px;line-height:1.5}
+.imech span{display:block;font-size:11.5px;font-weight:800;color:#9AB86A;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+.igrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.icard{background:#171717;border:1px solid #2F3A1C;border-radius:14px;padding:12px 14px}
+.icard .ip{font-size:12.5px;font-weight:800;color:#C6F432;text-transform:uppercase;letter-spacing:.4px}
+.icard .ihook{font-size:18px;font-weight:800;line-height:1.35;margin:6px 0;color:#fff}
+.icard ol{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.55}
+.icard .note{margin-top:8px}
+.jl{font-size:13.5px;color:#CFCFCF;margin-top:8px;line-height:1.45}
+.hl2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:1200px){.hl2{grid-template-columns:1fr}}
+.hl2 .jr{grid-template-columns:1fr 1fr}.hl2 .jr .ar{display:none}
+.hl2 .cst{grid-template-columns:repeat(2,minmax(0,1fr))}
+.colh{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;margin:0 0 8px;color:#9A9A9A}
+.colh.g{color:#C6F432}
+.lsx{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;padding:9px 0;border-top:1px solid #262626;font-size:14.5px}
+.lsx:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -1213,7 +1233,38 @@ function pinLegend(x){
     (design.length ? '<div class="muted" style="font-size:12.5px;margin-top:8px">Thiết kế</div><ul class="pinl">' + design.map(d => '<li><div><span class="muted" style="font-size:12px">' + E(d[0]) + '</span><br>' + E(d[1]) + '</div></li>').join('') + '</ul>' : '') + (eye.length || design.length ? '</details>' : '') + '</div>';
 }
 // Hành trình người xem: Thấy -> Hiểu -> Tin -> Hành động (ba việc + ba chìa khóa của skill static-ads)
-let LAST_BREAK = '';
+let LAST_BREAK = '', JST = [], JCON = '';
+const LAY = (location.search.match(/[?&]lay=(\d)/) || [])[1] || '2'; // bố cục đã chọn: Bản 2 hai cột Học | Làm
+// Hành trình gọn: mỗi bước chỉ mức + một dòng, bấm để xem chi tiết
+function journeyCompact(n){
+  const COL = ['#FF8A5B', '#FF8A5B', '#F5B94C', '#7BE495'], LBL = ['Không có', 'Yếu', 'Vừa', 'Mạnh'];
+  if (!JST.length) return '';
+  return '<div class="card" style="margin-bottom:10px"><div class="khead" style="margin-bottom:10px">' + (n ? '<span class="snum">' + n + '</span>' : '') + '<h2>Hành trình người xem</h2><span class="muted">bấm từng bước để xem chi tiết</span></div><div class="jr">' +
+    JST.map((t, i) => (i ? '<div class="ar">→</div>' : '') + '<div class="js lk" data-goto="' + ['see', 'stranger', 'proof', 'act'][i] + '" title="Bấm để xem chi tiết" style="--jc:' + (t[3] >= 0 ? COL[t[3]] : '#444') + '"><div class="h"><b>' + (i + 1) + '. ' + t[0] + '</b>' + (t[2] ? '<span class="pin" style="position:static;min-width:22px;height:22px;font-size:11.5px;box-shadow:none">' + t[2] + '</span>' : '') + '</div>' + (t[3] >= 0 ? '<span class="tag ' + (t[3] === 3 ? 'g' : t[3] === 2 ? 'y' : 'r') + '">' + LBL[t[3]] + '</span>' : '<span class="tag">Chưa chấm</span>') + '<div class="jl">' + E(sTr(t[4].filter(NOV)[0] || '', 110)) + '</div></div>').join('') + '</div></div>';
+}
+function conceptCard(n){ return JCON ? '<div class="card" style="margin-bottom:10px"><div class="khead" style="margin-bottom:10px">' + (n ? '<span class="snum">' + n + '</span>' : '') + '<h2>Concept</h2><span class="muted">nói với ai, bán bằng lý do gì</span></div>' + JCON + '</div>' : ''; }
+// Ý tưởng cho LIGHTSOUL: cơ chế học được + headline gợi ý từng sản phẩm (+ cách dựng ảnh khi big)
+function ideaBox(x, big){
+  const a = x.analysis || {}, m = a.mechanism || {}, ad = (a.adaptations || []).filter(q => q && q.fits !== false);
+  if (!NOV(m.sentence) && !ad.length) return '';
+  const saved = !!x.idea_saved;
+  let h = '<div class="card idea" style="margin-bottom:10px"><div class="khead"><h2>Ý tưởng cho LIGHTSOUL</h2><span class="sp"></span><button class="' + (saved ? 'sec' : 'pri') + '" id="lidea" title="Gom vào danh sách ý tưởng ở tab Lưới test và brief">' + (saved ? '✓ Đã lưu ý tưởng' : 'Lưu ý tưởng') + '</button></div>';
+  if (NOV(m.sentence)) h += '<div class="imech"><span>Cơ chế học được (dùng cho mọi sản phẩm)</span>' + E(m.sentence) + '</div>';
+  h += '<div class="igrid">' + ad.slice(0, 2).map(q => '<div class="icard"><div class="ip">' + E(q.product || '') + '</div>' + (NOV(q.hook) ? '<div class="ihook">“' + E(q.hook) + '”</div>' : '') +
+    (big ? (((q.ingredients || []).filter(NOV).length ? '<div class="muted" style="font-size:12.5px">Chất liệu thật</div><div>' + q.ingredients.filter(NOV).map(v => '<span class="tag">' + E(v) + '</span>').join('') + '</div>' : '') +
+      ((q.script || []).length ? '<div class="muted" style="font-size:12.5px;margin-top:6px">Dựng ảnh theo thứ tự</div><ol>' + q.script.map(z => '<li><b style="color:#C6F432">' + E(z.beat || '') + ':</b> ' + E(z.line || '') + '</li>').join('') + '</ol>' : '') +
+      (NOV(q.note) ? '<div class="note">' + E(q.note) + '</div>' : '')) : '') + '</div>').join('') + '</div>';
+  if (!big) h += '<button class="sec" data-goto="apply" style="margin-top:10px">Xem cách dựng ảnh từng bước →</button>';
+  return h + '</div>';
+}
+// Làm cho LIGHTSOUL: hướng xoay concept trước; biến thể sửa chính ad gốc gập lại
+function makeLS(x, n){
+  const s = ((x.analysis || {}).static) || {}, xo = s.xoay || [], bt = s.bien_the || [];
+  if (!xo.length && !bt.length) return '';
+  return '<div class="card"><div class="khead" style="margin-bottom:8px">' + (n ? '<span class="snum">' + n + '</span>' : '') + '<h2>Làm cho LIGHTSOUL</h2><span class="muted">giữ format, đổi một trong persona, angle, offer</span></div>' +
+    xo.map(o => '<div class="lsx"><span class="tag s">Xoay</span><div><b>Giữ</b> ' + E(o.giu || '') + '; <b>đổi</b> ' + E(o.doi || '') + '<div style="color:#C6F432;margin-top:2px">' + E(o.y_tuong || '') + '</div></div></div>').join('') +
+    (bt.length ? '<details style="margin-top:8px"><summary style="cursor:pointer;color:#9A9A9A;font-weight:700;font-size:13.5px">Biến thể để sửa chính ad gốc (' + bt.length + ')</summary>' + bt.map(b => '<div class="nx"><span class="tag">' + E(b.code || '') + '</span><div><b>' + E(b.doi || '') + '</b>' + (b.tu_den ? '<div style="font-size:13.5px">' + E(b.tu_den) + '</div>' : '') + (b.gia_thuyet ? '<div class="muted">Giả thuyết: ' + E(b.gia_thuyet) + '</div>' : '') + '</div></div>').join('') + '</details>' : '') + '</div>';
+}
 // Bấm ảnh có data-zoom: xem toàn màn hình; nhiều ảnh trong cùng khung thì dùng ← → để chuyển
 function zoomImg(el){
   const box = el.closest('#sqm, .dleft') || document.body;
@@ -1244,6 +1295,7 @@ function journeyHtml(x){
   ];
   let h = '<div class="card" style="margin-bottom:10px"><div class="khead" style="margin-bottom:10px"><span class="snum">2</span><h2>Hành trình người xem</h2><span class="muted">ad làm việc thế nào với người xem: thấy, hiểu, tin, hành động</span></div><div class="jr">' +
     ST.map((t, i) => (i ? '<div class="ar">→</div>' : '') + '<div class="js lk" data-goto="' + ['see', 'stranger', 'proof', 'act'][i] + '" title="Bấm để xem chi tiết" style="--jc:' + (t[3] >= 0 ? COL[t[3]] : '#444') + '"><div class="h"><b>' + (i + 1) + '. ' + t[0] + '</b>' + (t[2] ? '<span class="pin" style="position:static;min-width:22px;height:22px;font-size:11.5px;box-shadow:none">' + t[2] + '</span>' : '') + '</div><div class="q">' + t[1] + '</div>' + (t[3] >= 0 ? '<span class="tag ' + (t[3] === 3 ? 'g' : t[3] === 2 ? 'y' : 'r') + '">' + LBL[t[3]] + '</span>' : '<span class="tag">Chưa chấm</span>') + '<ul>' + li(t[4]) + '</ul><div class="more">Xem chi tiết: ' + ['dừng cuộn, đường mắt, bố cục', 'người lạ, tâm lý, số claim', 'social proof, phản đối', 'concept, offer, phễu'][i] + ' →</div></div>').join('') + '</div>';
+  JST = ST;
   // chỗ gãy: bước yếu nhất, gợi ý biến thể sửa đúng bước đó
   const w = ST.map((t, i) => [t[3], i]).filter(z => z[0] >= 0).sort((p, q) => p[0] - q[0] || p[1] - q[1])[0];
   if (w && w[0] < 3){
@@ -1255,7 +1307,7 @@ function journeyHtml(x){
   // concept
   const aw = NOV(st.aw || tg.awareness), awI = AW_INFO[aw];
   h += '<div class="cstw" style="margin:0"><div class="cst">' + [['Persona', st.persona || tg.persona], ['Angle', st.angle || tg.angle], ['Offer', st.offer || tg.offer], ['Format', st.format || tg.format], ['Tầng nhận thức', aw ? aw + (awI ? ' · ' + awI[0].toLowerCase() + ' phễu' : '') : ''], ['Đầu phổ', st.spectrum]].map((c, i) => '<div class="lk" data-goto="' + (i < 4 ? 'concept' : 'funnel') + '" title="Bấm để xem chi tiết"><span>' + c[0] + '</span>' + (NOV(c[1]) ? E(sTr(c[1], 90)) : '<span class="muted" style="text-transform:none;font-weight:400">-</span>') + '</div>').join('') + '</div></div>';
-  const CON = h; h = '';
+  const CON = h; h = ''; JCON = CON;
   // làm gì tiếp
   const bt = s.bien_the || [], xo = s.xoay || [];
   if (bt.length || xo.length) h += '<div class="card"><div class="khead" style="margin-bottom:8px"><span class="snum">3</span><h2>Làm gì tiếp</h2><span class="muted">biến thể mỗi cái đổi một biến, hướng xoay concept</span></div><div class="nxg"><div><div class="qsh" style="margin-top:0">Biến thể</div>' + bt.map(b => '<div class="nx"><span class="tag">' + E(b.code || '') + '</span><div><b>' + E(b.doi || '') + '</b>' + (b.tu_den ? '<div style="font-size:13.5px">' + E(b.tu_den) + '</div>' : '') + (b.gia_thuyet ? '<div class="muted">Giả thuyết: ' + E(b.gia_thuyet) + '</div>' : '') + (b.giu ? '<div class="muted">Giữ nguyên: ' + E(b.giu) + '</div>' : '') + '</div></div>').join('') + '</div><div><div class="qsh" style="margin-top:0">Hướng xoay concept</div>' +
@@ -1292,7 +1344,6 @@ async function renderDetail(b){
   let R = '<div style="min-width:0"><div class="card" style="margin-bottom:10px;position:relative"><button class="gear" id="ltag" title="Thẻ kho: sửa thẻ rồi bấm Lưu" aria-label="Mở thẻ kho"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><div style="font-weight:800;font-size:18px;line-height:1.35;padding-right:44px">' + E(NOV(st.format) || NOV(sa.tieu_de_ngan) || x.title || x.id) + '</div>' +
     '<div class="muted" style="margin:3px 0 8px">' + E(String(x.title || '').replace(/\s+/g, ' ')) + (st.brand || x.source ? ' · ' + E(st.brand || x.source) : '') + (x.date ? ' · ' + E(x.date) : '') + '</div>' +
     '<div class="icrow" style="margin-bottom:6px">' + headIcons(x) + '</div>' + (cpN ? '<div class="riskp hidden" id="lrisk"><b style="color:#FF8A5B">Rủi ro compliance (' + cpN + ')</b><ul>' + (a.compliance || []).filter(Boolean).map(c => '<li>' + E(c) + '</li>').join('') + '</ul></div>' : '') +
-    (a.summary ? '<div style="font-size:13.5px">' + E(a.summary) + '</div>' : '') +
     '<div class="kgrid">' + (a.key_factor ? '<div class="dcall"><b>Vì sao hiệu quả</b><div style="margin-top:3px">' + E(a.key_factor) + '</div></div>' : '') + '<!--BRK-->' + '</div>' +
     (x.st || (x.analysis && x.analysis.static) ? '' : '<div class="muted">Ad này chưa được chấm. Bấm "Copy lệnh cho Claude (Cowork)" ở tab Kho.</div>') + '</div>';
   const secs = detailBody(x);
@@ -1326,8 +1377,19 @@ async function renderDetail(b){
       concept: ['Concept', SMx.concept || ''],
       funnel: ['Mức phễu và tầng nhận thức', SMx.funnel || '']
     };
+    POPS.apply = ['Áp dụng cho LIGHTSOUL', '<div>' + applyHtml(x) + '</div>'];
+    if (LAY === '1'){ // Bản 1: ý tưởng lên đầu, hành trình gọn, Làm cho LIGHTSOUL
+      FT[0][3] = conceptCard(1) + journeyCompact(2) + makeLS(x, 3); FT[0][2] = 'Phân tích ad gốc'; FT[1][2] = 'Cách dựng ảnh cho LIGHTSOUL';
+      R += ideaBox(x, false);
+    } else if (LAY === '2'){ // Bản 2: hai cột Học | Làm
+      R += '<div class="hl2"><div><div class="colh">Học từ ad này</div>' + conceptCard(0) + journeyCompact(0) + '</div><div><div class="colh g">Làm cho LIGHTSOUL</div>' + ideaBox(x, false) + makeLS(x, 0) + '</div></div>';
+      FT.length = 0;
+    } else if (LAY === '3'){ // Bản 3: bản brief, phân tích ad gốc gập lại
+      R += ideaBox(x, true) + makeLS(x, 0) + '<details class="dsec" style="margin-top:10px"><summary><span class="dn">≡</span>Phân tích ad gốc<span class="dsrc">concept, hành trình người xem</span></summary><div class="dbody">' + conceptCard(0) + journeyCompact(0) + '</div></details>';
+      FT.length = 0;
+    }
     const cur = FT.some(t => t[0] === FTAB.cur) ? FTAB.cur : 'jr';
-    R += '<div class="ftabs">' + FT.map(t => '<button data-ft="' + t[0] + '"' + (t[0] === cur ? ' class="on"' : '') + '>' + t[1].replace('<svg ', '<svg width="17" height="17" ') + t[2] + '</button>').join('') + '</div>' +
+    if (FT.length) R += '<div class="ftabs">' + FT.map(t => '<button data-ft="' + t[0] + '"' + (t[0] === cur ? ' class="on"' : '') + '>' + t[1].replace('<svg ', '<svg width="17" height="17" ') + t[2] + '</button>').join('') + '</div>' +
       FT.map(t => '<div data-fp="' + t[0] + '"' + (t[0] === cur ? '' : ' class="hidden"') + '>' + t[3] + '</div>').join('');
   }
   R += '<details class="dsec hidden" id="ds_tag" open><summary><span class="dn">⚙</span>Thẻ kho (sửa rồi bấm Lưu thẻ)<span class="dsrc">library mục 7</span></summary><div class="dbody"><button class="pri" id="lsave">Lưu thẻ</button>';
@@ -1342,6 +1404,13 @@ async function renderDetail(b){
   $('lback').onclick = () => { L.open = null; renderLib(); };
   b.querySelectorAll('[data-ft]').forEach(z => z.onclick = () => { FTAB.cur = z.dataset.ft; b.querySelectorAll('[data-ft]').forEach(y => y.classList.toggle('on', y === z)); b.querySelectorAll('[data-fp]').forEach(y => y.classList.toggle('hidden', y.dataset.fp !== z.dataset.ft)); });
   if ($('lriskb')) $('lriskb').onclick = () => $('lrisk').classList.toggle('hidden');
+  if ($('lidea')) $('lidea').onclick = async () => {
+    const btn = $('lidea'); btn.disabled = true;
+    try{ x.idea_saved = x.idea_saved ? null : {at: new Date().toISOString(), by: NAME || ''}; await api('put', {entry: x}); const k = lib.findIndex(i => i.id === x.id); if (k >= 0) lib[k].idea_saved = x.idea_saved;
+      btn.textContent = x.idea_saved ? '✓ Đã lưu ý tưởng' : 'Lưu ý tưởng'; btn.className = x.idea_saved ? 'sec' : 'pri'; }
+    catch(e){ btn.textContent = 'Không lưu được'; }
+    btn.disabled = false;
+  };
   b.querySelectorAll('[data-goto]').forEach(z => z.onclick = () => openPop(z.dataset.goto));
   if ($('ldl')) $('ldl').onclick = e => dlImages(x.id, e.currentTarget);
   $('ltag').onclick = () => { const d = $('ds_tag'), on = d.classList.toggle('hidden') === false; $('ltag').classList.toggle('on', on); if (on){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); } };
