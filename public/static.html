@@ -347,6 +347,13 @@ img[data-zoom]{cursor:zoom-in}
 .idc .ia{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .idc label{margin:0;display:inline-flex;gap:6px;align-items:center;font-size:13px;color:#CFCFCF;cursor:pointer}
 .idc input[type=checkbox]{width:auto}
+/* ===== Lần quét thu gọn được (20/11) ===== */
+details.fjob{border-top:1px solid var(--line);padding:9px 0}
+details.fjob>summary{list-style:none;cursor:pointer;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+details.fjob>summary::-webkit-details-marker{display:none}
+details.fjob>summary::before{content:'▸';color:#9A9A9A;font-size:12px;width:12px}
+details.fjob[open]>summary::before{content:'▾'}
+details.fjob>summary:hover b{color:#C6F432}
 </style>
 </head>
 <body>
@@ -516,7 +523,8 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
 function go(t){ document.querySelector('.tab[data-t="' + t + '"]').click(); }
 
 // ================= Tìm ad mới: quét Meta Ads Library (chỉ ad ảnh) bằng máy chạy nền, tự đưa vào kho =================
-let FD = {jobs: [], runner: {}, now: 0, res: {}, timer: null, kind: 'discover'};
+let FD = {jobs: [], runner: {}, now: 0, res: {}, timer: null, kind: 'discover', open: {}};
+try{ FD.open = JSON.parse(localStorage.getItem('st_fjob_open') || '{}') || {}; }catch(e){}
 const FD_PH = {discover: 'Từ khóa ngành, cách nhau dấu phẩy, ví dụ: đèn ngủ, decor phòng ngủ, quà tặng bạn gái', brand: 'Tên thương hiệu, ví dụ: Grüns', page: 'Link page Facebook, ví dụ: facebook.com/tenpage', keywords: 'Từ khóa, cách nhau dấu phẩy, ví dụ: đèn ngủ, quà tặng bạn gái'};
 function stopFindPoll(){ if (FD.timer){ clearInterval(FD.timer); FD.timer = null; } }
 function swFind(m){ FD.mode = m; $('sw_auto').classList.toggle('on', m === 'auto'); $('sw_up').classList.toggle('on', m === 'up'); $('f_auto').classList.toggle('hidden', m !== 'auto'); $('s_new').classList.toggle('hidden', m !== 'up'); }
@@ -529,8 +537,9 @@ function renderFind(){
     '<div><label for="f_n" id="f_nl">Số ad đưa vào kho</label><select id="f_n"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>' +
     '<div><label for="f_days">Ad thắng: chạy từ</label><select id="f_days"><option value="14">14 ngày</option><option value="30" selected>30 ngày</option><option value="60">60 ngày</option><option value="90">3 tháng</option><option value="180">6 tháng</option><option value="365">1 năm</option></select></div></div>' +
     '<div id="f_topw" class="hidden"><label for="f_top">Số thương hiệu xếp hạng (mở từng page để đếm ad)</label><select id="f_top"><option value="5">Top 5 (khoảng 4 phút)</option><option value="8" selected>Top 8 (khoảng 6 phút)</option><option value="10">Top 10 (khoảng 8 phút)</option></select></div>' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:14px"><label style="display:flex;gap:8px;align-items:center;margin:0;cursor:pointer"><input type="checkbox" id="f_vid" style="width:auto" checked> Lấy cả video vào <b>Kho ad</b> (từ 2 biến thể và chạy từ 30 ngày)</label><span class="muted">tối đa</span><select id="f_vn" style="width:auto"><option>3</option><option>5</option><option>10</option></select><span class="muted">video mỗi thương hiệu</span></div>' +
     '<div style="margin-top:12px"><button class="pri" id="f_go">Quét và đưa vào kho</button></div><div id="f_msg"></div>' +
-    '<div class="note">Máy chạy nền trên máy tính của bạn sẽ quét, mỗi lần khoảng 2 đến 6 phút. Lấy ad <b>ảnh</b> đang chạy, ad win trước, rồi ad đang scale, rồi ad đang chạy. Thư viện không có số tiền chi nên tool suy luận: <b>Đã win</b> = chạy từ số ngày bạn chọn, hoặc từ 10 biến thể và chạy từ 30 ngày (nhân nhiều bản là đang đổ tiền); <b>Đang scale</b> = từ 5 biến thể; còn lại là <b>Đang chạy</b>. Bỏ qua ad đã có trong kho. Ad vào kho ở trạng thái "Chưa gắn": sang tab Kho bấm "Copy lệnh cho Claude (Cowork)" để chấm.</div></div></div>' +
+    '<div class="note">Máy chạy nền trên máy tính của bạn sẽ quét, mỗi lần khoảng 2 đến 6 phút. Lấy ad <b>ảnh</b> đang chạy, ad win trước, rồi ad đang scale, rồi ad đang chạy. Thư viện không có số tiền chi nên tool suy luận: <b>Đã win</b> = chạy từ số ngày bạn chọn, hoặc từ 10 biến thể và chạy từ 30 ngày (nhân nhiều bản là đang đổ tiền); <b>Đang scale</b> = từ 5 biến thể; còn lại là <b>Đang chạy</b>. Bỏ qua ad đã có trong kho. Thị trường <b>châu Âu</b>: lấy cả ad đã tắt trong 1 năm qua (ad từng chạy lâu rồi mới dừng), có ghi "đã tắt". Ad vào kho ở trạng thái "Chưa gắn": sang tab Kho bấm "Copy lệnh cho Claude (Cowork)" để chấm.</div></div></div>' +
     '<div><div class="card"><h2>Các lần quét</h2><div id="f_run" class="muted">Đang kiểm tra máy chạy nền...</div><div id="f_list" style="margin-top:8px"></div></div></div></div>';
   const kind = $('f_kind'), val = $('f_val');
   const sync = () => { const d = kind.value === 'discover'; val.placeholder = FD_PH[kind.value]; $('f_topw').classList.toggle('hidden', !d); $('f_nl').textContent = d ? 'Số ad ảnh lấy mỗi thương hiệu' : 'Số ad đưa vào kho'; $('f_go').textContent = d ? 'Tìm và xếp hạng thương hiệu' : 'Quét và đưa vào kho'; };
@@ -543,7 +552,7 @@ function renderFind(){
 async function findGo(){
   const kind = $('f_kind').value, v = $('f_val').value.trim(), m = t => { $('f_msg').innerHTML = t; };
   if (!v){ m('<div class="err">Nhập nội dung tìm trước đã.</div>'); return; }
-  const job = {kind: kind, country: $('f_cty').value, max: 120, top: 10, brands: 0, media: 'image', dest: 'static', importN: Number($('f_n').value), minDays: Number($('f_days').value), onlyWin: false, by: NAME || ''};
+  const job = {kind: kind, country: $('f_cty').value, max: 120, top: 10, brands: 0, media: 'image', dest: 'static', importN: Number($('f_n').value), minDays: Number($('f_days').value), onlyWin: false, withVideo: $('f_vid').checked, perVideo: Number($('f_vn').value), by: NAME || ''};
   if (kind === 'discover'){ job.keywords = v.split(/[,;\n]/).map(x => x.trim()).filter(Boolean).slice(0, 4); job.top = Number($('f_top').value); job.perBrand = job.importN; job.title = 'Tìm thương hiệu: ' + job.keywords.join(', '); }
   else if (kind === 'brand'){ job.brand = v; job.title = 'Ad ảnh: ' + v; }
   else if (kind === 'page'){ const id = (v.match(/[?&](?:id|view_all_page_id)=(\d{5,})/) || v.match(/^(\d{8,})$/) || [])[1]; if (id) job.pageId = id; else job.pageLink = v; job.title = 'Ad ảnh: page ' + (id || v.replace(/^https?:\/\/(www\.)?facebook\.com\//i, '').slice(0, 40)); }
@@ -559,11 +568,16 @@ async function loadFind(){
     const d = await api('scan_list');
     FD.jobs = (d.jobs || []).filter(j => j.dest === 'static').slice(0, 12); FD.runner = d.runner || {}; FD.now = d.now || Date.now();
     for (const j of FD.jobs.filter(j => j.status === 'done' && !FD.res[j.id]).slice(0, 6)){
-      try{ const g = await api('scan_get', {id: j.id}); FD.res[j.id] = Object.assign({imported: [], skipped: 0}, (g.result && g.result.toStatic) || {}, {discover: g.result && g.result.discover, byBrand: g.result && g.result.byBrandStatic}); }catch(e){}
+      try{ const g = await api('scan_get', {id: j.id}); FD.res[j.id] = Object.assign({imported: [], skipped: 0}, (g.result && g.result.toStatic) || {}, {discover: g.result && g.result.discover, byBrand: g.result && g.result.byBrandStatic, toVideo: g.result && g.result.toVideo}); }catch(e){}
     }
     drawFind();
     if (FD.jobs.some(j => j.status === 'done' && FD.res[j.id] && FD.res[j.id].imported.length && FD.res[j.id]._seen !== 1)){ FD.jobs.forEach(j => { if (FD.res[j.id]) FD.res[j.id]._seen = 1; }); refresh().catch(() => {}); }
   }catch(e){ if ($('f_run')) $('f_run').innerHTML = '<span class="tag r">Không tải được</span> ' + E(e.message || e); }
+}
+function vidList(vs, eligible){
+  if (!vs) return '';
+  if (!vs.length) return '<div class="muted" style="margin-top:4px;font-size:12.5px">Video: không có video nào đủ 2 biến thể và chạy từ 30 ngày' + (eligible ? ' (hoặc đã có trong Kho ad)' : '') + '.</div>';
+  return '<div class="muted" style="margin-top:4px;font-size:12.5px">Video vào Kho ad (' + vs.length + '), tiện ích Chrome sẽ tự đưa video lên trong lần chạy tới:</div><ul style="margin:2px 0 0 18px;font-size:12.5px">' + vs.map(v => '<li><a href="/#ad=' + encodeURIComponent(v.id) + '" target="_top">' + E(v.title) + '</a> <span class="tag y">Video</span><span class="muted">' + E(v.days || '?') + ' ngày, ' + E(v.variants || 1) + ' biến thể' + (v.off ? ' · đã tắt' : '') + '</span></li>').join('') + '</ul>';
 }
 function drawFind(){
   if (!$('f_run')) return;
@@ -571,7 +585,7 @@ function drawFind(){
   $('f_run').innerHTML = age < 3 ? '<span class="tag g">Máy chạy nền đang bật</span> ' + E(FD.runner.name || '') :
     '<span class="tag r">Máy chạy nền chưa bật</span> Mở file <b>may-chay-nen.bat</b> trong thư mục meta-ads-library-skill trên máy tính' + (FD.runner.at ? ' (lần cuối thấy: ' + E(new Date(FD.runner.at).toLocaleString('vi-VN')) + ')' : '') + '. Việc quét sẽ chờ tới khi máy bật.';
   if (!FD.jobs.length){ $('f_list').innerHTML = '<div class="muted">Chưa có lần quét nào.</div>'; return; }
-  $('f_list').innerHTML = FD.jobs.map(j => {
+  $('f_list').innerHTML = FD.jobs.map((j, ji) => {
     const st = j.status === 'done' ? '<span class="tag g">Xong</span>' : j.status === 'error' ? '<span class="tag r">Lỗi</span>' : j.status === 'running' ? '<span class="tag y">Đang quét</span>' : '<span class="tag">Chờ máy chạy nền</span>';
     const r = FD.res[j.id];
     let info = '';
@@ -589,21 +603,24 @@ function drawFind(){
     if (j.kind === 'discover' && j.status === 'done' && r && r.discover){
       const bs = r.discover.brands || [], mx = Math.max(1, ...bs.map(b => b.active));
       info = 'Từ khóa "' + E((r.discover.keywords || []).join(', ')) + '": xếp hạng ' + bs.length + ' thương hiệu theo số ad đang chạy. Tick thương hiệu đúng ngành rồi bấm quét.';
-      extra = '<table class="brk" data-job="' + E(j.id) + '"><tr><th></th><th>#</th><th></th><th>Thương hiệu</th><th>Ad đang chạy</th><th>Ad ảnh</th><th>Mới 7 ngày</th><th>Ad win</th><th>Lâu nhất</th></tr>' +
-        bs.map((b, i) => '<tr><td><input type="checkbox" data-pg="' + E(b.page_id) + '" data-pn="' + E(b.page_name) + '"' + (i < 3 && b.images > 0 ? ' checked' : '') + (b.images ? '' : ' disabled title="Không có ad ảnh"') + '></td><td class="n">' + (i + 1) + '</td><td>' + (b.thumb ? '<img src="' + b.thumb + '" alt="">' : '') + '</td><td><a class="bn" href="' + E(b.lib) + '" target="_blank" rel="noopener">' + E(b.page_name || b.page_id) + ' ↗</a>' + (b.sites && b.sites.length ? ' <span class="muted" style="font-size:12px">' + E(b.sites.join(', ')) + '</span>' : '') + '<div class="bs" title="' + E(b.sample || '') + '">' + E(b.sample || '') + '</div></td>' +
-          '<td><b>' + b.active + '</b><div class="bbar"><div style="width:' + Math.round(100 * b.active / mx) + '%"></div></div></td><td class="n">' + b.images + '</td><td class="n">' + b.new7 + '</td><td class="n" style="color:#7BE495">' + b.wins + '</td><td class="n">' + b.maxDays + ' ngày</td></tr>').join('') + '</table>' +
+      extra = '<table class="brk" data-job="' + E(j.id) + '"><tr><th></th><th>#</th><th></th><th>Thương hiệu</th><th>Ad đang chạy</th><th>Ad ảnh</th><th>Mới 7 ngày</th><th>Ad win</th><th>Lâu nhất</th>' + (bs.some(b => b.off != null) ? '<th title="Ad đã tắt trong 1 năm qua (chỉ châu Âu)">Đã tắt 1 năm</th>' : '') + '</tr>' +
+        bs.map((b, i) => '<tr><td><input type="checkbox" data-pg="' + E(b.page_id) + '" data-pn="' + E(b.page_name) + '"' + (i < 3 && (b.images > 0 || b.offWins > 0) ? ' checked' : '') + (b.images || b.offWins ? '' : ' disabled title="Không có ad ảnh"') + '></td><td class="n">' + (i + 1) + '</td><td>' + (b.thumb ? '<img src="' + b.thumb + '" alt="">' : '') + '</td><td><a class="bn" href="' + E(b.lib) + '" target="_blank" rel="noopener">' + E(b.page_name || b.page_id) + ' ↗</a>' + (b.sites && b.sites.length ? ' <span class="muted" style="font-size:12px">' + E(b.sites.join(', ')) + '</span>' : '') + '<div class="bs" title="' + E(b.sample || '') + '">' + E(b.sample || '') + '</div></td>' +
+          '<td><b>' + b.active + '</b><div class="bbar"><div style="width:' + Math.round(100 * b.active / mx) + '%"></div></div></td><td class="n">' + b.images + '</td><td class="n">' + b.new7 + '</td><td class="n" style="color:#7BE495">' + b.wins + '</td><td class="n">' + b.maxDays + ' ngày</td>' + (b.off != null ? '<td class="n" title="' + (b.offWins || 0) + ' ad ảnh đã tắt từng chạy đủ số ngày win">' + b.off + (b.offWins ? ' <span style="color:#7BE495">(' + b.offWins + ' win)</span>' : '') + '</td>' : '') + '</tr>').join('') + '</table>' +
         '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="pri" data-pgo="' + E(j.id) + '">Quét ad ảnh của thương hiệu đã chọn</button><span class="muted" style="font-size:12.5px">mỗi thương hiệu lấy ' + (j.perBrand || j.importN || 5) + ' ad ảnh, ưu tiên ad win</span></div>';
     } else if (j.kind === 'pages' && j.status === 'done' && r && (r.byBrand || []).length){
-      extra = r.byBrand.map(bb => '<div style="margin-top:6px"><b style="font-size:13.5px">' + E(bb.page_name || bb.page_id) + '</b> <span class="muted" style="font-size:12.5px">' + bb.imported.length + ' ad vào kho' + (bb.skipped ? ', bỏ qua ' + bb.skipped + ' ad đã có' : '') + ', ' + bb.wins + ' ad win / ' + bb.running + ' ad ảnh</span><ul style="margin:2px 0 0 18px;font-size:12.5px">' + bb.imported.map(x => '<li><a href="#" data-fo="' + E(x.id) + '">' + E(x.title) + '</a> ' + tierTag(adTier(x.days, x.variants, j.minDays), x.days, x.variants) + '<span class="muted">' + E(x.days || '?') + ' ngày, ' + E(x.variants || 1) + ' biến thể</span></li>').join('') + '</ul></div>').join('');
+      extra = r.byBrand.map(bb => '<div style="margin-top:6px"><b style="font-size:13.5px">' + E(bb.page_name || bb.page_id) + '</b> <span class="muted" style="font-size:12.5px">' + bb.imported.length + ' ad vào kho' + (bb.skipped ? ', bỏ qua ' + bb.skipped + ' ad đã có' : '') + ', ' + bb.wins + ' ad win / ' + bb.running + ' ad ảnh</span><ul style="margin:2px 0 0 18px;font-size:12.5px">' + bb.imported.map(x => '<li><a href="#" data-fo="' + E(x.id) + '">' + E(x.title) + '</a> ' + tierTag(adTier(x.days, x.variants, j.minDays), x.days, x.variants) + '<span class="muted">' + E(x.days || '?') + ' ngày, ' + E(x.variants || 1) + ' biến thể</span></li>').join('') + '</ul>' + vidList(bb.videos, bb.vEligible) + '</div>').join('');
     }
-    return '<div style="border-top:1px solid var(--line);padding:9px 0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:13.5px">' + E(j.title) + '</b>' + st + '<span class="muted">' + E(new Date(j.createdAt).toLocaleString('vi-VN')) + (j.createdBy ? ' · ' + E(j.createdBy) : '') + '</span></div>' + (info ? '<div class="muted" style="margin-top:3px">' + info + '</div>' : '') + (extra || list) + '</div>';
+    // mở sẵn: lần quét đang chạy/chờ và lần mới nhất; người dùng bấm để mở hoặc thu gọn, trang nhớ lựa chọn
+    const op = FD.open[j.id] !== undefined ? FD.open[j.id] : (j.status !== 'done' && j.status !== 'error') || ji === 0;
+    return '<details class="fjob" data-jd="' + E(j.id) + '"' + (op ? ' open' : '') + '><summary><b style="font-size:13.5px">' + E(j.title) + '</b>' + st + '<span class="muted">' + E(new Date(j.createdAt).toLocaleString('vi-VN')) + (j.createdBy ? ' · ' + E(j.createdBy) : '') + '</span>' + (!op && r && r.imported && r.imported.length ? '<span class="muted" style="font-size:12.5px">· ' + r.imported.length + ' ad vào kho</span>' : '') + '</summary>' + (info ? '<div class="muted" style="margin-top:3px">' + info + '</div>' : '') + (extra || list) + (r && r.toVideo ? vidList(r.toVideo.videos, r.toVideo.eligible) : '') + '</details>';
   }).join('');
+  $('f_list').querySelectorAll('details.fjob').forEach(d => d.addEventListener('toggle', () => { FD.open[d.dataset.jd] = d.open; try{ localStorage.setItem('st_fjob_open', JSON.stringify(FD.open)); }catch(e){} }));
   $('f_list').querySelectorAll('[data-pgo]').forEach(bt => bt.onclick = async () => {
     const j = FD.jobs.find(z => z.id === bt.dataset.pgo); if (!j) return;
     const pl = [...$('f_list').querySelectorAll('table[data-job="' + j.id + '"] input[data-pg]:checked')].map(c => ({id: c.dataset.pg, name: c.dataset.pn}));
     if (!pl.length){ alert('Tick ít nhất một thương hiệu.'); return; }
     bt.disabled = true;
-    try{ await api('scan_create', {job: {kind: 'pages', pageList: pl, fromJob: j.id, country: j.country, perBrand: j.perBrand || j.importN || 5, importN: j.perBrand || j.importN || 5, minDays: j.minDays, media: 'image', dest: 'static', onlyWin: false, title: 'Ad ảnh của ' + pl.length + ' thương hiệu: ' + pl.map(z => z.name).join(', ').slice(0, 80) + ' (' + j.country + ')', by: NAME || ''}}); bt.textContent = 'Đã gửi việc quét'; await loadFind(); }
+    try{ await api('scan_create', {job: {kind: 'pages', pageList: pl, fromJob: j.id, country: j.country, perBrand: j.perBrand || j.importN || 5, importN: j.perBrand || j.importN || 5, minDays: j.minDays, withVideo: !!j.withVideo, perVideo: j.perVideo || 3, media: 'image', dest: 'static', onlyWin: false, title: 'Ad ảnh của ' + pl.length + ' thương hiệu: ' + pl.map(z => z.name).join(', ').slice(0, 80) + ' (' + j.country + ')', by: NAME || ''}}); bt.textContent = 'Đã gửi việc quét'; await loadFind(); }
     catch(e){ bt.disabled = false; alert('Không gửi được: ' + (e.message || e)); }
   });
   $('f_list').querySelectorAll('[data-fo]').forEach(a => a.onclick = async e => { e.preventDefault(); if (!lib.some(x => x.id === a.dataset.fo)) await refresh().catch(() => {}); go('lib'); sQuick(a.dataset.fo); });
@@ -881,7 +898,7 @@ function renderLib(){
     const st = x.st || {}, th = x.thumbs && x.thumbs[0] && x.thumbs[0].d;
     // tag gọn: hạng + số ngày (biến thể), đầu phổ, tầng nhận thức, format; ad Claude đã phân tích có viền xanh
     const dN = x.fb ? x.fb.days : NOV(st.days), vN = x.fb ? x.fb.variants : NOV(st.variants);
-    const tg = (dN ? '<span class="tag">' + E(dN) + ' ngày' + (vN ? ' (' + E(vN) + ' biến thể)' : '') + '</span>' : '') + [st.spectrum, st.aw, st.format ? sTr(st.format, 30) : ''].filter(Boolean).map(v => '<span class="tag">' + E(v) + '</span>').join('');
+    const tg = (dN ? '<span class="tag">' + E(dN) + ' ngày' + (vN ? ' (' + E(vN) + ' biến thể)' : '') + (x.fb && x.fb.active === false ? ' · đã tắt' : '') + '</span>' : '') + [st.spectrum, st.aw, st.format ? sTr(st.format, 30) : ''].filter(Boolean).map(v => '<span class="tag">' + E(v) + '</span>').join('');
     const badge = fbTag(x) + (x.st && !x.st.draft ? '<span class="tag g">Đã duyệt</span>' : '') + (!x.st && !isClaude(x) ? '<span class="tag">Chưa chấm</span>' : '');
     return '<div class="item' + (isClaude(x) ? ' cl' : '') + '" title="' + (isClaude(x) ? 'Claude đã phân tích' : '') + '" data-id="' + E(x.id) + '"><div class="th">' + (th ? '<img src="' + E(th) + '" alt="">' : '') + '</div><div class="b"><div class="t">' + E(x.title || x.id) + '</div><div class="muted">' + E(st.brand || x.source || '') + (x.kind === 'own' ? ' · của LIGHTSOUL' : '') + '</div><div style="margin-top:6px">' + badge + tg + '</div></div></div>';
   }).join('') + '</div>';
@@ -1231,7 +1248,7 @@ function headIcons(x){
   const st = x.st || {}, cp = ((x.analysis || {}).compliance || []).filter(Boolean);
   let h = '';
   const d = x.fb ? x.fb.days : NOV(st.days), v = x.fb ? x.fb.variants : '';
-  if (d){ const win = x.fb ? adTier(x.fb.days, x.fb.variants, x.fb.minDays) === 'win' : false; h += '<span class="ic ' + (win ? 'g' : 'y') + '" title="' + (win ? 'Đã win' : 'Chưa win') + ': chạy ' + E(d) + ' ngày' + (v ? ', ' + E(v) + ' biến thể' : '') + ' lúc quét">' + E(d) + ' ngày' + (v ? ' (' + E(v) + ' biến thể)' : '') + '</span>'; }
+  if (d){ const win = x.fb ? adTier(x.fb.days, x.fb.variants, x.fb.minDays) === 'win' : false; h += '<span class="ic ' + (win ? 'g' : 'y') + '" title="' + (win ? 'Đã win' : 'Chưa win') + ': chạy ' + E(d) + ' ngày' + (v ? ', ' + E(v) + ' biến thể' : '') + ' lúc quét' + (x.fb && x.fb.active === false ? ', đã tắt' + (x.fb.end ? ' ngày ' + E(x.fb.end) : '') : '') + '">' + E(d) + ' ngày' + (v ? ' (' + E(v) + ' biến thể)' : '') + (x.fb && x.fb.active === false ? ' · đã tắt' : '') + '</span>'; }
   if (cp.length) h += '<button class="ic r" id="lriskb" title="Bấm để xem rủi ro compliance">' + IC.alert + cp.length + ' rủi ro</button>';
   return h;
 }

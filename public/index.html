@@ -557,7 +557,7 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   $('set').classList.toggle('hidden', b.dataset.t !== 'set');
   $('exps').classList.toggle('hidden', b.dataset.t !== 'exp');
   $('stapp').classList.toggle('hidden', b.dataset.t !== 'stapp');
-  if (b.dataset.t === 'stapp'){ if (!$('stf').getAttribute('src')) $('stf').src = 'static.html?embed=1'; }
+  if (b.dataset.t === 'stapp'){ if (!$('stf').getAttribute('src')) $('stf').src = 'static.html?embed=1&v=' + Date.now(); /* luôn tải bản mới nhất của Kho static (tránh bản cũ trong bộ nhớ đệm) */ }
   $('bangs').classList.toggle('hidden', b.dataset.t !== 'bang');
   if (b.dataset.t === 'bang'){ if (!$('bangf').getAttribute('src')) $('bangf').src = 'bang.html?embed=1'; }
   if (b.dataset.t === 'exp'){ renderExpPage(); refresh().then(renderExpPage); }

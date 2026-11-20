@@ -319,6 +319,8 @@ export default async (req) => {
           media: j.media === "image" ? "image" : "", dest: j.dest === "static" ? "static" : "", importN: Math.min(Number(j.importN) || 0, 20), minDays: Math.min(Number(j.minDays) || 0, 365), onlyWin: j.onlyWin !== false,
           // tìm thương hiệu chạy mạnh (kind discover) và quét ad ảnh của page đã chọn (kind pages)
           perBrand: Math.min(Number(j.perBrand) || 0, 20), fromJob: j.fromJob ? String(j.fromJob).slice(0, 40) : "",
+          // lấy cả video (từ 2 biến thể và chạy từ 30 ngày) đưa vào Kho ad
+          withVideo: !!j.withVideo, perVideo: Math.min(Number(j.perVideo) || 3, 10),
           pageList: Array.isArray(j.pageList) ? j.pageList.slice(0, 10).map((p) => ({ id: String(p.id || "").replace(/\D/g, "").slice(0, 25), name: String(p.name || "").slice(0, 80) })).filter((p) => p.id) : [],
           status: "pending", createdAt: now, createdBy: String(j.by || "").slice(0, 40), watchId: j.watchId || "", kalo: j.kalo ? { type: String(j.kalo.type || "product"), market: String(j.kalo.market || "VN"), keyword: String(j.kalo.keyword || "").slice(0, 80), rows: Math.min(Number(j.kalo.rows) || 20, 60), alt: String(j.kalo.alt || "").slice(0, 80), from: String(j.kalo.from || "").slice(0, 80), newOnly: !!j.kalo.newOnly } : null };
         await scans.setJSON("job/" + job.id, job);
@@ -342,6 +344,24 @@ export default async (req) => {
         return j ? json(j) : json({ error: "Không tìm thấy" }, 404);
       }
       if (b.action === "scan_del") { await scans.delete("job/" + String(b.id)); return json({ ok: true }); }
+      // Video Meta Ads Library cho Kho ad: máy chạy nền ghi link mp4 (link Facebook hết hạn sau vài ngày), tiện ích Chrome tải lên R2 rồi báo xong
+      if (b.action === "scan_vadd") {
+        const id = String(b.id || "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 80), url = String(b.url || "");
+        if (!id || !/^https:\/\/[^/]*fbcdn\.net\//.test(url)) return json({ error: "Thiếu mã ad hoặc link video không hợp lệ" }, 400);
+        await scans.setJSON("fbvid/" + id, { id, url, at: now, tries: 0 });
+        return json({ ok: true });
+      }
+      if (b.action === "scan_vlist") {
+        const items = (await readAll("fbvid/")).filter((x) => x && !x.done && (x.tries || 0) < 3 && now - (x.at || 0) < 6 * 86400000).slice(0, 20);
+        return json({ items });
+      }
+      if (b.action === "scan_vdone") {
+        const k = "fbvid/" + String(b.id || "").replace(/[^A-Za-z0-9_]/g, "");
+        const it = await scans.get(k, { type: "json" }); if (!it) return json({ ok: true });
+        if (b.error){ it.tries = (it.tries || 0) + 1; it.error = String(b.error).slice(0, 200); await scans.setJSON(k, it); }
+        else await scans.delete(k);
+        return json({ ok: true });
+      }
       if (b.action === "scan_claim") {
         await scans.setJSON("runner/ping", { at: now, name: String(b.name || "").slice(0, 40) });
         const pend = (await readAll("job/")).filter((x) => x.status === "pending" && x.kind !== "kalo").sort((a, c) => a.createdAt - c.createdAt)[0];

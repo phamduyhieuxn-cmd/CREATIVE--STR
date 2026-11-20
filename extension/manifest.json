@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "LIGHTSOUL Kalodata Scanner",
+  "version": "1.0.0",
+  "description": "Tự quét top video ra tiền của một thương hiệu trên Kalodata bằng Chrome đã đăng nhập, khi bạn bấm quét trên trang quet của LIGHTSOUL.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "scripting",
+    "offscreen",
+    "debugger",
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "https://www.kalodata.com/*",
+    "https://*.kalocdn.com/*",
+    "https://creativestr.netlify.app/*",
+    "https://*.r2.cloudflarestorage.com/*",
+    "https://*.r2.dev/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://*.tiktokcdn.com/*",
+    "https://*.tiktokcdn-us.com/*",
+    "https://*.ibyteimg.com/*",
+    "https://*.kalodata.com/*",
+    "https://*.byteimg.com/*",
+    "https://*.fbcdn.net/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://creativestr.netlify.app/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_title": "LIGHTSOUL Kalodata",
+    "default_popup": "options.html"
+  }
+}
