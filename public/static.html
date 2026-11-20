@@ -335,6 +335,18 @@ img[data-zoom]{cursor:zoom-in}
 .brk img{width:44px;height:44px;object-fit:cover;border-radius:8px;display:block}
 .brk .bn{font-weight:700;color:#fff}.brk .bs{font-size:12px;color:#9A9A9A;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bbar{height:6px;background:#262626;border-radius:3px;margin-top:4px;overflow:hidden;width:90px}.bbar div{height:100%;background:#C6F432}
+/* ===== Ý tưởng đã lưu (20/11) ===== */
+.idl{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;margin-top:10px}
+.idc{background:#141414;border:1px solid #2A2A2A;border-radius:16px;padding:12px;display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px}
+.idc.off{opacity:.55}
+.idc img{width:84px;height:84px;object-fit:cover;border-radius:10px;cursor:zoom-in;display:block}
+.idc .it{font-weight:800;font-size:14.5px;line-height:1.3}
+.idc .im{font-size:13.5px;margin-top:4px;line-height:1.45}
+.idc .ih{margin-top:6px;font-size:14px;line-height:1.4}
+.idc .ih b{color:#C6F432;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;display:block}
+.idc .ia{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.idc label{margin:0;display:inline-flex;gap:6px;align-items:center;font-size:13px;color:#CFCFCF;cursor:pointer}
+.idc input[type=checkbox]{width:auto}
 </style>
 </head>
 <body>
@@ -1632,9 +1644,36 @@ function renderMx(){
 
 // ================= 4. Lưới test và brief =================
 const P = {last: null};
+// các ad đã bấm "Lưu ý tưởng" (mới lưu trước)
+const savedIdeas = () => imgs().filter(x => x.idea_saved).sort((a, b) => String(b.idea_saved.at || '').localeCompare(String(a.idea_saved.at || '')));
+const IDEA_OFF = new Set();
+function ideaCards(){
+  const L0 = savedIdeas();
+  let h = '<div class="card"><div class="khead"><h2>Ý tưởng đã lưu (' + L0.length + ')</h2><span class="sp"></span>' + (L0.length ? '<span class="muted" style="font-size:13px">Tick ý tưởng muốn đưa vào lô brief bên dưới</span>' : '') + '</div>';
+  if (!L0.length) return h + '<div class="muted" style="margin-top:6px">Chưa có ý tưởng nào. Mở một ad trong tab Kho, xem phân tích đầy đủ rồi bấm "Lưu ý tưởng".</div></div>';
+  h += '<div class="idl">' + L0.map(x => { const a = x.analysis || {}, s0 = a.static || {}, st = x.st || {}, m = a.mechanism || {}, ad = (a.adaptations || []).filter(q => q && q.fits !== false).slice(0, 2), xo = (s0.xoay || []).slice(0, 2), th = x.thumbs && x.thumbs[0] && x.thumbs[0].d;
+    return '<div class="idc' + (IDEA_OFF.has(x.id) ? ' off' : '') + '" data-iid="' + E(x.id) + '"><div>' + (th ? '<img src="' + E(th) + '" alt="" data-iopen="' + E(x.id) + '" title="Mở ad">' : '') + '</div><div style="min-width:0">' +
+      '<div class="it">' + E(NOV(st.format) || x.title || x.id) + '</div><div class="muted" style="font-size:12.5px">' + E(st.brand || x.source || '') + (x.idea_saved.at ? ' · lưu ' + E(String(x.idea_saved.at).slice(0, 10)) : '') + (x.idea_saved.by ? ' · ' + E(x.idea_saved.by) : '') + '</div>' +
+      (NOV(m.sentence) ? '<div class="im">' + E(m.sentence) + '</div>' : '') +
+      ad.map(q => NOV(q.hook) ? '<div class="ih"><b>' + E(q.product || '') + '</b>“' + E(q.hook) + '”</div>' : '').join('') +
+      (xo.length ? '<div class="muted" style="font-size:12.5px;margin-top:6px">' + xo.map(o => 'Xoay: ' + E(o.y_tuong || o.doi || '')).join('<br>') + '</div>' : '') +
+      '<div class="ia"><label><input type="checkbox" data-iuse="' + E(x.id) + '"' + (IDEA_OFF.has(x.id) ? '' : ' checked') + '> Dùng cho lô này</label><button class="sec" data-iopen="' + E(x.id) + '">Mở ad</button><button class="sec" data-iun="' + E(x.id) + '">Bỏ lưu</button></div></div></div>'; }).join('') + '</div></div>';
+  return h;
+}
+function bindIdeas(){
+  const b = $('s_plan');
+  b.querySelectorAll('[data-iopen]').forEach(z => z.onclick = () => { go('lib'); sQuick(z.dataset.iopen); });
+  b.querySelectorAll('[data-iuse]').forEach(z => z.onchange = () => { if (z.checked) IDEA_OFF.delete(z.dataset.iuse); else IDEA_OFF.add(z.dataset.iuse); z.closest('.idc').classList.toggle('off', !z.checked); });
+  b.querySelectorAll('[data-iun]').forEach(z => z.onclick = async () => {
+    if (!confirm('Bỏ ý tưởng này khỏi danh sách đã lưu? Ad vẫn còn trong kho.')) return;
+    z.disabled = true;
+    try{ const x = await fullOf(z.dataset.iun); x.idea_saved = null; await api('put', {entry: x}); const k = lib.findIndex(i => i.id === x.id); if (k >= 0) lib[k].idea_saved = null; renderPlan(); }
+    catch(e){ z.disabled = false; alert('Không bỏ được: ' + (e.message || e)); }
+  });
+}
 function renderPlan(){
   const personas = vals('persona');
-  $('s_plan').innerHTML =
+  $('s_plan').innerHTML = ideaCards() +
   '<div class="row"><div><div class="card"><h2>Lập lưới test và brief cho một lô</h2>' +
   '<div class="muted">Theo quy trình sản xuất: brief trước, rồi lưới 1 đến 3 persona × 3 angle × 5 creative. Gemini nháp, bạn sửa và quyết.</div>' +
   '<label>Persona muốn test (mỗi dòng một persona, tối đa 3)</label><textarea id="p_pers" placeholder="Ví dụ:\nNgười tặng quà cho người yêu xa\nNgười đi làm muốn góc chill">' + E(personas.slice(0, 3).join('\n')) + '</textarea>' +
@@ -1647,6 +1686,7 @@ function renderPlan(){
   '<div style="margin-top:12px"><button class="pri" id="p_go">Gemini lập brief và lưới test</button></div><div id="p_msg"></div></div></div>' +
   '<div><div id="p_out"><div class="card muted">Kết quả hiện ở đây.</div></div></div></div>';
   $('p_go').onclick = makePlan;
+  bindIdeas();
   if (P.last) showPlan(P.last);
 }
 async function makePlan(){
@@ -1658,6 +1698,8 @@ async function makePlan(){
     const g = imgs().filter(x => x.st && !x.st.draft && (x.st.status === 'Win' || x.st.status === 'Đang test' || x.kind === 'own')).slice(0, 15).map(x => ({persona: x.st.persona, angle: x.st.angle, offer: x.st.offer, format: x.st.format, aw: x.st.aw, status: x.st.status, ctr: x.st.ctr, cpa: x.st.cpa}));
     if (g.length) ctx = '\nAd đã duyệt trong kho của đội (để tránh lặp ô đã có và học ô thắng): ' + JSON.stringify(g);
   }
+  const ideas = savedIdeas().filter(x => !IDEA_OFF.has(x.id)).slice(0, 12).map(x => { const a = x.analysis || {}; return {nguon: (x.st && x.st.brand) || x.source || '', format: (x.st && x.st.format) || '', co_che: (a.mechanism || {}).sentence || '', headline_goi_y: (a.adaptations || []).filter(q => q && q.fits !== false).map(q => (q.product || '') + ': ' + (q.hook || '')), huong_xoay: ((a.static || {}).xoay || []).map(o => o.y_tuong || '')}; });
+  if (ideas.length) ctx += '\nÝ TƯỞNG ĐỘI ĐÃ LƯU (ưu tiên dựng lưới quanh các cơ chế và hướng xoay này, chỉ dùng chi tiết có thật của LIGHTSOUL): ' + JSON.stringify(ideas);
   const prompt = RULES.split('\n\n')[0].replace('Hãy chấm MỘT ad ảnh (có thể nhiều ảnh cùng một ad) theo đúng quy trình dưới đây.', 'Hãy lập BRIEF và LƯỚI TEST cho một lô static mới.') +
   '\n\nQUY TRÌNH: Brief 4 phần trước: (1) khách là ai, (2) angle của cả lô, (3) hướng hình ảnh, (4) ngân hàng hook; thêm người mua hay người nhận, mong muốn sâu, đầu phổ, mức phễu, phản đối cần xử lý, social proof dùng được, landing hoặc advertorial sau cú bấm. Lưới test: mỗi persona 3 angle (ví dụ us vs them với phương án khách đang dùng; một lợi ích khác biệt; một nỗi lo), mỗi angle 5 creative khác nhau về cách trình bày (us vs them, review/testimonial, benefit callout, variant grid, native...), đúng 15 ad cho mỗi persona. Mỗi ad phải khác ở persona, angle hoặc offer, không chỉ khác thiết kế. Headline phải qua bài kiểm tra người lạ, ngắn, dùng NGUYÊN VĂN lời khách nếu có cung cấp; nếu không có thì ghi "[chèn lời khách thật]" thay vì tự bịa lời khách. Tầng nhận thức của ảnh, copy, landing phải cùng một mức. Tên ad theo quy ước persona_angle_benefit_format_tầng-nhận-thức_biến-thể. Chỉ dùng offer thật được cung cấp; không bịa số liệu, urgency, bảo hành.' +
   '\n\nĐẦU VÀO:\nPersona: ' + pers.join(' | ') + '\nSản phẩm: ' + $('p_prod').value + '\nOffer thật: ' + $('p_offer').value + '\nMức phễu: ' + $('p_fun').value + '\nĐầu phổ: ' + $('p_spec').value + '\nLời khách nguyên văn: ' + ($('p_voc').value.trim() || '(không có)') + '\nPhản đối: ' + ($('p_obj').value.trim() || '(không có)') + ctx +
