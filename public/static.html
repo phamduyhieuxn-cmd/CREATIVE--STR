@@ -197,6 +197,18 @@ table.mx2 td.v{cursor:pointer;color:#0E0E0E}table.mx2 td.v:hover{outline:2px sol
 table.mx2 tr.mxsum td{background:transparent;color:#9A9A9A;font-size:13px;font-weight:700;height:30px}
 .mxtip{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #262626}
 .mxtip .ic{flex:none;width:26px;height:26px;border-radius:50%;background:#1B1F10;color:#C6F432;display:flex;align-items:center;justify-content:center;font-weight:800}
+/* ===== 20/11 lần 2 ===== */
+.item.cl{border-color:#2F8F57;box-shadow:inset 0 0 0 1px #2F8F57}
+.item.cl:hover{border-color:#7BE495}
+.khead{display:flex;align-items:center;gap:10px}.khead h2{margin:0}.khead .sp{flex:1}
+.ksum{margin-top:6px}
+.qsh{font-size:11.5px;font-weight:800;letter-spacing:.6px;color:#9A9A9A;text-transform:uppercase;margin:14px 0 6px}
+.qg{display:grid;gap:8px}
+.gear{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;border:1px solid #333;background:#1E1E1E;color:#F2F2F2;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.gear:hover,.gear.on{border-color:#C6F432;color:#C6F432}
+.trn{width:100%;border-collapse:collapse}.trn td{border:0!important;border-bottom:1px solid #262626!important;padding:6px 4px!important;vertical-align:top;font-size:14.5px}
+.trn .vi{color:#F2F2F2;font-weight:600}.trn .goc{color:#8A8A8A;font-size:12.5px;margin-top:2px}
+.trn .an{color:#C6F432;font-size:12px;font-weight:800;padding-top:10px!important}
 </style>
 </head>
 <body>
@@ -626,7 +638,8 @@ async function analyzeNew(){
 }
 
 // ================= 2. Kho =================
-const L = {q: '', f: {}, only: '', tier: '', open: null};
+const L = {q: '', f: {}, only: '', tier: '', open: null, hide: false};
+try{ L.hide = localStorage.getItem('st_hidefil') === '1'; }catch(e){}
 const stOf = x => x.st || {};
 function vals(k){ return [...new Set(imgs().map(x => stOf(x)[k]).filter(Boolean))].sort(); }
 function match(x){
@@ -688,7 +701,10 @@ function renderLib(){
   const nCl = all.filter(isClaude).length;
   const nWin = all.filter(x => x.fb && adTier(x.fb.days, x.fb.variants, x.fb.minDays) === 'win').length;
   const tile = (n, l, only, extra) => '<button class="kt' + (L.only === only && !L.tier ? ' on' : '') + '" data-ko="' + only + '"><div class="n">' + n + '</div><div class="l">' + l + '</div>' + (extra || '') + '</button>';
-  let h = '<div class="card"><h2>Kho ad ảnh</h2><div class="ktiles">' +
+  const anyF = !!(L.q || L.only || L.tier || Object.values(L.f).some(Boolean));
+  let h = '<div class="card"><div class="khead"><h2>Kho ad ảnh</h2><span class="sp"></span><button class="sec" id="lhide">' + (L.hide ? 'Hiện bảng lọc ▾' : 'Ẩn bảng lọc ▴') + '</button></div>';
+  if (L.hide) h += '<div class="muted ksum">' + all.length + ' ad · ' + (all.length - ok - dr) + ' chưa chấm · ' + dr + ' chờ duyệt · ' + nWin + ' đã win' + (anyF ? ' · <b style="color:#C6F432">đang lọc: ' + list.length + ' ad</b>' : '') + '</div>';
+  h += '<div id="kpanel"' + (L.hide ? ' class="hidden"' : '') + '><div class="ktiles">' +
     tile(all.length, 'Tổng ad', '') + tile(all.length - ok - dr, 'Chưa chấm', 'none') + tile(dr, 'Nháp chờ duyệt', 'draft') + tile(ok, 'Đã duyệt', 'ok') +
     tile(nCl + '<span style="font-size:15px;color:#9A9A9A">/' + all.length + '</span>', 'Có phần Claude', 'cl_yes', '<div class="pb"><div style="width:' + (all.length ? Math.round(100 * nCl / all.length) : 0) + '%"></div></div>') +
     '<button class="kt' + (L.tier === 'win' ? ' on' : '') + '" data-kt="win"><div class="n" style="color:#7BE495">' + nWin + '</div><div class="l">Ad đã win</div></button></div>';
@@ -697,15 +713,17 @@ function renderLib(){
   h += '<div class="kfil"><input id="lq" type="text" placeholder="Tìm trong thẻ, tiêu đề, thương hiệu..." value="' + E(L.q) + '">' +
     '<select id="ltier"><option value="">Hạng: tất cả</option>' + [['win', 'Đã win'], ['scale', 'Đang scale'], ['run', 'Đang chạy']].map(t => '<option value="' + t[0] + '"' + (L.tier === t[0] ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select>' +
     sel('aw', 'Tầng nhận thức') + sel('funnel', 'Phễu') + sel('status', 'Trạng thái') + '</div>' +
-    '<div class="kfil2">' + sel('spectrum', 'Đầu phổ') + sel('stranger', 'Người lạ') + sel('src', 'Nguồn') + sel('format', 'Format') + sel('persona', 'Persona') + '</div></div>';
+    '<div class="kfil2">' + sel('spectrum', 'Đầu phổ') + sel('stranger', 'Người lạ') + sel('src', 'Nguồn') + sel('format', 'Format') + sel('persona', 'Persona') + '</div></div></div>';
 
   if (!all.length) h += '<div class="card muted">Chưa có ad ảnh nào. Vào tab "Thêm ad".</div>';
   else if (!list.length) h += '<div class="card muted">Không có ad nào khớp bộ lọc.</div>';
   h += '<div class="grid">' + list.map(x => {
     const st = x.st || {}, th = x.thumbs && x.thumbs[0] && x.thumbs[0].d;
-    const tg = [st.funnel, st.spectrum, st.aw, st.format].filter(Boolean).map(v => '<span class="tag">' + E(v) + '</span>').join('');
-    const badge = fbTag(x) + (isClaude(x) ? '<span class="tag g">Claude</span>' : '') + (x.st ? (x.st.draft ? '<span class="tag r">Nháp</span>' : '<span class="tag g">Đã duyệt</span>') : '<span class="tag">Chưa gắn</span>');
-    return '<div class="item" data-id="' + E(x.id) + '"><div class="th">' + (th ? '<img src="' + E(th) + '" alt="">' : '') + '</div><div class="b"><div class="t">' + E(x.title || x.id) + '</div><div class="muted">' + E(st.brand || x.source || '') + (x.kind === 'own' ? ' · của LIGHTSOUL' : '') + '</div><div style="margin-top:6px">' + badge + tg + '</div></div></div>';
+    // tag gọn: hạng + số ngày (biến thể), đầu phổ, tầng nhận thức, format; ad Claude đã phân tích có viền xanh
+    const dN = x.fb ? x.fb.days : NOV(st.days), vN = x.fb ? x.fb.variants : NOV(st.variants);
+    const tg = (dN ? '<span class="tag">' + E(dN) + ' ngày' + (vN ? ' (' + E(vN) + ' biến thể)' : '') + '</span>' : '') + [st.spectrum, st.aw, st.format ? sTr(st.format, 30) : ''].filter(Boolean).map(v => '<span class="tag">' + E(v) + '</span>').join('');
+    const badge = fbTag(x) + (x.st && !x.st.draft ? '<span class="tag g">Đã duyệt</span>' : '') + (!x.st && !isClaude(x) ? '<span class="tag">Chưa chấm</span>' : '');
+    return '<div class="item' + (isClaude(x) ? ' cl' : '') + '" title="' + (isClaude(x) ? 'Claude đã phân tích' : '') + '" data-id="' + E(x.id) + '"><div class="th">' + (th ? '<img src="' + E(th) + '" alt="">' : '') + '</div><div class="b"><div class="t">' + E(x.title || x.id) + '</div><div class="muted">' + E(st.brand || x.source || '') + (x.kind === 'own' ? ' · của LIGHTSOUL' : '') + '</div><div style="margin-top:6px">' + badge + tg + '</div></div></div>';
   }).join('') + '</div>';
   b.innerHTML = h;
   $('lq').oninput = e => { L.q = e.target.value; const p = e.target.selectionStart; renderLib(); const q2 = $('lq'); q2.focus(); q2.setSelectionRange(p, p); };
@@ -713,6 +731,7 @@ function renderLib(){
   b.querySelectorAll('[data-ko]').forEach(t => t.onclick = () => { L.only = L.only === t.dataset.ko ? '' : t.dataset.ko; L.tier = ''; renderLib(); });
   b.querySelectorAll('[data-kt]').forEach(t => t.onclick = () => { L.tier = L.tier === t.dataset.kt ? '' : t.dataset.kt; L.only = ''; renderLib(); });
   $('ltier').onchange = e => { L.tier = e.target.value; renderLib(); };
+  $('lhide').onclick = () => { L.hide = !L.hide; try{ localStorage.setItem('st_hidefil', L.hide ? '1' : '0'); }catch(e){} renderLib(); };
   if ($('lclr')) $('lclr').onclick = () => { L.q = ''; L.f = {}; L.only = ''; L.tier = ''; renderLib(); };
   $('lbatch').onclick = batchDraft;
   $('lcl').onclick = copyClaude;
@@ -746,11 +765,11 @@ function sQuick(id){
   const cp = (a.compliance || []).filter(Boolean);
   const issueTxt = [s.diem_yeu_nhat || ''].concat(s.van_de || [], a.weaknesses || []).join(' ');
   const hardTransfer = /thương hiệu (lớn|đã quen|quen thuộc)|dựa vào (logo|thương hiệu)|khó chuyển giao/i.test(issueTxt);
-  const flags = fbTag(x) + (cp.length ? '<span class="tag r" title="' + E(cp.slice(0, 3).join(' | ')) + '">⚠ Rủi ro compliance' + (cp.length > 1 ? ' (' + cp.length + ')' : '') + '</span>' : '') +
+  const flags = fbTag(x) + (x.fb ? '<span class="tag">' + E(x.fb.days || '?') + ' ngày (' + E(x.fb.variants || 1) + ' biến thể)</span>' : '') + (cp.length ? '<span class="tag r" title="' + E(cp.slice(0, 3).join(' | ')) + '">⚠ Rủi ro compliance' + (cp.length > 1 ? ' (' + cp.length + ')' : '') + '</span>' : '') +
     (hardTransfer ? '<span class="tag y">Khó chuyển giao cho thương hiệu nhỏ</span>' : '') +
     (st.status && st.status !== 'Chưa rõ' ? '<span class="tag ' + (st.status === 'Win' ? 'g' : st.status === 'Thua' ? 'r' : 'y') + '">' + E(st.status) + '</span>' : '');
   // số liệu: ad của LIGHTSOUL (CTR, CPM, CPA) và ad đối thủ (số ngày chạy, số biến thể)
-  const met = [['CTR', st.ctr], ['CPM', st.cpm], ['CPA', st.cpa], ['Số ngày chạy', st.days], ['Số biến thể', st.variants]].filter(m => m[1] && !/^(không rõ|không có|không|chưa rõ|chưa có|không thấy.*|n\/?a|-)$/i.test(String(m[1]).trim()));
+  const met = [['CTR', st.ctr], ['CPM', st.cpm], ['CPA', st.cpa]].concat(x.fb ? [] : [['Số ngày chạy', st.days], ['Số biến thể', st.variants]]).filter(m => m[1] && !/^(không rõ|không có|không|chưa rõ|chưa có|không thấy.*|n\/?a|-)$/i.test(String(m[1]).trim()));
   const metHtml = met.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + met.map(m => '<div style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px"><span class="muted">' + m[0] + '</span> <b>' + E(sTr(m[1], 30)) + '</b></div>').join('') + '</div>' : (own ? '<div class="muted" style="font-size:12.5px;margin-bottom:10px">Chưa có số liệu (CTR, CPA). Mở phân tích đầy đủ để nhập.</div>' : '');
   const th = (x.images && x.images.length ? x.images : x.thumbs) || [];
   const viec = (s.viec || []).slice(0, 3);
@@ -763,27 +782,29 @@ function sQuick(id){
   // tiêu đề: một dòng ngắn nói vì sao hiệu quả (tieu_de_ngan do Claude/Gemini viết); chưa có thì dùng tên ad
   const title = s.tieu_de_ngan || x.title || id;
   const nAw = nSame('aw'), nFmt = nSame('format'), nAng = nNear('angle', ang), nPer = nNear('persona', per);
+  const g = (n, html) => '<div class="qg" style="grid-template-columns:repeat(' + n + ',minmax(0,1fr))">' + html + '</div>';
   const right = '<div style="min-width:0"><div title="' + E(title) + '" style="font-weight:800;font-size:19px;line-height:1.3;padding-right:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(title) + '</div>' +
     '<div style="color:var(--mut);font-size:12.5px;margin:4px 0 8px">' + (s.tieu_de_ngan ? E(String(x.title || '').replace(/\s+/g, ' ')) + ' · ' : '') + E(st.brand || x.source || '') + (x.date ? ' · ' + E(x.date) : '') + ' · <b>' + E(state) + '</b></div>' +
     (flags ? '<div style="margin-bottom:8px">' + flags + '</div>' : '') + metHtml +
-    '<div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:10px">' +
-    card('Tầng nhận thức', aw, (nAw ? nAw + ' ad ảnh khác cùng tầng' : '') + ((a.awareness_reason || st.aw_why) ? (nAw ? '<br>' : '') + E(sTr(a.awareness_reason || st.aw_why, 110)) : '')) +
-    card('Mức phễu', (st.funnel || (AW_INFO[aw] ? AW_INFO[aw][0] : '')) ? (st.funnel || AW_INFO[aw][0]) + ' phễu' + (aw ? ' · ' + aw : '') : '', (AW_INFO[aw] ? E(AW_INFO[aw][1]) : '') + (st.spectrum ? (AW_INFO[aw] ? '<br>' : '') + 'Đầu phổ: ' + E(st.spectrum) : '')) + '</div>' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' +
-    card('Format', fmt, nFmt ? nFmt + ' ad ảnh khác cùng format' : '', fitC ? '<div style="font-size:11px;font-weight:800;margin-top:4px;color:' + fitC + '">HỢP ' + E(fitL.toUpperCase()) + ' VỚI TẦNG NÀY</div>' : '') +
-    card('Angle (lý do mua)', ang, nAng ? nAng + ' ad ảnh khác có angle gần giống' : 'Chưa thấy ad ảnh khác cùng angle') +
-    card('Persona (nói với ai)', per, nPer ? nPer + ' ad ảnh khác nhắm nhóm gần giống' : 'Chưa thấy ad ảnh khác cùng nhóm') +
-    card('Hook (thứ mắt thấy đầu tiên)', hk.text || (s.lop && s.lop.hook) || '', st.khoi ? 'Khối: ' + E(st.khoi) : '') +
-    card('Offer', off, '') +
-    card('Bài kiểm tra người lạ', '', st.stranger_note ? E(sTr(st.stranger_note, 100)) : '', '', st.stranger ? mucTag(st.stranger) : '') + '</div>' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' +
-    card('Số claim', '', '', '', claimTag || (st.claims ? E(sTr(st.claims, 40)) : '')) +
-    card('Social proof', '', proofNo ? '' : E(sTr(proof, 90)), '', st.proof || s.chia_khoa ? proofTag : '') + '</div>' +
-    '<div style="border:1px solid var(--acc2);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--acc-soft)"><div style="font-weight:800;font-size:13.5px;margin-bottom:4px">Vì sao ad này hiệu quả?</div><div style="font-size:13.5px;line-height:1.5">' + (a.key_factor ? E(a.key_factor) : '<span class="muted">Chưa có phân tích. Bấm "Copy lệnh cho Claude (Cowork)" ở tab Kho, hoặc mở phân tích đầy đủ và bấm "Gemini chấm lại".</span>') + '</div>' +
-    (s.diem_yeu_nhat ? '<div style="font-weight:800;font-size:13px;margin-top:8px;color:var(--warn)">Điểm yếu nhất</div><div style="font-size:13px;line-height:1.5">' + E(s.diem_yeu_nhat) + '</div>' : '') + '</div>' +
-    // Điểm mạnh / Điểm yếu lấy từ phần chấm static (bám vào ảnh); Bài học lấy cơ chế chuyển giao (một câu không gắn sản phẩm) trước
-    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px"><div><b style="font-size:13px">Điểm mạnh</b>' + ul((s.diem_manh && s.diem_manh.length) ? s.diem_manh : a.strengths) + '</div><div><b style="font-size:13px">Điểm yếu</b>' + ul((s.van_de && s.van_de.length) ? s.van_de : a.weaknesses) + '</div><div><b style="font-size:13px">Bài học</b>' + ul([(a.mechanism && a.mechanism.sentence) || ''].concat(a.lessons || [])) + '</div></div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="sqfull">Xem phân tích đầy đủ</button><button class="sec" id="sqdl">Tải ảnh về máy</button>' + (adLinks(x).lib ? '<a style="' + LBTN + '" href="' + E(adLinks(x).lib) + '" target="_blank" rel="noopener">Xem ad trên Meta ↗</a>' : '') + (adLinks(x).land ? '<a style="' + LBTN + '" href="' + E(adLinks(x).land) + '" target="_blank" rel="noopener">Trang đích ↗</a>' : '') + '<button class="sec" id="sqcp">Copy link thẻ</button></div></div>';
+    // điều quan trọng nhất trước: vì sao hiệu quả và điểm yếu nhất
+    '<div style="border:1px solid #C6F432;border-radius:12px;padding:12px 14px;background:#1B1F10"><div style="font-weight:800;font-size:13.5px;margin-bottom:4px;color:#C6F432">Vì sao ad này hiệu quả?</div><div style="font-size:14px;line-height:1.5">' + (a.key_factor ? E(a.key_factor) : '<span class="muted">Chưa có phân tích. Bấm "Copy lệnh cho Claude (Cowork)" ở tab Kho, hoặc mở phân tích đầy đủ và bấm "Gemini chấm lại".</span>') + '</div>' +
+    (s.diem_yeu_nhat ? '<div style="font-weight:800;font-size:13px;margin-top:8px;color:var(--warn)">Điểm yếu nhất</div><div style="font-size:13.5px;line-height:1.5">' + E(s.diem_yeu_nhat) + '</div>' : '') + '</div>' +
+    '<div class="qsh">1. Nói với ai, ở đâu trong phễu</div>' + g(3,
+      card('Tầng nhận thức', aw, (nAw ? nAw + ' ad ảnh khác cùng tầng' : '') + ((a.awareness_reason || st.aw_why) ? (nAw ? '<br>' : '') + E(sTr(a.awareness_reason || st.aw_why, 100)) : '')) +
+      card('Mức phễu', (st.funnel || (AW_INFO[aw] ? AW_INFO[aw][0] : '')) ? (st.funnel || AW_INFO[aw][0]) + ' phễu' : '', (AW_INFO[aw] ? E(AW_INFO[aw][1]) : '') + (st.spectrum ? (AW_INFO[aw] ? '<br>' : '') + 'Đầu phổ: ' + E(st.spectrum) : '')) +
+      card('Persona (nói với ai)', per, nPer ? nPer + ' ad ảnh khác nhắm nhóm gần giống' : 'Chưa thấy ad ảnh khác cùng nhóm')) +
+    '<div class="qsh">2. Concept: bán bằng lý do gì</div>' + g(3,
+      card('Angle (lý do mua)', ang, nAng ? nAng + ' ad ảnh khác có angle gần giống' : 'Chưa thấy ad ảnh khác cùng angle') +
+      card('Offer', off, '') +
+      card('Format', fmt, nFmt ? nFmt + ' ad ảnh khác cùng format' : '', fitC ? '<div style="font-size:11px;font-weight:800;margin-top:4px;color:' + fitC + '">HỢP ' + E(fitL.toUpperCase()) + ' VỚI TẦNG NÀY</div>' : '')) +
+    '<div class="qsh">3. Ảnh làm việc thế nào</div>' + g(4,
+      card('Hook (thứ mắt thấy đầu tiên)', hk.text || (s.lop && s.lop.hook) || '', st.khoi ? 'Khối: ' + E(sTr(st.khoi, 60)) : '') +
+      card('Bài kiểm tra người lạ', '', st.stranger_note ? E(sTr(st.stranger_note, 90)) : '', '', st.stranger ? mucTag(st.stranger) : '') +
+      card('Số claim', '', '', '', claimTag || (st.claims ? E(sTr(st.claims, 40)) : '')) +
+      card('Social proof', '', proofNo ? '' : E(sTr(proof, 80)), '', st.proof || s.chia_khoa ? proofTag : '')) +
+    '<div class="qsh">4. Rút ra</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px"><div><b style="font-size:13px;color:#7BE495">Điểm mạnh</b>' + ul((s.diem_manh && s.diem_manh.length) ? s.diem_manh : a.strengths) + '</div><div><b style="font-size:13px;color:var(--warn)">Điểm yếu</b>' + ul((s.van_de && s.van_de.length) ? s.van_de : a.weaknesses) + '</div><div><b style="font-size:13px;color:#C6F432">Bài học</b>' + ul([(a.mechanism && a.mechanism.sentence) || ''].concat(a.lessons || [])) + '</div></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="sqfull">Xem phân tích đầy đủ</button><button class="sec" id="sqcp">Copy link thẻ</button></div></div>';
   const ov = document.createElement('div'); ov.id = 'sqm';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9000;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:28px 14px';
   ov.innerHTML = '<div style="position:relative;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:18px;max-width:1080px;width:100%;padding:18px;display:grid;grid-template-columns:minmax(240px,360px) 1fr;gap:20px"><button id="sqx" aria-label="Đóng" style="position:absolute;right:12px;top:10px;background:transparent;border:0;color:inherit;font-size:22px;cursor:pointer;line-height:1">×</button><div>' + left + '</div>' + right + '</div>';
@@ -796,7 +817,6 @@ function sQuick(id){
   ov.querySelector('#sqfull').onclick = () => { close(); openFull(id); };
   ov.querySelector('#sqcp').onclick = async () => { const b = ov.querySelector('#sqcp'); try{ await navigator.clipboard.writeText(location.origin + '/static.html#ad=' + id); b.textContent = 'Đã copy'; }catch(e){ b.textContent = 'Không copy được'; } setTimeout(() => { b.textContent = 'Copy link thẻ'; }, 2000); };
   ov.querySelectorAll('[data-sqth]').forEach(i => i.onclick = () => { const m = ov.querySelector('#sqimg'); if (m) m.src = i.src; });
-  ov.querySelector('#sqdl').onclick = e => dlImages(id, e.currentTarget);
   // danh sách chỉ có tối đa 4 ảnh nhỏ: tải bản đủ để hiện mọi ảnh của carousel
   fullOf(id).then(f => { const all = (f && f.images) || []; if (all.length <= 1 || !document.body.contains(ov)) return; const c = ov.querySelector('#sqcount'); if (c){ c.textContent = all.length + ' ảnh'; c.style.display = ''; }
     const st2 = ov.querySelector('#sqstrip'); if (st2){ st2.innerHTML = '<div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto">' + all.slice(0, 10).map((g, k) => '<img data-sqth="' + k + '" src="' + g.d + '" style="height:56px;border-radius:6px;cursor:pointer;border:1px solid var(--line)">').join('') + '</div>'; st2.querySelectorAll('[data-sqth]').forEach(i => i.onclick = () => { const m = ov.querySelector('#sqimg'); if (m) m.src = i.src; }); } }).catch(() => {});
@@ -974,6 +994,33 @@ function detailBody(x){
   add('var', 'Biến thể', dSec(9, 'var', 'Biến thể và hướng xoay concept', 'static-ads mục 4 · production', vb));
   return secs;
 }
+// Chữ trên ảnh: từng dòng chữ gốc kèm bản dịch tiếng Việt (Gemini đọc ảnh, lưu vào mục để lần sau khỏi dịch lại)
+function chuAnhHtml(x){
+  const c = x.chu_anh;
+  if (!c || !(c.anh || []).length) return '<div class="muted" style="margin-bottom:6px">Chưa dịch. Bấm nút dưới để Claude đọc toàn bộ chữ trên ảnh và dịch sang tiếng Việt.</div><button class="sec" id="ltrgo">Dịch chữ trên ảnh sang tiếng Việt</button><div id="ltrm"></div>';
+  return '<table class="trn">' + c.anh.map(a => (c.anh.length > 1 ? '<tr><td class="an">ẢNH ' + E(a.so || '') + '</td></tr>' : '') + (a.dong || []).map(d => '<tr><td><div class="vi">' + E(d.vi || '') + '</div>' + (d.goc && d.goc !== d.vi ? '<div class="goc">' + E(d.goc) + '</div>' : '') + '</td></tr>').join('')).join('') + '</table><button class="sec" id="ltrgo" style="margin-top:8px">Dịch lại</button><div id="ltrm"></div>';
+}
+async function translateImg(x, el){
+  const m = t => { const z = el.querySelector('#ltrm'); if (z) z.innerHTML = t; };
+  try{
+    // ưu tiên Claude trên máy chủ (ổn định, tự lưu); lỗi thì chuyển sang Gemini trên trình duyệt
+    m('<div class="note">Claude đang đọc và dịch chữ trên ảnh (khoảng 10 giây)...</div>');
+    try{
+      const rc = await api('st_translate', {id: x.id});
+      if (rc && rc.chu_anh){ x.chu_anh = rc.chu_anh; const k = lib.findIndex(i => i.id === x.id); if (k >= 0) lib[k].chu_anh = rc.chu_anh; el.innerHTML = chuAnhHtml(x); bindTrn(x, el); return; }
+    }catch(e1){ m('<div class="note">Claude chưa dịch được (' + E(e1.message || e1) + '), chuyển sang Gemini...</div>'); }
+    const ims = (x.images && x.images.length ? x.images : x.thumbs) || [];
+    if (!ims.length) throw new Error('Ad chưa có ảnh.');
+    const parts = ims.slice(0, 10).map(f => ({inline_data: {mime_type: 'image/jpeg', data: String(f.d).split(',')[1]}}));
+    parts.push({text: 'Đọc TOÀN BỘ chữ xuất hiện trên các ảnh quảng cáo này (không lấy primary text hay headline ngoài ảnh). Ghi theo thứ tự mắt đọc, từ trên xuống, từ trái sang phải; mỗi cụm chữ một dòng, giữ nguyên ký hiệu như * hay ™. Dịch từng dòng sang tiếng Việt tự nhiên, ngắn gọn; tên thương hiệu và tên sản phẩm giữ nguyên. Chữ đã là tiếng Việt thì vi giống goc. Trả về JSON: {"anh":[{"so":1,"dong":[{"goc":"chữ gốc","vi":"bản dịch"}]}]}'});
+    const r = parseJSON(await gem(parts, true));
+    if (!r || !(r.anh || []).length) throw new Error('Gemini không đọc được chữ trên ảnh.');
+    x.chu_anh = {at: new Date().toISOString(), anh: r.anh};
+    await api('put', {entry: x});
+    el.innerHTML = chuAnhHtml(x); bindTrn(x, el);
+  }catch(e){ m('<div class="err">' + E(e.message || e) + '</div>'); }
+}
+function bindTrn(x, el){ const b = el.querySelector('#ltrgo'); if (b) b.onclick = () => { b.disabled = true; translateImg(x, el).finally(() => { const b2 = el.querySelector('#ltrgo'); if (b2) b2.disabled = false; }); }; }
 function fieldHtml(f, v){
   const id = 'stf_' + f.k;
   const c = f.t === 's' ? '<select id="' + id + '"><option value=""></option>' + f.o.map(o => '<option' + (v === o ? ' selected' : '') + '>' + E(o) + '</option>').join('') + '</select>' : '<input type="text" id="' + id + '" value="' + E(v || '') + '">';
@@ -1001,10 +1048,10 @@ async function renderDetail(b){
     (lk.land ? '<a class="ico" href="' + E(lk.land) + '" target="_blank" rel="noopener" title="Mở trang đích của ad">Trang đích ↗</a>' : '') +
     (addedTxt ? '<span class="muted" style="margin-left:auto">Thêm vào kho: ' + E(addedTxt) + '</span>' : '') + '</div>' +
     (ims.length ? '<div style="max-height:72vh;overflow-y:auto">' + ims.map((im, i) => '<div style="position:relative"><img src="' + E(im.d) + '" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:6px" alt=""><a class="ico dk" href="' + E(im.d) + '" download="' + E(imgName(x, i)) + '" title="Tải ảnh ' + (i + 1) + '" aria-label="Tải ảnh ' + (i + 1) + '" style="position:absolute;right:6px;top:6px">' + ICO_DL + '</a></div>').join('') + '</div>' : '<div class="muted">Chưa có ảnh</div>');
-  if (x.transcript) L1 += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:13px">Chữ trên ảnh</summary><div class="pre">' + E(x.transcript) + '</div></details>';
+  L1 += '<details style="margin-top:8px"' + (x.chu_anh ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:14px">Chữ trên ảnh (tiếng Việt)</summary><div id="ltrn" style="margin-top:6px">' + chuAnhHtml(x) + '</div></details>';
   L1 += '</div></div>';
   // cột phải: đầu trang, checklist, 9 mục, phân tích sâu, thẻ kho
-  let R = '<div style="min-width:0"><div class="card" style="margin-bottom:10px"><div style="font-weight:800;font-size:18px;line-height:1.35">' + E(NOV(sa.tieu_de_ngan) || x.title || x.id) + '</div>' +
+  let R = '<div style="min-width:0"><div class="card" style="margin-bottom:10px;position:relative"><button class="gear" id="ltag" title="Thẻ kho: sửa thẻ rồi bấm Lưu" aria-label="Mở thẻ kho"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><div style="font-weight:800;font-size:18px;line-height:1.35;padding-right:44px">' + E(NOV(sa.tieu_de_ngan) || x.title || x.id) + '</div>' +
     '<div class="muted" style="margin:3px 0 8px">' + E(String(x.title || '').replace(/\s+/g, ' ')) + (st.brand || x.source ? ' · ' + E(st.brand || x.source) : '') + (x.date ? ' · ' + E(x.date) : '') + '</div>' +
     '<div style="margin-bottom:6px">' + stState + fbTag(x) + (x.kind === 'own' ? '<span class="tag g">Của LIGHTSOUL</span>' : '<span class="tag">Ad ngoài</span>') + (stat ? '<span class="tag ' + (stat === 'Win' ? 'g' : stat === 'Thua' ? 'r' : 'y') + '">' + E(stat) + '</span>' : '') + (cpN ? '<span class="tag r">⚠ Rủi ro compliance (' + cpN + ')</span>' : '') + '</div>' +
     (a.summary ? '<div style="font-size:13.5px">' + E(a.summary) + '</div>' : '') +
@@ -1012,9 +1059,9 @@ async function renderDetail(b){
     (x.st || (x.analysis && x.analysis.static) ? detailChecklist(x) : '<div class="muted">Ad này chưa được chấm. Bấm "Gemini chấm lại", hoặc "Copy lệnh cho Claude (Cowork)" ở tab Kho.</div>') + '</div>';
   const secs = detailBody(x);
   R += detailDash(x);
-  if (secs.length) R += '<div class="dtoc">' + secs.map(q => '<button data-ds="' + q[0] + '">' + E(q[1]) + '</button>').join('') + '<button data-ds="deep">Áp dụng LIGHTSOUL</button>' + '<button data-ds="tag">Thẻ kho</button></div>' + secs.map(q => q[2]).join('');
+  if (secs.length) R += '<div class="dtoc">' + secs.map(q => '<button data-ds="' + q[0] + '">' + E(q[1]) + '</button>').join('') + '<button data-ds="deep">Áp dụng LIGHTSOUL</button>' + '</div>' + secs.map(q => q[2]).join('');
   R += '<details class="dsec" id="ds_deep" open><summary><span class="dn">★</span>Áp dụng cho sản phẩm LIGHTSOUL<span class="dsrc">cơ chế chuyển giao · production mục 13</span></summary><div class="dbody">' + applyHtml(x) + '</div></details>';
-  R += '<details class="dsec" id="ds_tag"><summary><span class="dn">#</span>Thẻ kho (sửa rồi bấm Lưu ở trên)<span class="dsrc">library mục 7</span></summary><div class="dbody">';
+  R += '<details class="dsec hidden" id="ds_tag" open><summary><span class="dn">⚙</span>Thẻ kho (sửa rồi bấm "Lưu thẻ và đánh dấu đã duyệt" ở trên)<span class="dsrc">library mục 7</span></summary><div class="dbody">';
   let g = '';
   F.forEach(f => { if (f.g !== g){ if (g) R += '</div>'; g = f.g; R += '<h3>' + E(g) + '</h3><div class="row">'; } R += fieldHtml(f, st[f.k]); });
   R += '</div></div></details></div>';
@@ -1023,6 +1070,8 @@ async function renderDetail(b){
   b.querySelectorAll('[data-ds]').forEach(btn => btn.onclick = () => { const d = document.getElementById('ds_' + btn.dataset.ds); if (d){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); } });
   $('lback').onclick = () => { L.open = null; renderLib(); };
   if ($('ldl')) $('ldl').onclick = e => dlImages(x.id, e.currentTarget);
+  $('ltag').onclick = () => { const d = $('ds_tag'), on = d.classList.toggle('hidden') === false; $('ltag').classList.toggle('on', on); if (on){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); } };
+  if ($('ltrn')) bindTrn(x, $('ltrn'));
   const msg = (t, e, id) => { $(id || 'lsm').innerHTML = '<div class="' + (e ? 'err' : 'note') + '">' + E(t) + '</div>'; };
   $('lsave').onclick = async () => {
     try{
@@ -1046,7 +1095,7 @@ async function renderDetail(b){
       meta.files = (x.images || []).map((i, k) => ({d: i.d, t: (x.thumbs && x.thumbs[k] && x.thumbs[k].d) || i.d}));
       const ne = await buildEntry(x.id, meta, x, t => msg(t, false, 'ldm'));
       ne.title = x.title; ne.date = x.date; ne.author = x.author || ne.author;
-      ['transcript', 'transcript_goc'].forEach(k => { if (x[k] && !ne[k]) ne[k] = x[k]; });
+      ['transcript', 'transcript_goc', 'fb', 'chu_anh'].forEach(k => { if (x[k] && !ne[k]) ne[k] = x[k]; }); // giữ dữ liệu Meta Ads Library và bản dịch khi chấm lại
       await api('put', {entry: ne});
       const k = lib.findIndex(i => i.id === x.id); if (k >= 0) lib[k] = ne;
       renderLib();
@@ -1122,7 +1171,7 @@ window.LS_CLAUDE = {
       const meta = {files: ims.map((im, k) => ({d: im.d, t: (x.thumbs && x.thumbs[k] && x.thumbs[k].d) || im.d})), title: x.title, src: x.source, kind: x.kind, ptext: x.ptext || '', notes: x.notes || '', full: full};
       const ne = toEntry(x.id, a, meta);
       ne.title = x.title || ne.title; ne.date = x.date || ne.date; ne.author = x.author || ne.author;
-      ['transcript', 'transcript_goc'].forEach(k => { if (x[k] && !ne[k]) ne[k] = x[k]; });
+      ['transcript', 'transcript_goc', 'fb', 'chu_anh'].forEach(k => { if (x[k] && !ne[k]) ne[k] = x[k]; }); // giữ dữ liệu Meta Ads Library và bản dịch khi chấm lại
       ne.st.by = 'Claude'; ne.st.draft = true; ne.mechBy = 'Claude';
       const bad = Object.keys(a.st).filter(k => a.st[k] && !(k in ne.st));
       await api('put', {entry: ne});
@@ -1145,7 +1194,7 @@ async function batchDraft(){
       if (!files.length) throw new Error('không có ảnh');
       const ne = await buildEntry(x.id, {files, title: x.title, src: x.source, kind: x.kind, ptext: x.ptext || '', notes: x.notes || ''}, x, null);
       ne.title = x.title; ne.date = x.date; ne.author = x.author || ne.author;
-      ['transcript', 'transcript_goc'].forEach(k => { if (x[k] && !ne[k]) ne[k] = x[k]; });
+      ['transcript', 'transcript_goc', 'fb', 'chu_anh'].forEach(k => { if (x[k] && !ne[k]) ne[k] = x[k]; }); // giữ dữ liệu Meta Ads Library và bản dịch khi chấm lại
       await api('put', {entry: ne}); const k = lib.findIndex(z => z.id === x.id); if (k >= 0) lib[k] = ne; ok++;
     }catch(e){ fail++; console.warn(e); if (/hạn mức|429|khoá Gemini/.test(String(e.message))){ m.innerHTML = '<div class="err">' + E(e.message) + '</div>'; return; } }
   }

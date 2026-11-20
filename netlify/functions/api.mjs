@@ -203,6 +203,33 @@ export default async (req) => {
       const e = await store.get(String(b.id), { type: "json" });
       return e ? json(e) : json({ error: "Không tìm thấy" }, 404);
     }
+    // Kho static: Claude (mẫu nhanh) đọc toàn bộ chữ trên ảnh ad và dịch sang tiếng Việt, lưu vào mục (chu_anh)
+    if (b.action === "st_translate") {
+      const key = process.env.ANTHROPIC_API_KEY;
+      if (!key) return json({ error: "Máy chủ chưa có ANTHROPIC_API_KEY" }, 500);
+      const e = await store.get(String(b.id), { type: "json" });
+      if (!e) return json({ error: "Không tìm thấy ad" }, 404);
+      const ims = ((e.images && e.images.length ? e.images : e.thumbs) || []).slice(0, 6);
+      const content = ims.map((im) => { const m = /^data:(image\/[a-z]+);base64,(.+)$/i.exec(String(im.d || "")); return m ? { type: "image", source: { type: "base64", media_type: m[1].toLowerCase(), data: m[2] } } : null; }).filter(Boolean);
+      if (!content.length) return json({ error: "Ad chưa có ảnh" }, 400);
+      content.push({ type: "text", text: 'Đọc TOÀN BỘ chữ xuất hiện trên các ảnh quảng cáo này (không lấy primary text hay headline ngoài ảnh). Ghi theo thứ tự mắt đọc, từ trên xuống, từ trái sang phải; mỗi cụm chữ một dòng, giữ nguyên ký hiệu như * hay ™. Dịch từng dòng sang tiếng Việt tự nhiên, ngắn gọn; tên thương hiệu và tên sản phẩm giữ nguyên. Chữ đã là tiếng Việt thì vi giống goc. CHỈ trả về JSON, không giải thích: {"anh":[{"so":1,"dong":[{"goc":"chữ gốc","vi":"bản dịch"}]}]}' });
+      try {
+        const r = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+          body: JSON.stringify({ model: process.env.CLAUDE_FAST_MODEL || "claude-haiku-5-5", max_tokens: 4000, messages: [{ role: "user", content }] }),
+          signal: AbortSignal.timeout(24000),
+        });
+        const j = await r.json();
+        if (!r.ok) return json({ error: "Claude báo lỗi: " + String((j.error && j.error.message) || r.status).slice(0, 200) }, 502);
+        const txt = (j.content || []).map((c) => c.text || "").join("");
+        const a = txt.indexOf("{"), z = txt.lastIndexOf("}");
+        const d = JSON.parse(txt.slice(a, z + 1));
+        if (!d || !Array.isArray(d.anh) || !d.anh.length) return json({ error: "Claude không đọc được chữ trên ảnh" }, 502);
+        e.chu_anh = { at: new Date().toISOString(), by: "Claude", anh: d.anh.slice(0, 10) };
+        await store.setJSON(String(e.id), e);
+        return json({ ok: true, chu_anh: e.chu_anh });
+      } catch (err) { return json({ error: "Không dịch được: " + String(err.message || err).slice(0, 160) }, 502); }
+    }
     if (b.action === "put") {
       const e = b.entry;
       if (!e || !e.id || !e.analysis) return json({ error: "Thiếu id hoặc analysis" }, 400);
