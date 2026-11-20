@@ -332,6 +332,14 @@ img[data-zoom]{cursor:zoom-in}
 .brk th{font-size:11.5px!important;text-transform:uppercase;letter-spacing:.4px;padding:6px 6px!important;text-align:left}
 .brk td{padding:7px 6px!important;border:0!important;border-top:1px solid #262626!important;vertical-align:middle}
 .brk td.n{text-align:right;font-weight:700}
+.awh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid #262626}
+.awh:first-of-type{margin-top:6px}
+.awh b{font-size:17px;color:#fff}.awh .fu{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:#1F2A10;color:#C6F432}
+.awh .ds{font-size:13px;color:#9A9A9A}.awh .nn{margin-left:auto;font-size:13px;color:#9A9A9A}
+.pro{display:inline-block;min-width:34px;text-align:center;padding:3px 7px;border-radius:999px;font-weight:800;font-size:13px;cursor:help}
+.pro.g{background:#123A22;color:#7BE495}.pro.y{background:#3A3012;color:#F2C94C}.pro.r{background:#3A1717;color:#F28B82}
+.prol{font-size:11.5px;color:#9A9A9A;margin-top:2px;white-space:nowrap}
+.brk tr.small td{opacity:.45}
 .brk img{width:44px;height:44px;object-fit:cover;border-radius:8px;display:block}
 .brk .bn{font-weight:700;color:#fff}.brk .bs{font-size:12px;color:#9A9A9A;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bbar{height:6px;background:#262626;border-radius:3px;margin-top:4px;overflow:hidden;width:90px}.bbar div{height:100%;background:#C6F432}
@@ -536,7 +544,7 @@ function renderFind(){
     '<div class="row3"><div><label for="f_cty">Thị trường</label><select id="f_cty"><option value="VN">Việt Nam</option><option value="US">Mỹ</option><option value="GB">Anh</option><option value="AU">Úc</option><option value="CA">Canada</option><optgroup label="Châu Âu (thấy cả ad đã tắt trong 1 năm)"><option value="DE">Đức</option><option value="FR">Pháp</option><option value="NL">Hà Lan</option><option value="ES">Tây Ban Nha</option><option value="IT">Ý</option><option value="PL">Ba Lan</option><option value="SE">Thụy Điển</option><option value="IE">Ireland</option></optgroup></select></div>' +
     '<div><label for="f_n" id="f_nl">Số ad đưa vào kho</label><select id="f_n"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>' +
     '<div><label for="f_days">Ad thắng: chạy từ</label><select id="f_days"><option value="14">14 ngày</option><option value="30" selected>30 ngày</option><option value="60">60 ngày</option><option value="90">3 tháng</option><option value="180">6 tháng</option><option value="365">1 năm</option></select></div></div>' +
-    '<div id="f_topw" class="hidden"><label for="f_top">Số thương hiệu xếp hạng (mở từng page để đếm ad)</label><select id="f_top"><option value="5">Top 5 (khoảng 4 phút)</option><option value="8" selected>Top 8 (khoảng 6 phút)</option><option value="10">Top 10 (khoảng 8 phút)</option></select></div>' +
+    '<div id="f_topw" class="hidden"><label for="f_top">Số thương hiệu xếp hạng (mở từng page để đếm ad)</label><select id="f_top"><option value="5">Top 5 (khoảng 4 phút)</option><option value="8" selected>Top 8 (khoảng 6 phút)</option><option value="10">Top 10 (khoảng 8 phút)</option><option value="15">Top 15 (khoảng 12 phút)</option></select><div class="muted" style="font-size:12.5px;margin-top:4px">Muốn ra thương hiệu lớn: chọn nước Mỹ / Anh / Úc và gõ từ khóa tiếng Anh (night light, sunset lamp, moon lamp...).</div></div>' +
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:14px"><label style="display:flex;gap:8px;align-items:center;margin:0;cursor:pointer"><input type="checkbox" id="f_vid" style="width:auto" checked> Lấy cả video vào <b>Kho ad</b> (từ 2 biến thể và chạy từ 30 ngày)</label><span class="muted">tối đa</span><select id="f_vn" style="width:auto"><option>3</option><option>5</option><option>10</option></select><span class="muted">video mỗi thương hiệu</span></div>' +
     '<div style="margin-top:12px"><button class="pri" id="f_go">Quét và đưa vào kho</button></div><div id="f_msg"></div>' +
     '<div class="note">Máy chạy nền trên máy tính của bạn sẽ quét, mỗi lần khoảng 2 đến 6 phút. Lấy ad <b>ảnh</b> đang chạy, ad win trước, rồi ad đang scale, rồi ad đang chạy. Thư viện không có số tiền chi nên tool suy luận: <b>Đã win</b> = chạy từ số ngày bạn chọn, hoặc từ 10 biến thể và chạy từ 30 ngày (nhân nhiều bản là đang đổ tiền); <b>Đang scale</b> = từ 5 biến thể; còn lại là <b>Đang chạy</b>. Bỏ qua ad đã có trong kho. Thị trường <b>châu Âu</b>: lấy cả ad đã tắt trong 1 năm qua (ad từng chạy lâu rồi mới dừng), có ghi "đã tắt". Ad vào kho ở trạng thái "Chưa gắn": sang tab Kho bấm "Copy lệnh cho Claude (Cowork)" để chấm.</div></div></div>' +
@@ -574,6 +582,25 @@ async function loadFind(){
     if (FD.jobs.some(j => j.status === 'done' && FD.res[j.id] && FD.res[j.id].imported.length && FD.res[j.id]._seen !== 1)){ FD.jobs.forEach(j => { if (FD.res[j.id]) FD.res[j.id]._seen = 1; }); refresh().catch(() => {}); }
   }catch(e){ if ($('f_run')) $('f_run').innerHTML = '<span class="tag r">Không tải được</span> ' + E(e.message || e); }
 }
+// ===== Điểm "thương hiệu bài bản" (0-100) =====
+const NOT_OWN = /(^|\.)(facebook\.com|fb\.me|fb\.com|m\.me|messenger\.com|instagram\.com|tiktok\.com|shopee\.[a-z.]+|shp\.ee|lazada\.[a-z.]+|tiki\.vn|sendo\.vn|zalo\.me|zaloapp\.com|wa\.me|whatsapp\.com|linktr\.ee|bit\.ly|amazon\.[a-z.]+|amzn\.to|etsy\.com|ebay\.[a-z.]+|aliexpress\.com|temu\.com|google\.com|forms\.gle|youtube\.com|apps\.apple\.com|play\.google\.com)$/i;
+function proScore(b){
+  // Tiêu chí (người dùng chốt 20/11): đạt cả 4 = Bài bản, đạt 3 = Gần đạt, còn lại = Shop nhỏ (bị ẩn)
+  const own = (b.sites || []).filter(h => h && !NOT_OWN.test(h));
+  const web = b.lps != null ? b.lps : own.length, tot = b.total != null ? b.total : b.active;
+  // ad mới 7 ngày: máy chỉ xem được ~120 ad nổi nhất, nên ước tính theo tỷ lệ trên tổng số ad (mọi nước)
+  const n7 = b.total != null && b.active ? Math.round((b.new7 || 0) * b.total / b.active) : (b.new7 || 0);
+  const parts = [
+    ['Ad đang chạy (mọi nước)', tot > 300, (b.total != null ? tot : (b.capped ? tot + '+' : tot) + ' (chỉ nước đã chọn)') + ' ad · cần trên 300'],
+    ['Ad mới 7 ngày', n7 > 10, (b.total != null ? 'khoảng ' + n7 + ' ad (thấy ' + (b.new7 || 0) + ' trong ' + b.active + ' ad xem được)' : n7 + ' ad') + ' · cần trên 10'],
+    ['Ad chạy lâu nhất', (b.maxDays || 0) >= 365, (b.maxDays || 0) + ' ngày · cần từ 1 năm'],
+    ['Trang web riêng', web >= 2, web + ' trang' + (b.ownSite ? ' (' + b.ownSite + ')' : '') + ' · cần từ 2']
+  ];
+  const score = parts.filter(x => x[1]).length;
+  const lv = score === 4 ? 'g' : score === 3 ? 'y' : 'r';
+  return { score, tot, n7, lv, label: lv === 'g' ? 'Bài bản' : lv === 'y' ? 'Gần đạt' : 'Shop nhỏ', parts };
+}
+try { FD.pro = localStorage.getItem('st_pro') !== '0'; } catch(e) { FD.pro = true; }
 function vidList(vs, eligible){
   if (!vs) return '';
   if (!vs.length) return '<div class="muted" style="margin-top:4px;font-size:12.5px">Video: không có video nào đủ 2 biến thể và chạy từ 30 ngày' + (eligible ? ' (hoặc đã có trong Kho ad)' : '') + '.</div>';
@@ -601,11 +628,16 @@ function drawFind(){
       (r && r.noWin && (r.others || []).length ? '<div class="muted" style="margin-top:3px">Ad đang chạy lâu nhất (xem trên thư viện):</div><ul style="margin:2px 0 0 18px;font-size:12.5px">' + r.others.map(o => '<li><a href="' + E(o.lib) + '" target="_blank" rel="noopener">' + E(o.title) + '</a> <span class="muted">' + E(o.days || '?') + ' ngày</span></li>').join('') + '</ul>' : '');
     let extra = '';
     if (j.kind === 'discover' && j.status === 'done' && r && r.discover){
-      const bs = r.discover.brands || [], mx = Math.max(1, ...bs.map(b => b.active));
-      info = 'Từ khóa "' + E((r.discover.keywords || []).join(', ')) + '": xếp hạng ' + bs.length + ' thương hiệu theo số ad đang chạy. Tick thương hiệu đúng ngành rồi bấm quét.';
-      extra = '<table class="brk" data-job="' + E(j.id) + '"><tr><th></th><th>#</th><th></th><th>Thương hiệu</th><th>Ad đang chạy</th><th>Ad ảnh</th><th>Mới 7 ngày</th><th>Ad win</th><th>Lâu nhất</th>' + (bs.some(b => b.off != null) ? '<th title="Ad đã tắt trong 1 năm qua (chỉ châu Âu)">Đã tắt 1 năm</th>' : '') + '</tr>' +
-        bs.map((b, i) => '<tr><td><input type="checkbox" data-pg="' + E(b.page_id) + '" data-pn="' + E(b.page_name) + '"' + (i < 3 && (b.images > 0 || b.offWins > 0) ? ' checked' : '') + (b.images || b.offWins ? '' : ' disabled title="Không có ad ảnh"') + '></td><td class="n">' + (i + 1) + '</td><td>' + (b.thumb ? '<img src="' + b.thumb + '" alt="">' : '') + '</td><td><a class="bn" href="' + E(b.lib) + '" target="_blank" rel="noopener">' + E(b.page_name || b.page_id) + ' ↗</a>' + (b.sites && b.sites.length ? ' <span class="muted" style="font-size:12px">' + E(b.sites.join(', ')) + '</span>' : '') + '<div class="bs" title="' + E(b.sample || '') + '">' + E(b.sample || '') + '</div></td>' +
-          '<td><b>' + b.active + '</b><div class="bbar"><div style="width:' + Math.round(100 * b.active / mx) + '%"></div></div></td><td class="n">' + b.images + '</td><td class="n">' + b.new7 + '</td><td class="n" style="color:#7BE495">' + b.wins + '</td><td class="n">' + b.maxDays + ' ngày</td>' + (b.off != null ? '<td class="n" title="' + (b.offWins || 0) + ' ad ảnh đã tắt từng chạy đủ số ngày win">' + b.off + (b.offWins ? ' <span style="color:#7BE495">(' + b.offWins + ' win)</span>' : '') + '</td>' : '') + '</tr>').join('') + '</table>' +
+      const all = (r.discover.brands || []).map(b => Object.assign({}, b, { P: proScore(b) })).sort((a, b) => b.P.score - a.P.score || b.P.tot - a.P.tot);
+      const nSmall = all.filter(b => b.P.lv === 'r').length;
+      const bs = FD.pro ? all.filter(b => b.P.lv !== 'r') : all, mx = Math.max(1, ...all.map(b => b.active));
+      info = 'Từ khóa "' + E((r.discover.keywords || []).join(', ')) + '": ' + all.length + ' thương hiệu, xếp theo <b>số tiêu chí đạt</b>: trên 300 ad đang chạy (mọi nước), trên 10 ad mới 7 ngày, có ad chạy từ 1 năm, từ 2 trang web riêng. Rê chuột vào ô để xem chi tiết. Tick thương hiệu đúng ngành rồi bấm quét.' +
+        '<div style="margin-top:6px"><label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;margin:0"><input type="checkbox" class="proT" style="width:auto"' + (FD.pro ? ' checked' : '') + '> Ẩn shop nhỏ' + (nSmall ? ' (' + nSmall + ' shop: đạt dưới 3 tiêu chí)' : '') + '</label></div>' +
+        (!bs.length ? '<div style="margin-top:6px;color:#F2C94C">Không có thương hiệu bài bản nào với từ khóa này. Thử nước Mỹ / Anh / Úc với từ khóa tiếng Anh, hoặc bỏ tick "Ẩn shop nhỏ".</div>' : '');
+      extra = !bs.length ? '' : '<table class="brk" data-job="' + E(j.id) + '"><tr><th></th><th>#</th><th></th><th>Thương hiệu</th><th>Đạt tiêu chí</th><th title="Tổng ad đang chạy trên mọi nước, giống Trendtrack">Ad đang chạy</th><th>Ad ảnh</th><th>Mới 7 ngày</th><th>Ad win</th><th>Lâu nhất</th>' + (bs.some(b => b.off != null) ? '<th title="Ad đã tắt trong 1 năm qua (chỉ châu Âu)">Đã tắt 1 năm</th>' : '') + '</tr>' +
+        bs.map((b, i) => '<tr' + (b.P.lv === 'r' ? ' class="small"' : '') + '><td><input type="checkbox" data-pg="' + E(b.page_id) + '" data-pn="' + E(b.page_name) + '"' + (i < 3 && b.P.lv !== 'r' && (b.images > 0 || b.offWins > 0) ? ' checked' : '') + (b.images || b.offWins ? '' : ' disabled title="Không có ad ảnh"') + '></td><td class="n">' + (i + 1) + '</td><td>' + (b.thumb ? '<img src="' + b.thumb + '" alt="">' : '') + '</td><td><a class="bn" href="' + E(b.lib) + '" target="_blank" rel="noopener">' + E(b.page_name || b.page_id) + ' ↗</a>' + (b.sites && b.sites.length ? ' <span class="muted" style="font-size:12px">' + E(b.sites.join(', ')) + '</span>' : '') + '<div class="bs" title="' + E(b.sample || '') + '">' + E(b.sample || '') + '</div></td>' +
+          '<td><span class="pro ' + b.P.lv + '" title="' + E(b.P.parts.map(x => (x[1] ? '✓ ' : '✗ ') + x[0] + ': ' + x[2]).join('\n')) + '">' + b.P.score + '/4</span><div class="prol">' + b.P.label + '</div></td>' +
+          '<td><b>' + (b.total != null ? b.total : (b.capped ? b.active + '+' : b.active)) + '</b><div class="bbar"><div style="width:' + Math.round(100 * b.active / mx) + '%"></div></div></td><td class="n">' + b.images + '</td><td class="n">' + (b.total != null ? '≈' + b.P.n7 : b.new7) + '</td><td class="n" style="color:#7BE495">' + b.wins + '</td><td class="n">' + b.maxDays + ' ngày</td>' + (b.off != null ? '<td class="n" title="' + (b.offWins || 0) + ' ad ảnh đã tắt từng chạy đủ số ngày win">' + b.off + (b.offWins ? ' <span style="color:#7BE495">(' + b.offWins + ' win)</span>' : '') + '</td>' : '') + '</tr>').join('') + '</table>' +
         '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="pri" data-pgo="' + E(j.id) + '">Quét ad ảnh của thương hiệu đã chọn</button><span class="muted" style="font-size:12.5px">mỗi thương hiệu lấy ' + (j.perBrand || j.importN || 5) + ' ad ảnh, ưu tiên ad win</span></div>';
     } else if (j.kind === 'pages' && j.status === 'done' && r && (r.byBrand || []).length){
       extra = r.byBrand.map(bb => '<div style="margin-top:6px"><b style="font-size:13.5px">' + E(bb.page_name || bb.page_id) + '</b> <span class="muted" style="font-size:12.5px">' + bb.imported.length + ' ad vào kho' + (bb.skipped ? ', bỏ qua ' + bb.skipped + ' ad đã có' : '') + ', ' + bb.wins + ' ad win / ' + bb.running + ' ad ảnh</span><ul style="margin:2px 0 0 18px;font-size:12.5px">' + bb.imported.map(x => '<li><a href="#" data-fo="' + E(x.id) + '">' + E(x.title) + '</a> ' + tierTag(adTier(x.days, x.variants, j.minDays), x.days, x.variants) + '<span class="muted">' + E(x.days || '?') + ' ngày, ' + E(x.variants || 1) + ' biến thể</span></li>').join('') + '</ul>' + vidList(bb.videos, bb.vEligible) + '</div>').join('');
@@ -614,6 +646,7 @@ function drawFind(){
     const op = FD.open[j.id] !== undefined ? FD.open[j.id] : (j.status !== 'done' && j.status !== 'error') || ji === 0;
     return '<details class="fjob" data-jd="' + E(j.id) + '"' + (op ? ' open' : '') + '><summary><b style="font-size:13.5px">' + E(j.title) + '</b>' + st + '<span class="muted">' + E(new Date(j.createdAt).toLocaleString('vi-VN')) + (j.createdBy ? ' · ' + E(j.createdBy) : '') + '</span>' + (!op && r && r.imported && r.imported.length ? '<span class="muted" style="font-size:12.5px">· ' + r.imported.length + ' ad vào kho</span>' : '') + '</summary>' + (info ? '<div class="muted" style="margin-top:3px">' + info + '</div>' : '') + (extra || list) + (r && r.toVideo ? vidList(r.toVideo.videos, r.toVideo.eligible) : '') + '</details>';
   }).join('');
+  $('f_list').querySelectorAll('.proT').forEach(c => c.onchange = () => { FD.pro = c.checked; try{ localStorage.setItem('st_pro', c.checked ? '1' : '0'); }catch(e){} drawFind(); });
   $('f_list').querySelectorAll('details.fjob').forEach(d => d.addEventListener('toggle', () => { FD.open[d.dataset.jd] = d.open; try{ localStorage.setItem('st_fjob_open', JSON.stringify(FD.open)); }catch(e){} }));
   $('f_list').querySelectorAll('[data-pgo]').forEach(bt => bt.onclick = async () => {
     const j = FD.jobs.find(z => z.id === bt.dataset.pgo); if (!j) return;
@@ -870,6 +903,7 @@ function awLadder(aw){
   return '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px">' + AW.map(k => { const on = k === aw, f = AW_INFO[k][0];
     return '<div title="' + E(AW_INFO[k][1]) + '" style="border:1px solid ' + (on ? 'var(--acc)' : 'var(--line)') + ';background:' + (on ? 'var(--acc)' : (f === 'Đầu' ? '#191919' : f === 'Giữa' ? '#1F1F1F' : '#262626')) + ';color:' + (on ? '#0E0E0E' : 'var(--mut)') + ';border-radius:8px;padding:5px 4px;text-align:center;font-size:11px;line-height:1.25"><div style="font-weight:800">' + E(k) + '</div><div style="opacity:.85">' + f + ' phễu</div></div>'; }).join('') + '</div>';
 }
+try { L.grp = localStorage.getItem('st_grp') !== '0'; } catch(e) { L.grp = true; }
 function renderLib(){
   const b = $('s_lib');
   if (L.open){ renderDetail(b); return; }
@@ -879,7 +913,7 @@ function renderLib(){
   const nWin = all.filter(x => x.fb && adTier(x.fb.days, x.fb.variants, x.fb.minDays) === 'win').length;
   const tile = (n, l, only, extra) => '<button class="kt' + (L.only === only && !L.tier ? ' on' : '') + '" data-ko="' + only + '"><div class="n">' + n + '</div><div class="l">' + l + '</div>' + (extra || '') + '</button>';
   const anyF = !!(L.q || L.only || L.tier || Object.values(L.f).some(Boolean));
-  let h = '<div class="card"><div class="khead"><h2>Kho ad ảnh</h2><span class="sp"></span><button class="sec" id="lhide">' + (L.hide ? 'Hiện bảng lọc ▾' : 'Ẩn bảng lọc ▴') + '</button></div>';
+  let h = '<div class="card"><div class="khead"><h2>Kho ad ảnh</h2><span class="sp"></span><button class="sec" id="lgrp" title="Bật / tắt nhóm theo tầng nhận thức">' + (L.grp ? 'Xếp: theo tầng nhận thức ▾' : 'Xếp: không nhóm ▾') + '</button><button class="sec" id="lhide">' + (L.hide ? 'Hiện bảng lọc ▾' : 'Ẩn bảng lọc ▴') + '</button></div>';
   if (L.hide) h += '<div class="muted ksum">' + all.length + ' ad · ' + (all.length - ok - dr) + ' chưa chấm · ' + dr + ' chờ duyệt · ' + nWin + ' đã win' + (anyF ? ' · <b style="color:#C6F432">đang lọc: ' + list.length + ' ad</b>' : '') + '</div>';
   h += '<div id="kpanel"' + (L.hide ? ' class="hidden"' : '') + '><div class="ktiles">' +
     tile(all.length, 'Tổng ad', '') + tile(all.length - ok - dr, 'Chưa chấm', 'none') + tile(dr, 'Nháp chờ duyệt', 'draft') + tile(ok, 'Đã duyệt', 'ok') +
@@ -894,15 +928,26 @@ function renderLib(){
 
   if (!all.length) h += '<div class="card muted">Chưa có ad ảnh nào. Vào tab "Thêm ad".</div>';
   else if (!list.length) h += '<div class="card muted">Không có ad nào khớp bộ lọc.</div>';
-  h += '<div class="grid">' + list.map(x => {
+  const card = x => {
     const st = x.st || {}, th = x.thumbs && x.thumbs[0] && x.thumbs[0].d;
     // tag gọn: hạng + số ngày (biến thể), đầu phổ, tầng nhận thức, format; ad Claude đã phân tích có viền xanh
     const dN = x.fb ? x.fb.days : NOV(st.days), vN = x.fb ? x.fb.variants : NOV(st.variants);
     const tg = (dN ? '<span class="tag">' + E(dN) + ' ngày' + (vN ? ' (' + E(vN) + ' biến thể)' : '') + (x.fb && x.fb.active === false ? ' · đã tắt' : '') + '</span>' : '') + [st.spectrum, st.aw, st.format ? sTr(st.format, 30) : ''].filter(Boolean).map(v => '<span class="tag">' + E(v) + '</span>').join('');
     const badge = fbTag(x) + (x.st && !x.st.draft ? '<span class="tag g">Đã duyệt</span>' : '') + (!x.st && !isClaude(x) ? '<span class="tag">Chưa chấm</span>' : '');
     return '<div class="item' + (isClaude(x) ? ' cl' : '') + '" title="' + (isClaude(x) ? 'Claude đã phân tích' : '') + '" data-id="' + E(x.id) + '"><div class="th">' + (th ? '<img src="' + E(th) + '" alt="">' : '') + '</div><div class="b"><div class="t">' + E(x.title || x.id) + '</div><div class="muted">' + E(st.brand || x.source || '') + (x.kind === 'own' ? ' · của LIGHTSOUL' : '') + '</div><div style="margin-top:6px">' + badge + tg + '</div></div></div>';
-  }).join('') + '</div>';
+  };
+  if (!L.grp) h += '<div class="grid">' + list.map(card).join('') + '</div>';
+  else {
+    // nhóm theo tầng nhận thức: Unaware (đầu phễu) -> Most aware (đáy phễu), cuối cùng là ad chưa có tầng
+    const awKey = x => { const v = String(NOV((x.st || {}).aw || ((x.analysis || {}).tags || {}).awareness) || '').toLowerCase(); return AW.find(k => v.startsWith(k.toLowerCase().split(' ')[0])) || ''; };
+    AW.concat(['']).forEach(k => {
+      const g = list.filter(x => awKey(x) === k); if (!g.length) return;
+      const inf = AW_INFO[k];
+      h += '<div class="awh"><b>' + (k ? E(k) : 'Chưa có tầng nhận thức') + '</b>' + (inf ? '<span class="fu">' + E(inf[0]) + ' phễu</span><span class="ds">' + E(inf[1]) + '</span>' : '<span class="ds">Chấm ad để biết tầng</span>') + '<span class="nn">' + g.length + ' ad</span></div><div class="grid">' + g.map(card).join('') + '</div>';
+    });
+  }
   b.innerHTML = h;
+  $('lgrp').onclick = () => { L.grp = !L.grp; try{ localStorage.setItem('st_grp', L.grp ? '1' : '0'); }catch(e){} renderLib(); };
   $('lq').oninput = e => { L.q = e.target.value; const p = e.target.selectionStart; renderLib(); const q2 = $('lq'); q2.focus(); q2.setSelectionRange(p, p); };
   b.querySelectorAll('[data-sf]').forEach(s => s.onchange = () => { L.f[s.dataset.sf] = s.value; renderLib(); });
   b.querySelectorAll('[data-ko]').forEach(t => t.onclick = () => { L.only = L.only === t.dataset.ko ? '' : t.dataset.ko; L.tier = ''; renderLib(); });
