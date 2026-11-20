@@ -525,7 +525,7 @@ function renderFind(){
   b.innerHTML = '<div class="row"><div><div class="card"><h2>Tìm ad ảnh mới trên Meta Ads Library</h2>' +
     '<label for="f_kind">Tìm theo</label><select id="f_kind"><option value="discover">Tìm thương hiệu chạy mạnh (từ khóa ngành)</option><option value="brand">Tên thương hiệu</option><option value="page">Link page Facebook</option><option value="keywords">Từ khóa ngành</option></select>' +
     '<label for="f_val">Nội dung tìm</label><input type="text" id="f_val">' +
-    '<div class="row3"><div><label for="f_cty">Thị trường</label><select id="f_cty"><option value="VN">Việt Nam</option><option value="US">Mỹ</option><option value="GB">Anh</option><option value="AU">Úc</option><option value="CA">Canada</option></select></div>' +
+    '<div class="row3"><div><label for="f_cty">Thị trường</label><select id="f_cty"><option value="VN">Việt Nam</option><option value="US">Mỹ</option><option value="GB">Anh</option><option value="AU">Úc</option><option value="CA">Canada</option><optgroup label="Châu Âu (thấy cả ad đã tắt trong 1 năm)"><option value="DE">Đức</option><option value="FR">Pháp</option><option value="NL">Hà Lan</option><option value="ES">Tây Ban Nha</option><option value="IT">Ý</option><option value="PL">Ba Lan</option><option value="SE">Thụy Điển</option><option value="IE">Ireland</option></optgroup></select></div>' +
     '<div><label for="f_n" id="f_nl">Số ad đưa vào kho</label><select id="f_n"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>' +
     '<div><label for="f_days">Ad thắng: chạy từ</label><select id="f_days"><option value="14">14 ngày</option><option value="30" selected>30 ngày</option><option value="60">60 ngày</option><option value="90">3 tháng</option><option value="180">6 tháng</option><option value="365">1 năm</option></select></div></div>' +
     '<div id="f_topw" class="hidden"><label for="f_top">Số thương hiệu xếp hạng (mở từng page để đếm ad)</label><select id="f_top"><option value="5">Top 5 (khoảng 4 phút)</option><option value="8" selected>Top 8 (khoảng 6 phút)</option><option value="10">Top 10 (khoảng 8 phút)</option></select></div>' +
@@ -1647,6 +1647,15 @@ const P = {last: null};
 // các ad đã bấm "Lưu ý tưởng" (mới lưu trước)
 const savedIdeas = () => imgs().filter(x => x.idea_saved).sort((a, b) => String(b.idea_saved.at || '').localeCompare(String(a.idea_saved.at || '')));
 const IDEA_OFF = new Set();
+// persona chính của LIGHTSOUL (skill lightsoul-analyst): Đèn Mây Xoay tặng quà và decor
+const LS_PERS = [
+  ['Tặng quà', 'Chị em 22-28 yêu xa, bí ý tưởng quà'],
+  ['Tặng quà', 'Người lâu rồi chưa tặng người yêu, thấy áy náy'],
+  ['Tặng quà', 'Người muốn tặng sinh nhật bạn thân thật độc đáo'],
+  ['Decor', 'Người đi làm 20-28 muốn góc bình yên sau ngày dài'],
+  ['Decor', 'Người làm việc ở nhà cần không gian chill'],
+  ['Decor', 'Người mới ra ở riêng muốn trang trí phòng']
+];
 function ideaCards(){
   const L0 = savedIdeas();
   let h = '<div class="card"><div class="khead"><h2>Ý tưởng đã lưu (' + L0.length + ')</h2><span class="sp"></span>' + (L0.length ? '<span class="muted" style="font-size:13px">Tick ý tưởng muốn đưa vào lô brief bên dưới</span>' : '') + '</div>';
@@ -1676,7 +1685,8 @@ function renderPlan(){
   $('s_plan').innerHTML = ideaCards() +
   '<div class="row"><div><div class="card"><h2>Lập lưới test và brief cho một lô</h2>' +
   '<div class="muted">Theo quy trình sản xuất: brief trước, rồi lưới 1 đến 3 persona × 3 angle × 5 creative. Gemini nháp, bạn sửa và quyết.</div>' +
-  '<label>Persona muốn test (mỗi dòng một persona, tối đa 3)</label><textarea id="p_pers" placeholder="Ví dụ:\nNgười tặng quà cho người yêu xa\nNgười đi làm muốn góc chill">' + E(personas.slice(0, 3).join('\n')) + '</textarea>' +
+  '<label>Persona muốn test (mỗi dòng một persona, tối đa 3)</label><textarea id="p_pers" placeholder="Ví dụ:\nNgười tặng quà cho người yêu xa\nNgười đi làm muốn góc chill">' + E([LS_PERS[0][1], LS_PERS[3][1], LS_PERS[1][1]].join('\n')) + '</textarea>' +
+  '<div class="muted" style="font-size:12.5px;margin-top:6px">Chọn nhanh persona của LIGHTSOUL (bấm để thêm hoặc bỏ):</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + LS_PERS.map(q => '<button type="button" class="ic" data-pp="' + E(q[1]) + '" title="' + E(q[0]) + '"><span class="muted" style="font-weight:600">' + E(q[0]) + ':</span> ' + E(q[1]) + '</button>').join('') + '</div>' +
   '<label>Sản phẩm</label><select id="p_prod"><option>Đèn Mây Xoay</option><option>Đèn Vũ Trụ Spacelamp</option><option>Cả hai</option></select>' +
   '<label>Offer thật đang có (không bịa)</label><input type="text" id="p_offer" value="Khách mới giảm 10%">' +
   '<div class="row"><div><label>Mức phễu mục tiêu</label><select id="p_fun"><option>Đầu</option><option selected>Giữa</option><option>Đáy</option></select></div><div><label>Đầu phổ</label><select id="p_spec"><option>Rõ ràng</option><option>Tò mò</option></select></div></div>' +
@@ -1686,6 +1696,14 @@ function renderPlan(){
   '<div style="margin-top:12px"><button class="pri" id="p_go">Gemini lập brief và lưới test</button></div><div id="p_msg"></div></div></div>' +
   '<div><div id="p_out"><div class="card muted">Kết quả hiện ở đây.</div></div></div></div>';
   $('p_go').onclick = makePlan;
+  // bấm persona: thêm vào ô (tối đa 3 dòng) hoặc bỏ nếu đã có
+  const syncPP = () => { const cur = $('p_pers').value.split('\n').map(t => t.trim()).filter(Boolean); $('s_plan').querySelectorAll('[data-pp]').forEach(z => z.classList.toggle('g', cur.includes(z.dataset.pp))); };
+  $('s_plan').querySelectorAll('[data-pp]').forEach(z => z.onclick = () => {
+    let cur = $('p_pers').value.split('\n').map(t => t.trim()).filter(Boolean);
+    cur = cur.includes(z.dataset.pp) ? cur.filter(t => t !== z.dataset.pp) : cur.concat(z.dataset.pp).slice(-3);
+    $('p_pers').value = cur.join('\n'); syncPP();
+  });
+  $('p_pers').oninput = syncPP; syncPP();
   bindIdeas();
   if (P.last) showPlan(P.last);
 }
