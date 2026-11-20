@@ -346,62 +346,33 @@ main{max-width:none!important;padding:22px 32px 48px!important}#new,#set,#detail
 header{padding:18px 32px 14px!important}.tabs{padding:8px 32px 0!important}
 h2{font-size:17px!important;letter-spacing:-.02em}
 
-/* ===== Giao diện SÁNG dễ đọc (20/11): nền trắng ngà, chữ đen, nhấn xanh lá đậm, chữ Inter. Đặt cuối để đè các lớp tối phía trên ===== */
-:root{color-scheme:light;--acc:#3F7D20;--acc2:#3F7D20;--bg:#F7F7F5;--card:#FFFFFF;--soft:#F5F5F1;--line:#E4E4DE;--line2:#ECECE7;--tx:#1A1A1A;--tx2:#33332F;--mut:#5F6368;--ok:#1E8E4E;--warn:#C2410C;--amb:#A16207;--acc-soft:#EEF6E6;--ok-soft:#E3F4E8;--warn-soft:#FDEEE6;--amb-soft:#FFF3D1;--viol:#5B4BC4}
-html,body{background:#F7F7F5!important;color:#1A1A1A!important;font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif!important;font-size:15px;line-height:1.6;letter-spacing:-.005em}
-header{background:#FFFFFF!important;border-bottom:1px solid #E4E4DE!important}header h1{color:#1A1A1A!important}header p{color:#5F6368!important}header a{color:#2F6B16!important}
-.tabs,.tabbar,nav.tabs{background:#FFFFFF!important;border-color:#E4E4DE!important}.tab{color:#5F6368!important}.tab:hover{color:#1A1A1A!important}.tab.on{color:#2F6B16!important;border-color:#3F7D20!important}
-.card,.stat,.hero,.toolbar,.dbar,.item,.dtabs,.kpi,.dcard,.panel,.box,.tile,.sec-card{background:#FFFFFF!important;color:#1A1A1A;border:1px solid #E4E4DE!important;box-shadow:0 1px 2px rgba(0,0,0,.04)!important}
-h1,h2,h3,h4{color:#1A1A1A!important}h3{color:#2F5F17!important}
-label{color:#1A1A1A!important}
-input,select,textarea{background:#FFFFFF!important;color:#1A1A1A!important;border:1px solid #D6D6CF!important}
-input::placeholder,textarea::placeholder{color:#9A9A92!important}
-input:focus,select:focus,textarea:focus{border-color:#3F7D20!important;box-shadow:0 0 0 3px rgba(63,125,32,.12)}
-button.pri,.pri{background:#3F7D20!important;color:#FFFFFF!important;filter:none!important}button.pri:hover,.pri:hover{background:#346A1A!important}
-button.sec,.sec,button.ghost{background:#FFFFFF!important;color:#1A1A1A!important;border:1px solid #D6D6CF!important}
-button.sec:hover,button.ghost:hover{border-color:#3F7D20!important;color:#2F6B16!important;background:#F4F9F0!important}
-button.del,.del{color:#C2410C!important}
-table th,th{background:#F3F3EF!important;color:#45453F!important;border-color:#E4E4DE!important}
-table td,td{color:#1A1A1A!important;border-color:#E4E4DE!important}
-a{color:#2F6B16}.muted{color:#5F6368!important}b,strong{color:inherit}
-.keybox{background:#EEF6E6!important;border-left:3px solid #3F7D20!important;color:#1A1A1A!important}.keybox .kb-l,.keybox .pb-l{color:#2F6B16!important}.keybox .kb-t{color:#1A1A1A!important}
-.keybox.empty{background:#F7F7F5!important;border-left-color:#D6D6CF!important;color:#5F6368!important}
-.fitbox{background:#F7F7F5!important}.fitbox .kb-t{color:#1A1A1A!important}
-.note{background:#FFF8E6!important;color:#5A4410!important;border-color:#F0DFA8!important}.err{background:#FDEEE6!important;color:#9A3412!important;border-color:#F5C6AE!important}
-.tag,.pill,.pb-chip,.chip{background:#F0F0EC!important;color:#33332F!important;border:1px solid #E1E1DA!important}
-.tag.g,.pill.g{background:#E3F4E8!important;color:#1E7A43!important;border-color:#BFE3CB!important}
-.tag.r,.pill.r{background:#FDEEE6!important;color:#B4410C!important;border-color:#F5C6AE!important}
-.tag.y,.pill.y{background:#FFF3D1!important;color:#8A5A00!important;border-color:#F0DCA0!important}
-.stat .sn,.kpi .kv,.kpi b{color:#1A1A1A!important}.stat .sl,.kpi .kl{color:#5F6368!important}.stat::before{background:#3F7D20!important}
-.pbar,.bar-r .bt,.stack,.dtrack{background:#ECECE7!important}.pbar div,.bar-r .bf,.spark i{background:#3F7D20!important}.bar-r .bv{color:#2F6B16!important}
-.dtab{color:#5F6368!important}.dtab:hover{background:#F3F3EF!important}.dtab.on{background:#3F7D20!important;color:#FFFFFF!important}
-.drop{background:#FAFAF8!important;border-color:#CFCFC7!important;color:#5F6368!important}.drop.over{background:#F3F3EF!important}
-.tb-claude,.dbar .grp,.diag,.pbrief{background:#FFFFFF!important;border-color:#E4E4DE!important}.dbar .grp .lbl,.tb-claude .lbl{color:#2F6B16!important}
-.tb-claude{background:#F4F9F0!important}.dbar .grp{background:#F5F5F1!important}
-.pb-ic,.pb-b{background:#EEF6E6!important;color:#2F6B16!important}.pb-t .pb-rl,.mx-n,.mx-t td.mx-c .mx-n{color:#2F6B16!important}
-.mx-t th,.mx-t td.mx-f{color:#1A1A1A!important}.mx-t td.mx-c{background:#EEF6E6!important;border:1px solid #CFE3BF!important}.mx-t td.mx-c:hover{border-color:#3F7D20!important}.mx-t td.mx-e{background:#F5F5F1!important;color:#C9C9C2!important}
-.ftable tr.h1 th,.ftable tr.h2 th{background:#F3F3EF!important;color:#45453F!important}.ftable tr.h2 th{border-bottom:2px solid #3F7D20!important}
-.ftable tr.h2 select,.ftable tr.h2 input,.ftable tr.h2 .ghost{background:#FFFFFF!important;border:1px solid #D6D6CF!important;color:#1A1A1A!important}
-#rf-count{color:#5F6368!important}
-.ftable td,.ftable td b,.ftable tr.rrow td:nth-child(2) b{color:#1A1A1A!important}
-.ftable tr.rrow:hover td,.own-t tr.clk:hover td{background:#F4F9F0!important}
-.item:hover{border-color:#3F7D20!important;box-shadow:0 6px 18px rgba(0,0,0,.08)!important}.item .th{background:#F0F0EC!important}
-button.mini{color:#7A7A72!important}button.mini:hover{color:#2F6B16!important}
-#login{background:#F7F7F5!important}
-/* màu ghi cứng trong mã (lớp tối phía trên đã đổi sang tối) đưa về sáng */
-[style*="background:#fff"],[style*="background: #fff"]{background:#FFFFFF!important}
-[style*="background:#FAF9FF"],[style*="background:#F9F8FE"],[style*="background:#F5F3FF"],[style*="background:#F8F6FE"]{background:#FAFAF8!important}
-[style*="background:#F4F1FC"],[style*="background:#F1EEFC"],[style*="background:#EEEAF7"]{background:#F3F3EF!important}
-[style*="background:#EEEAFB"]{background:#ECECE7!important}
-[style*="background:#EDE9FE"]{background:#EEF6E6!important;color:#2F6B16!important}
-[style*="background:#6B5CE7"],[style*="background:#6C5CC4"]{background:#3F7D20!important}
-[style*="border:1px solid #E4E0F2"],[style*="border:1px solid #6B5CE7"],[style*="border:1px solid #6C5CC4"]{border-color:#E4E4DE!important}
-[style*="color:#4B3F8F"],[style*="color:#6B5CE7"],[style*="color:#4b3f8f"],b[style*="color:#6B5CE7"]{color:#2F6B16!important}
-[style*="color:#374151"],[style*="color:#25223A"]{color:#1A1A1A!important}
-[style*="color:#6B7280"],[style*="color:#9CA3AF"]{color:#5F6368!important}
-[style*="color:#15803D"]{color:#1E7A43!important}[style*="color:#B45309"]{color:#8A5A00!important}[style*="color:#DC2626"],[style*="color:#B91C1C"]{color:#B4410C!important}
-[style*="color:#C6F432"]{color:#2F6B16!important}
-[style*="background:#F59E0B"]{background:#3F7D20!important;color:#FFFFFF!important}
+/* ===== Chữ to hơn một chút (20/11), giữ nền đen ===== */
+body{font-size:16px!important;line-height:1.6!important}
+.tab{font-size:15.5px!important}
+h2{font-size:18.5px!important}h3{font-size:15.5px!important}
+label{font-size:14px!important}
+input[type=text],input[type=password],input:not([type]),textarea,select{font-size:15px!important}
+button.pri,button.sec,button.ghost{font-size:14.5px!important}
+.muted{font-size:14px!important}
+.tag,.pill{font-size:13px!important}
+td,th,table{font-size:15px!important}
+.note,.err{font-size:14px!important}
+.item .t{font-size:15.5px!important}
+[style*="font-size:10px"],[style*="font-size:10.5px"]{font-size:12px!important}
+[style*="font-size:11px"]{font-size:12.5px!important}
+[style*="font-size:11.5px"]{font-size:13px!important}
+[style*="font-size:12px"]{font-size:13.5px!important}
+[style*="font-size:12.5px"]{font-size:14px!important}
+[style*="font-size:13px"]{font-size:14.5px!important}
+[style*="font-size:13.5px"]{font-size:15px!important}
+[style*="font-size:14px"]{font-size:15px!important}
+[style*="font-size:14.5px"]{font-size:15.5px!important}
+.kpi .kl{font-size:12.5px!important}.kpi .kv{font-size:17px!important}
+.stat .sl{font-size:14.5px!important}.bar-r{font-size:15px!important}
+.ftable,.ftable td{font-size:15px!important}.ftable th{font-size:13px!important}.ftable td .muted{font-size:14px!important}
+.pb-t td,.pb-s{font-size:15px!important}.pb-l{font-size:12px!important}
+.keybox .kb-t,.fitbox .kb-t{font-size:16px!important}.keybox .kb-l,.fitbox .kb-l{font-size:12px!important}
+.dtab{font-size:14px!important}
 </style>
 </head>
 <body>
@@ -1190,11 +1161,11 @@ function fitOf(x){
 }
 function awWarnBox(x){
   const g = awGuard(x.analysis || {}); if (!g) return '';
-  return '<div class="fitbox" style="border-left-color:#B7791F"><div class="kb-l" style="color:#B7791F">TẦNG NHẬN THỨC CÓ THỂ SAI</div><div class="kb-t">Đang là Problem aware, nên là ' + g.level + '</div><div class="muted" style="margin-top:4px">Lý do: ' + esc(g.why) + '.</div><div style="margin-top:8px"><button class="pri" id="awfix" style="padding:6px 14px;font-size:13px">Đổi sang ' + g.level + '</button></div></div>';
+  return '<div class="fitbox" style="border-left-color:#FBBF24"><div class="kb-l" style="color:#FBBF24">TẦNG NHẬN THỨC CÓ THỂ SAI</div><div class="kb-t">Đang là Problem aware, nên là ' + g.level + '</div><div class="muted" style="margin-top:4px">Lý do: ' + esc(g.why) + '.</div><div style="margin-top:8px"><button class="pri" id="awfix" style="padding:6px 14px;font-size:13px">Đổi sang ' + g.level + '</button></div></div>';
 }
 function fitBox(x){
   const f = fitOf(x); if (!f) return '';
-  const col = f.level === 'tốt' ? '#1E8E4E' : f.level === 'tạm' ? '#B7791F' : '#D9480F', t = (x.analysis || {}).tags || {};
+  const col = f.level === 'tốt' ? '#34D399' : f.level === 'tạm' ? '#FBBF24' : '#F87171', t = (x.analysis || {}).tags || {};
   return '<div class="fitbox" style="border-left-color:' + col + '"><div class="kb-l" style="color:' + col + '">FORMAT × TẦNG NHẬN THỨC: ' + f.level.toUpperCase() + '</div><div class="kb-t">' + esc(t.format) + ' tại tầng ' + esc(t.awareness) + '</div><div class="muted" style="margin-top:4px">' + esc(f.note) + '</div>' + ((x.analysis || {}).awareness_reason ? '<div class="muted" style="margin-top:4px">Vì sao tầng này: ' + esc(x.analysis.awareness_reason) + '</div>' : '') + '<div class="muted" style="font-size:12px;margin-top:6px">' + (f.src === 'claude' ? 'Nhận định của Claude.' : 'Tự động theo lý thuyết (' + esc(f.cls) + '), chưa phải kết quả từ số liệu. Muốn nhận định riêng cho ad này, bấm "Copy để hỏi Claude".') + '</div></div>';
 }
 function bbMatrix(L){
@@ -1335,7 +1306,7 @@ function tsec(s){ const m = String(s || '').match(/(\d+):(\d{2})/); return m ? (
 function prodBrief(x){
   const a = x.analysis || {}, V = a.visual || [], B = a.beats || [], t = a.tags || {}, hk = a.hook || {};
   if (!V.length && !B.length && !x.transcript) return '';
-  const segs = [{k: 'HOOK', c: '#3F7D20', b: ['Hook']}, {k: 'PROBLEM', c: '#D9480F', b: ['Problem']}, {k: 'MECHANISM', c: '#A78BFA', b: ['Promise', 'Mechanism', 'Objection', 'Proof']}, {k: 'SOLUTION & CTA', c: '#1E8E4E', b: ['Offer', 'Risk reversal', 'CTA']}];
+  const segs = [{k: 'HOOK', c: '#C6F432', b: ['Hook']}, {k: 'PROBLEM', c: '#F87171', b: ['Problem']}, {k: 'MECHANISM', c: '#A78BFA', b: ['Promise', 'Mechanism', 'Objection', 'Proof']}, {k: 'SOLUTION & CTA', c: '#34D399', b: ['Offer', 'Risk reversal', 'CTA']}];
   const st = V.map(r => tsec(r.time)), seg = V.map(() => 0);
   const rest = []; V.forEach((r, i) => { if (i > 0 && !(st[i] != null && st[i] < 4)) rest.push(i); });
   rest.forEach((i, j) => { seg[i] = 1 + Math.min(2, Math.floor(j * 3 / rest.length)); });
@@ -1685,7 +1656,7 @@ function wkModal(id){
   const same = (k, v) => { const w = String(v || '').toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[^a-z0-9à-ỹ]+/).filter(s => s.length >= 3); if (!w.length) return 0; const ws = new Set(w); return others.filter(o => { const u = String(o.d[k] || '').toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[^a-z0-9à-ỹ]+/).filter(s => s.length >= 3); if (!u.length) return false; const i = u.filter(s => ws.has(s)).length; return i / Math.min(ws.size, u.length) >= 0.5 && i >= 2; }).length; };
   const ti = awIdx(d.awareness), nTier = ti < 0 ? 0 : others.filter(o => awIdx(o.d.awareness) === ti).length;
   const cls = FIT_CLASS.find(c => c.re.test(d.format || '')), nFmt = cls ? others.filter(o => cls.re.test(o.d.format || '')).length : 0;
-  const fit = ti >= 0 && cls ? cls.l[ti] : -1, fitN = ['lệch', 'tạm', 'tốt'], fitC = ['#D9480F', '#B7791F', '#1E8E4E'];
+  const fit = ti >= 0 && cls ? cls.l[ti] : -1, fitN = ['lệch', 'tạm', 'tốt'], fitC = ['#F87171', '#FBBF24', '#34D399'];
   const card = (lbl, val, sub, extra) => '<div style="background:rgba(127,127,127,.10);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-width:0"><div style="font-size:11.5px;color:var(--mut);margin-bottom:3px">' + lbl + '</div><div style="font-weight:800;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere">' + (val ? esc(bbTrunc(val, 110)) : '-') + '</div>' + (sub ? '<div style="font-size:12px;color:var(--mut);margin-top:3px;line-height:1.4">' + sub + '</div>' : '') + (extra || '') + '</div>';
   const ul = arr => (arr && arr.length) ? '<ul style="margin:4px 0 0;padding-left:17px;font-size:12.5px;line-height:1.5">' + arr.slice(0, 3).map(s => '<li>' + esc(bbTrunc(typeof s === 'string' ? s : (s.text || s.note || ''), 140)) + '</li>').join('') + '</ul>' : '<div class="muted" style="font-size:12.5px">Chưa có.</div>';
   const th = (x.thumbs || []);
@@ -1710,7 +1681,7 @@ function wkModal(id){
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="wkfull" style="padding:9px 16px;border-radius:10px">Xem phân tích đầy đủ</button>' + link + '<button class="sec" id="wkcp" style="padding:9px 14px;border-radius:10px">Copy link</button></div></div>';
   const ov = document.createElement('div'); ov.id = 'wkm';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:32px 16px';
-  ov.innerHTML = '<div style="position:relative;background:var(--card,#fff);color:var(--tx,#1A1A1A);border:1px solid var(--line);border-radius:18px;max-width:1080px;width:100%;padding:18px;display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:20px"><button id="wkx" aria-label="Đóng" style="position:absolute;right:12px;top:10px;background:transparent;border:0;color:inherit;font-size:22px;cursor:pointer;line-height:1">×</button><div>' + left + '</div>' + right + '</div>';
+  ov.innerHTML = '<div style="position:relative;background:var(--card,#1a1b25);color:var(--tx,#eee);border:1px solid var(--line);border-radius:18px;max-width:1080px;width:100%;padding:18px;display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:20px"><button id="wkx" aria-label="Đóng" style="position:absolute;right:12px;top:10px;background:transparent;border:0;color:inherit;font-size:22px;cursor:pointer;line-height:1">×</button><div>' + left + '</div>' + right + '</div>';
   document.body.appendChild(ov);
   const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
@@ -1728,7 +1699,7 @@ function wkModal(id){
 }
 
 /* ===== Kho ad theo vòng lặp: 1 Hiểu khách và thị trường, 2 Chọn angle/persona/tầng, 3 Làm concept/hook/format ===== */
-const wkFitName = ['lệch', 'tạm', 'tốt'], wkFitCol = ['#D9480F', '#B7791F', '#1E8E4E'];
+const wkFitName = ['lệch', 'tạm', 'tốt'], wkFitCol = ['#F87171', '#FBBF24', '#34D399'];
 const wkStepDef = [
   ['Hiểu khách và thị trường', 'Khách đang nói và nghĩ gì, và thị trường đang nói với họ thế nào?'],
   ['Chọn angle, persona, tầng nhận thức', 'Bán lý do mua nào, cho ai, ở mức hiểu biết nào?'],
@@ -1770,7 +1741,7 @@ function wkBoard(L){
     let ok = false;
     if (k === 'format'){ const c = wkCls(v); ok = !!c && own.some(a => wkCls(a.d.format || '') === c); }
     else { const w = new Set(wkW(v)); ok = w.size > 0 && own.some(a => { const u = wkW(a.d[k]); if (!u.length) return false; const i = u.filter(x => w.has(x)).length; return i / Math.min(w.size, u.length) >= 0.5 && i >= 2; }); }
-    return ok ? tag('BẠN ĐÃ CÓ AD GẦN GIỐNG', '#1E8E4E') : tag('BẠN CHƯA CÓ', '#D9480F');
+    return ok ? tag('BẠN ĐÃ CÓ AD GẦN GIỐNG', '#34D399') : tag('BẠN CHƯA CÓ', '#F87171');
   };
   const sec = (h, sub, body) => '<details open style="margin-bottom:18px"><summary style="cursor:pointer;font-weight:800;font-size:15px;margin-bottom:6px">' + h + '</summary>' + (sub ? '<div style="' + mut + ';margin:2px 0 8px">' + sub + '</div>' : '') + body + '</details>';
   const grid = (w, items) => '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(' + w + 'px,1fr));gap:12px">' + items + '</div>';
@@ -1871,7 +1842,7 @@ function wklCard(x){
 }
 function wklRow(x){
   const d = bbAdDims(x), an = x.mechBy === 'Claude', th = (x.thumbs || [])[0];
-  return '<tr data-wkc="' + esc(x.id) + '" style="cursor:pointer"><td style="width:46px">' + (th && th.d ? '<img src="' + th.d + '" style="width:38px;height:50px;object-fit:cover;border-radius:5px;display:block">' : '') + '</td><td style="white-space:normal;min-width:220px">' + esc(bbTrunc(String(x.title).replace(/\s+/g, ' '), 90)) + '</td><td>' + (d.awareness ? '<span style="background:' + wklAw(d.awareness) + ';color:#1a1a1a;border-radius:8px;padding:2px 8px;font-size:12px">' + esc(d.awareness) + '</span>' : '-') + '</td><td style="white-space:normal">' + esc(bbTrunc(d.format || '-', 50)) + '</td><td style="white-space:normal">' + esc(bbTrunc(d.angle || '-', 50)) + '</td><td>' + (an ? '<span style="color:#1E8E4E;font-weight:700;font-size:12px">Đã phân tích</span>' : x.kind === 'own' ? 'Của tôi' : '<span style="color:#F59E0B;font-weight:700;font-size:12px">Chờ Claude</span>') + '</td></tr>';
+  return '<tr data-wkc="' + esc(x.id) + '" style="cursor:pointer"><td style="width:46px">' + (th && th.d ? '<img src="' + th.d + '" style="width:38px;height:50px;object-fit:cover;border-radius:5px;display:block">' : '') + '</td><td style="white-space:normal;min-width:220px">' + esc(bbTrunc(String(x.title).replace(/\s+/g, ' '), 90)) + '</td><td>' + (d.awareness ? '<span style="background:' + wklAw(d.awareness) + ';color:#1a1a1a;border-radius:8px;padding:2px 8px;font-size:12px">' + esc(d.awareness) + '</span>' : '-') + '</td><td style="white-space:normal">' + esc(bbTrunc(d.format || '-', 50)) + '</td><td style="white-space:normal">' + esc(bbTrunc(d.angle || '-', 50)) + '</td><td>' + (an ? '<span style="color:#34D399;font-weight:700;font-size:12px">Đã phân tích</span>' : x.kind === 'own' ? 'Của tôi' : '<span style="color:#F59E0B;font-weight:700;font-size:12px">Chờ Claude</span>') + '</td></tr>';
 }
 function wklBody(list){
   if (!list.length) return '<div class="muted" style="padding:28px 4px">Không có ad nào khớp bộ lọc.</div>';
@@ -1902,7 +1873,7 @@ function wklMount(){
     '<select data-wkbr style="' + sel + '"><option value="">Mọi thương hiệu</option>' + wklBrands().map(b => '<option value="' + b.slug + '"' + (WKL.brand === b.slug ? ' selected' : '') + '>' + esc(bbTrunc(b.label, 30)) + ' (' + b.ads.length + ')</option>').join('') + '</select>' +
     '<button data-wkv="cards" class="' + (WKL.view === 'cards' ? 'pri' : 'sec') + '" style="padding:7px 12px;font-size:13px">Thẻ</button><button data-wkv="table" class="' + (WKL.view === 'table' ? 'pri' : 'sec') + '" style="padding:7px 12px;font-size:13px">Bảng</button>' +
     (WKL.view === 'cards' ? '<label style="font-size:13px;display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" data-wkg ' + (WKL.group ? 'checked' : '') + '> Gom theo thương hiệu</label>' : '') +
-    '<span style="position:relative"><button data-wktool class="sec" style="padding:7px 14px;font-size:13px">Công cụ ▾</button><div data-wkmenu style="display:none;position:absolute;right:0;top:36px;background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:260px;z-index:40;box-shadow:0 8px 24px rgba(0,0,0,.4)"></div></span></div></div>';
+    '<span style="position:relative"><button data-wktool class="sec" style="padding:7px 14px;font-size:13px">Công cụ ▾</button><div data-wkmenu style="display:none;position:absolute;right:0;top:36px;background:var(--card,#1a1b25);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:260px;z-index:40;box-shadow:0 8px 24px rgba(0,0,0,.4)"></div></span></div></div>';
   const list = wklFiltered();
   const act = []; if (bbF.fk) act.push('Format: ' + bbF.fk); if (bbF.awp) act.push('Tầng: ' + bbF.awp.charAt(0) + bbF.awp.slice(1).toLowerCase()); if (bbF.aw) act.push('Tầng: ' + bbF.aw.charAt(0) + bbF.aw.slice(1).toLowerCase()); if (bbF.persona) act.push('Persona: ' + bbF.persona); if (bbF.angle) act.push('Angle: ' + bbF.angle); if (bbF.format) act.push('Format: ' + bbF.format); if (bbF.src) act.push(bbF.src === 'own' ? 'Chỉ ad của tôi' : 'Chỉ ad bên ngoài');
   const banner = act.length ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(245,158,11,.14);border:1px solid #F59E0B;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13px"><b>Đang lọc từ ma trận:</b> ' + esc(bbTrunc(act.join(' · '), 160)) + '<span style="flex:1"></span><button data-wkclr class="sec" style="padding:4px 12px;font-size:12.5px">Bỏ lọc</button></div>' : '';
