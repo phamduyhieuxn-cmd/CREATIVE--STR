@@ -863,6 +863,8 @@ function match(x){
   if (L.only === 'draft' && !(x.st && x.st.draft)) return false;
   if (L.only === 'own' && x.kind !== 'own') return false;
   if (L.only === 'cl_no' && isClaude(x)) return false;
+  if (L.only === 'an_no' && (x.st || isClaude(x))) return false;
+  if (L.only === 'an_yes' && !(x.st || isClaude(x))) return false;
   if (L.only === 'cl_yes' && !isClaude(x)) return false;
   if (L.only === 'ok' && !(x.st && !x.st.draft)) return false;
   if (L.tier && !(x.fb && adTier(x.fb.days, x.fb.variants, x.fb.minDays) === L.tier)) return false;
@@ -919,6 +921,9 @@ function renderLib(){
   const tile = (n, l, only, extra) => '<button class="kt' + (L.only === only && !L.tier ? ' on' : '') + '" data-ko="' + only + '"><div class="n">' + n + '</div><div class="l">' + l + '</div>' + (extra || '') + '</button>';
   const anyF = !!(L.q || L.only || L.tier || Object.values(L.f).some(Boolean));
   let h = '<div class="card"><div class="khead"><h2>Kho ad ảnh</h2><span class="sp"></span><button class="sec" id="lgrp" title="Bật / tắt nhóm theo tầng nhận thức">' + (L.grp ? 'Xếp: theo tầng nhận thức ▾' : 'Xếp: không nhóm ▾') + '</button><button class="sec" id="lhide">' + (L.hide ? 'Hiện bảng lọc ▾' : 'Ẩn bảng lọc ▴') + '</button></div>';
+  { const nAn = all.filter(x => x.st || isClaude(x)).length;
+    const ch = (k, l, n) => '<button class="' + (L.only === k || (!k && !L.only) ? 'pri' : 'sec') + '" data-kan="' + k + '" style="padding:6px 14px;font-size:13.5px">' + l + ' <span style="opacity:.7">(' + n + ')</span></button>';
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px">' + ch('', 'Tất cả', all.length) + ch('an_no', 'Chưa phân tích', all.length - nAn) + ch('an_yes', 'Đã phân tích', nAn) + '</div>'; }
   if (L.hide) h += '<div class="muted ksum">' + all.length + ' ad · ' + (all.length - ok - dr) + ' chưa chấm · ' + dr + ' chờ duyệt · ' + nWin + ' đã win' + (anyF ? ' · <b style="color:#C6F432">đang lọc: ' + list.length + ' ad</b>' : '') + '</div>';
   h += '<div id="kpanel"' + (L.hide ? ' class="hidden"' : '') + '><div class="ktiles">' +
     tile(all.length, 'Tổng ad', '') + tile(all.length - ok - dr, 'Chưa chấm', 'none') + tile(dr, 'Nháp chờ duyệt', 'draft') + tile(ok, 'Đã duyệt', 'ok') +
@@ -955,6 +960,7 @@ function renderLib(){
   $('lgrp').onclick = () => { L.grp = !L.grp; try{ localStorage.setItem('st_grp', L.grp ? '1' : '0'); }catch(e){} renderLib(); };
   $('lq').oninput = e => { L.q = e.target.value; const p = e.target.selectionStart; renderLib(); const q2 = $('lq'); q2.focus(); q2.setSelectionRange(p, p); };
   b.querySelectorAll('[data-sf]').forEach(s => s.onchange = () => { L.f[s.dataset.sf] = s.value; renderLib(); });
+  b.querySelectorAll('[data-kan]').forEach(t => t.onclick = () => { L.only = t.dataset.kan; L.tier = ''; renderLib(); });
   b.querySelectorAll('[data-ko]').forEach(t => t.onclick = () => { L.only = L.only === t.dataset.ko ? '' : t.dataset.ko; L.tier = ''; renderLib(); });
   b.querySelectorAll('[data-kt]').forEach(t => t.onclick = () => { L.tier = L.tier === t.dataset.kt ? '' : t.dataset.kt; L.only = ''; renderLib(); });
   $('ltier').onchange = e => { L.tier = e.target.value; renderLib(); };
