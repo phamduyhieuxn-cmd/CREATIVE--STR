@@ -169,6 +169,34 @@ details.dsec>summary{font-size:16px!important}
 .kpi .kl{font-size:12px!important}.kpi .kv2{font-size:16.5px!important}.kpi .ks{font-size:13px!important}
 .dsrc{font-size:12px!important}.dtoc button{font-size:13.5px!important}
 .dcall{font-size:15px!important}.deye li{font-size:15px!important}
+/* ===== Thanh Kho, tab Thêm ad, ma trận (20/11) ===== */
+.ktiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:10px 0 12px}
+@media(max-width:1000px){.ktiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kt{background:#141414;border:1px solid #2A2A2A;border-radius:14px;padding:10px 12px;cursor:pointer;text-align:left;color:#F2F2F2;font:inherit;position:relative}
+.kt:hover{border-color:#C6F432}.kt.on{border-color:#C6F432;background:#1B1F10}
+.kt .n{font-size:24px;font-weight:800;letter-spacing:-.5px;line-height:1.1}.kt .l{font-size:13px;color:#9A9A9A;margin-top:2px}
+.kt .pb{height:5px;background:#262626;border-radius:99px;margin-top:7px;overflow:hidden}.kt .pb div{height:100%;background:#C6F432}
+.kact{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.kfil{display:grid;grid-template-columns:2fr repeat(4,minmax(0,1fr));gap:8px}
+.kfil2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(max-width:1000px){.kfil,.kfil2{grid-template-columns:1fr 1fr}}
+.kfil select,.kfil input,.kfil2 select{width:100%;min-width:0}
+.sw{display:inline-flex;gap:4px;padding:4px;background:#141414;border:1px solid #2A2A2A;border-radius:99px;margin-bottom:14px}
+.sw button{border:0;background:none;color:#9A9A9A;padding:8px 16px;border-radius:99px;cursor:pointer;font:inherit;font-weight:700}
+.sw button.on{background:#C6F432;color:#0E0E0E}
+.mxk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media(max-width:900px){.mxk{grid-template-columns:1fr 1fr}}
+table.mx2{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}
+table.mx2 th{background:transparent!important;color:#F2F2F2;text-align:center;font-weight:700;padding:4px;border:0}
+table.mx2 th .f{display:block;font-size:12px;font-weight:600;color:#9A9A9A}
+table.mx2 th.rh{text-align:left;width:26%}
+table.mx2 td{border:0;text-align:center;height:46px;border-radius:10px;font-weight:800;font-size:16px;padding:0}
+table.mx2 td.rl{text-align:left;font-weight:700;font-size:14.5px;background:transparent;padding-right:6px}
+table.mx2 td.e{background:#141414;color:#3A3A3A;font-weight:400}
+table.mx2 td.v{cursor:pointer;color:#0E0E0E}table.mx2 td.v:hover{outline:2px solid #fff}
+table.mx2 tr.mxsum td{background:transparent;color:#9A9A9A;font-size:13px;font-weight:700;height:30px}
+.mxtip{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #262626}
+.mxtip .ic{flex:none;width:26px;height:26px;border-radius:50%;background:#1B1F10;color:#C6F432;display:flex;align-items:center;justify-content:center;font-weight:800}
 </style>
 </head>
 <body>
@@ -186,16 +214,14 @@ details.dsec>summary{font-size:16px!important}
   </div>
 </div>
 <div class="tabs">
-  <button class="tab on" data-t="new">Chấm ad mới</button>
-  <button class="tab" data-t="find">Tìm ad mới</button>
+  <button class="tab on" data-t="find">Thêm ad</button>
   <button class="tab" data-t="lib">Kho (<span id="cnt">0</span>)</button>
   <button class="tab" data-t="mx">Ma trận ô trống</button>
   <button class="tab" data-t="plan">Lưới test và brief</button>
   <a href="index.html" style="padding:9px 16px;font-size:14px;color:#C6F432;font-weight:700;text-decoration:none">Kho ad ↗</a>
 </div>
 <main>
-<section id="s_new"></section>
-<section id="s_find" class="hidden"></section>
+<section id="s_find"><div class="sw"><button id="sw_auto" class="on">Quét tự động từ Meta Ads Library</button><button id="sw_up">Tự tải ảnh lên</button></div><div id="f_auto"></div><div id="s_new" class="hidden"></div></section>
 <section id="s_lib" class="hidden"></section>
 <section id="s_mx" class="hidden"></section>
 <section id="s_plan" class="hidden"></section>
@@ -331,7 +357,7 @@ async function fullOf(id){
 // ================= tab =================
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
-  ['new', 'find', 'lib', 'mx', 'plan'].forEach(t => $('s_' + t).classList.toggle('hidden', t !== b.dataset.t));
+  ['find', 'lib', 'mx', 'plan'].forEach(t => $('s_' + t).classList.toggle('hidden', t !== b.dataset.t));
   if (b.dataset.t === 'find') renderFind(); else stopFindPoll();
   if (b.dataset.t === 'lib'){ L.open = null; renderLib(); refresh().then(() => { if (!L.open) renderLib(); }).catch(() => {}); }
   if (b.dataset.t === 'mx'){ renderMx(); refresh().then(renderMx).catch(() => {}); }
@@ -343,8 +369,9 @@ function go(t){ document.querySelector('.tab[data-t="' + t + '"]').click(); }
 let FD = {jobs: [], runner: {}, now: 0, res: {}, timer: null, kind: 'brand'};
 const FD_PH = {brand: 'Tên thương hiệu, ví dụ: Grüns', page: 'Link page Facebook, ví dụ: facebook.com/tenpage', keywords: 'Từ khóa, cách nhau dấu phẩy, ví dụ: đèn ngủ, quà tặng bạn gái'};
 function stopFindPoll(){ if (FD.timer){ clearInterval(FD.timer); FD.timer = null; } }
+function swFind(m){ FD.mode = m; $('sw_auto').classList.toggle('on', m === 'auto'); $('sw_up').classList.toggle('on', m === 'up'); $('f_auto').classList.toggle('hidden', m !== 'auto'); $('s_new').classList.toggle('hidden', m !== 'up'); }
 function renderFind(){
-  const b = $('s_find');
+  const b = $('f_auto');
   b.innerHTML = '<div class="row"><div><div class="card"><h2>Tìm ad ảnh mới trên Meta Ads Library</h2>' +
     '<label for="f_kind">Tìm theo</label><select id="f_kind"><option value="brand">Tên thương hiệu</option><option value="page">Link page Facebook</option><option value="keywords">Từ khóa ngành</option></select>' +
     '<label for="f_val">Nội dung tìm</label><input type="text" id="f_val">' +
@@ -599,7 +626,7 @@ async function analyzeNew(){
 }
 
 // ================= 2. Kho =================
-const L = {q: '', f: {}, only: '', open: null};
+const L = {q: '', f: {}, only: '', tier: '', open: null};
 const stOf = x => x.st || {};
 function vals(k){ return [...new Set(imgs().map(x => stOf(x)[k]).filter(Boolean))].sort(); }
 function match(x){
@@ -609,6 +636,8 @@ function match(x){
   if (L.only === 'own' && x.kind !== 'own') return false;
   if (L.only === 'cl_no' && isClaude(x)) return false;
   if (L.only === 'cl_yes' && !isClaude(x)) return false;
+  if (L.only === 'ok' && !(x.st && !x.st.draft)) return false;
+  if (L.tier && !(x.fb && adTier(x.fb.days, x.fb.variants, x.fb.minDays) === L.tier)) return false;
   for (const k in L.f){ if (L.f[k] && st[k] !== L.f[k]) return false; }
   if (L.q){ const t = (JSON.stringify(st) + ' ' + (x.title || '') + ' ' + (x.source || '')).toLowerCase(); if (!t.includes(L.q.toLowerCase())) return false; }
   return true;
@@ -657,13 +686,20 @@ function renderLib(){
   const all = imgs(), list = all.filter(match);
   const ok = all.filter(x => x.st && !x.st.draft).length, dr = all.filter(x => x.st && x.st.draft).length;
   const nCl = all.filter(isClaude).length;
-  let h = '<div class="card"><h2>Kho ad ảnh</h2><div class="muted">' + all.length + ' ad. Đã duyệt: ' + ok + '. Nháp chờ duyệt: ' + dr + '. Chưa gắn: ' + (all.length - ok - dr) + '. Có phần Claude: ' + nCl + '/' + all.length + '.</div>';
-  h += '<div class="bar" style="margin-top:10px"><button class="pri" id="lcl">Copy lệnh cho Claude (Cowork): chấm ' + Math.min(CL_BATCH, all.length - nCl) + ' ad chưa có phần Claude</button></div><div id="lclm"></div>';
-  h += '<div class="bar" style="margin-top:10px"><input id="lq" type="text" placeholder="Tìm trong thẻ, tiêu đề, nguồn..." value="' + E(L.q) + '">';
-  FILT.forEach(p => { h += '<select data-sf="' + p[0] + '"><option value="">' + p[1] + ': tất cả</option>' + vals(p[0]).map(v => '<option' + (L.f[p[0]] === v ? ' selected' : '') + '>' + E(v) + '</option>').join('') + '</select>'; });
-  h += '<select id="lonly"><option value="">Mọi ad</option><option value="own"' + (L.only === 'own' ? ' selected' : '') + '>Ad của LIGHTSOUL</option><option value="none"' + (L.only === 'none' ? ' selected' : '') + '>Chưa gắn thẻ</option><option value="draft"' + (L.only === 'draft' ? ' selected' : '') + '>Nháp chờ duyệt</option><option value="cl_no"' + (L.only === 'cl_no' ? ' selected' : '') + '>Chưa có phần Claude</option><option value="cl_yes"' + (L.only === 'cl_yes' ? ' selected' : '') + '>Đã có phần Claude</option></select>';
-  h += '<button class="sec" id="lbatch">Gemini chấm cho ad chưa gắn thẻ</button></div><div id="lmsg2"></div></div>';
-  if (!all.length) h += '<div class="card muted">Chưa có ad ảnh nào. Vào tab "Chấm ad mới".</div>';
+  const nWin = all.filter(x => x.fb && adTier(x.fb.days, x.fb.variants, x.fb.minDays) === 'win').length;
+  const tile = (n, l, only, extra) => '<button class="kt' + (L.only === only && !L.tier ? ' on' : '') + '" data-ko="' + only + '"><div class="n">' + n + '</div><div class="l">' + l + '</div>' + (extra || '') + '</button>';
+  let h = '<div class="card"><h2>Kho ad ảnh</h2><div class="ktiles">' +
+    tile(all.length, 'Tổng ad', '') + tile(all.length - ok - dr, 'Chưa chấm', 'none') + tile(dr, 'Nháp chờ duyệt', 'draft') + tile(ok, 'Đã duyệt', 'ok') +
+    tile(nCl + '<span style="font-size:15px;color:#9A9A9A">/' + all.length + '</span>', 'Có phần Claude', 'cl_yes', '<div class="pb"><div style="width:' + (all.length ? Math.round(100 * nCl / all.length) : 0) + '%"></div></div>') +
+    '<button class="kt' + (L.tier === 'win' ? ' on' : '') + '" data-kt="win"><div class="n" style="color:#7BE495">' + nWin + '</div><div class="l">Ad đã win</div></button></div>';
+  h += '<div class="kact"><button class="pri" id="lcl">Copy lệnh cho Claude (Cowork): chấm ' + Math.min(CL_BATCH, all.length - nCl) + ' ad chưa có phần Claude</button><button class="sec" id="lbatch">Gemini chấm cho ad chưa gắn thẻ</button>' + ((L.q || L.only || L.tier || Object.values(L.f).some(Boolean)) ? '<button class="sec" id="lclr">Xóa bộ lọc</button>' : '') + '</div><div id="lclm"></div><div id="lmsg2"></div>';
+  const sel = (k, lbl) => '<select data-sf="' + k + '" title="' + E(lbl) + '"><option value="">' + E(lbl) + ': tất cả</option>' + vals(k).map(v => '<option value="' + E(v) + '"' + (L.f[k] === v ? ' selected' : '') + '>' + E(sTr(v, 42)) + '</option>').join('') + '</select>';
+  h += '<div class="kfil"><input id="lq" type="text" placeholder="Tìm trong thẻ, tiêu đề, thương hiệu..." value="' + E(L.q) + '">' +
+    '<select id="ltier"><option value="">Hạng: tất cả</option>' + [['win', 'Đã win'], ['scale', 'Đang scale'], ['run', 'Đang chạy']].map(t => '<option value="' + t[0] + '"' + (L.tier === t[0] ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select>' +
+    sel('aw', 'Tầng nhận thức') + sel('funnel', 'Phễu') + sel('status', 'Trạng thái') + '</div>' +
+    '<div class="kfil2">' + sel('spectrum', 'Đầu phổ') + sel('stranger', 'Người lạ') + sel('src', 'Nguồn') + sel('format', 'Format') + sel('persona', 'Persona') + '</div></div>';
+
+  if (!all.length) h += '<div class="card muted">Chưa có ad ảnh nào. Vào tab "Thêm ad".</div>';
   else if (!list.length) h += '<div class="card muted">Không có ad nào khớp bộ lọc.</div>';
   h += '<div class="grid">' + list.map(x => {
     const st = x.st || {}, th = x.thumbs && x.thumbs[0] && x.thumbs[0].d;
@@ -674,7 +710,10 @@ function renderLib(){
   b.innerHTML = h;
   $('lq').oninput = e => { L.q = e.target.value; const p = e.target.selectionStart; renderLib(); const q2 = $('lq'); q2.focus(); q2.setSelectionRange(p, p); };
   b.querySelectorAll('[data-sf]').forEach(s => s.onchange = () => { L.f[s.dataset.sf] = s.value; renderLib(); });
-  $('lonly').onchange = e => { L.only = e.target.value; renderLib(); };
+  b.querySelectorAll('[data-ko]').forEach(t => t.onclick = () => { L.only = L.only === t.dataset.ko ? '' : t.dataset.ko; L.tier = ''; renderLib(); });
+  b.querySelectorAll('[data-kt]').forEach(t => t.onclick = () => { L.tier = L.tier === t.dataset.kt ? '' : t.dataset.kt; L.only = ''; renderLib(); });
+  $('ltier').onchange = e => { L.tier = e.target.value; renderLib(); };
+  if ($('lclr')) $('lclr').onclick = () => { L.q = ''; L.f = {}; L.only = ''; L.tier = ''; renderLib(); };
   $('lbatch').onclick = batchDraft;
   $('lcl').onclick = copyClaude;
   b.querySelectorAll('.item').forEach(i => i.onclick = () => sQuick(i.dataset.id));
@@ -1114,27 +1153,58 @@ async function batchDraft(){
 }
 
 // ================= 3. Ma trận ô trống =================
-function mxTable(rows, cols, get, title, hint, fk, ck){
-  const cnt = {}; imgs().forEach(x => { const st = stOf(x); const r = get.r(st), c = get.c(st); if (r && c){ const key = r + '||' + c; cnt[key] = (cnt[key] || 0) + 1; } });
-  let h = '<div class="card"><h2>' + E(title) + '</h2><div class="muted" style="margin-bottom:8px">' + E(hint) + '</div><div style="overflow-x:auto"><table class="mx"><tr><th></th>' + cols.map(c => '<th>' + E(c) + '</th>').join('') + '</tr>';
-  rows.forEach(r => {
-    h += '<tr><td><b>' + E(r) + '</b></td>' + cols.map(c => { const n = cnt[r + '||' + c] || 0; return '<td class="c ' + (n ? 'n' : 'z') + '" data-r="' + E(r) + '" data-c="' + E(c) + '" data-fk="' + fk + '" data-ck="' + ck + '">' + (n || '·') + '</td>'; }).join('') + '</tr>';
-  });
-  return h + '</table></div></div>';
+// Format ghi tự do ("Benefit callout / offer", "headline + lợi ích") -> gom về tên format chuẩn của thư viện
+function fmtKey(v){
+  const t = String(v || '').toLowerCase(); if (!t) return '';
+  let best = '', at = 1e9;
+  FORMATS.forEach(f => { const k = f.toLowerCase().split('(')[0].trim(); const j = t.indexOf(k); if (j >= 0 && (j < at || (j === at && k.length > best.length))){ best = f; at = j; } });
+  return best || 'Khác';
 }
+// format nên dùng theo mức phễu (skill thư viện static, mục 4: giả thuyết)
+const FMT_BY_FUNNEL = {'Đầu': ['Native', 'Persona-based', 'Báo/press', 'Meme', 'Ugly ad'], 'Giữa': ['So sánh (us vs them, before/after)', 'Headline + lợi ích', 'Benefit callout', 'Testimonial', 'Transformation'], 'Đáy': ['Offer', 'Collection', 'Grid sản phẩm', 'Thông báo/chính sách']};
+const MX = {all: false};
 function renderMx(){
   const b = $('s_mx');
-  const all = imgs();
+  const all = imgs(), tagged = all.filter(x => x.st && (x.st.aw || x.st.format));
   if (!all.length){ b.innerHTML = '<div class="card muted">Chưa có ad ảnh nào để lập ma trận.</div>'; return; }
-  const fm = [...new Set(FORMATS.concat(vals('format')))];
-  const personas = vals('persona'), angles = vals('angle');
-  let h = '<div class="card muted">Số trong ô là số ad đã gắn thẻ (kể cả nháp). Ô "·" là ô trống: chưa có ad nào, đáng cân nhắc nếu khách thật có nhu cầu đó. Bấm một ô để xem các ad trong ô. Ma trận chỉ đúng khi thẻ đúng, nên duyệt thẻ nháp trước khi đọc.</div>';
-  h += mxTable(fm, AW, {r: s => s.format, c: s => s.aw}, 'Format × Tầng nhận thức', 'Hàng gồm 12 format ưu tiên, 5 format AI và format đã gặp. Tầng nhận thức theo điểm người xem bắt đầu.', 'format', 'aw');
-  h += mxTable(['Đầu', 'Giữa', 'Đáy'], ['Rõ ràng', 'Tò mò'], {r: s => s.funnel, c: s => s.spectrum}, 'Mức phễu × Đầu phổ', 'Static đầu phễu cần cả hai đầu phổ nhưng phải chọn một đầu cho mỗi ad, không đứng lưng chừng.', 'funnel', 'spectrum');
-  if (personas.length && angles.length) h += mxTable(personas, angles, {r: s => s.persona, c: s => s.angle}, 'Persona × Angle', 'Ô trống cho biết cặp persona và angle chưa từng được thử. Persona nào đã có thì mỗi persona nên thử khoảng 3 angle.', 'persona', 'angle');
-  else h += '<div class="card muted">Ma trận Persona × Angle sẽ hiện khi có ad đã gắn persona và angle.</div>';
+  const cnt = {}, colN = {}, rowN = {};
+  tagged.forEach(x => { const f = fmtKey(x.st.format), a = x.st.aw; if (!f || !a) return; cnt[f + '||' + a] = (cnt[f + '||' + a] || 0) + 1; colN[a] = (colN[a] || 0) + 1; rowN[f] = (rowN[f] || 0) + 1; });
+  const maxN = Math.max(1, ...Object.values(cnt));
+  const rowsAll = FORMATS.concat(rowN['Khác'] ? ['Khác'] : []);
+  const rows = MX.all ? rowsAll : rowsAll.filter(f => rowN[f]);
+  const filled = Object.keys(cnt).length, emptyAw = AW.filter(a => !colN[a]);
+  const kpi = (n, l, sub, c) => '<div class="kpi" style="--kc:' + (c || 'var(--acc)') + '"><div class="kl">' + l + '</div><div class="kv2" style="font-size:22px">' + n + '</div>' + (sub ? '<div class="ks">' + sub + '</div>' : '') + '</div>';
+  let h = '<div class="card"><h2>Ma trận ô trống</h2><div class="muted" style="margin-bottom:10px">Mỗi ô là một cách làm ad: <b>format</b> (hàng) đặt ở <b>tầng nhận thức</b> (cột). Ô có số = đã có ad làm kiểu đó. Ô trống = chưa ai trong kho thử, có thể là cơ hội. Bấm ô có số để xem các ad trong ô.</div>' +
+    '<div class="mxk">' + kpi(tagged.length + '<span style="font-size:14px;color:#9A9A9A">/' + all.length + '</span>', 'Ad đã chấm', all.length - tagged.length ? 'còn ' + (all.length - tagged.length) + ' ad chưa chấm nên chưa vào ma trận' : 'đủ dữ liệu', tagged.length < all.length / 2 ? 'var(--amb)' : 'var(--ok)') +
+    kpi(filled + '<span style="font-size:14px;color:#9A9A9A">/' + (FORMATS.length * AW.length) + '</span>', 'Ô đã có ad', '') +
+    kpi(Object.keys(rowN).filter(f => f !== 'Khác').length + '<span style="font-size:14px;color:#9A9A9A">/' + FORMATS.length + '</span>', 'Format đã thử', '') +
+    kpi(emptyAw.length ? emptyAw.length + ' tầng' : 'Không', 'Tầng chưa có ad', emptyAw.length ? emptyAw.join(', ') : 'đã phủ đủ 5 tầng', emptyAw.length ? 'var(--warn)' : 'var(--ok)') + '</div>';
+  // bảng nhiệt
+  h += '<div style="overflow-x:auto"><table class="mx2"><tr><th class="rh">Format ↓ · Tầng nhận thức →</th>' + AW.map(a => '<th>' + E(a) + '<span class="f">' + AW_INFO[a][0] + ' phễu</span></th>').join('') + '</tr>';
+  if (!rows.length) h += '<tr><td class="rl muted" colspan="6">Chưa có ad nào được chấm format và tầng nhận thức.</td></tr>';
+  rows.forEach(f => {
+    h += '<tr><td class="rl">' + E(f) + '</td>' + AW.map(a => { const n = cnt[f + '||' + a] || 0; if (!n) return '<td class="e" title="Chưa có: ' + E(f) + ' ở tầng ' + E(a) + '">+</td>';
+      const al = 0.35 + 0.65 * n / maxN; return '<td class="v" data-r="' + E(f) + '" data-c="' + E(a) + '" title="' + n + ' ad: ' + E(f) + ' ở tầng ' + E(a) + '" style="background:rgba(198,244,50,' + al.toFixed(2) + ')">' + n + '</td>'; }).join('') + '</tr>';
+  });
+  h += '<tr class="mxsum"><td class="rl" style="color:#9A9A9A;font-size:13px">Tổng theo tầng</td>' + AW.map(a => '<td>' + (colN[a] || 0) + '</td>').join('') + '</tr></table></div>' +
+    '<div style="margin-top:8px"><button class="sec" id="mxall">' + (MX.all ? 'Chỉ hiện format đã có ad' : 'Hiện cả ' + FORMATS.length + ' format (kể cả chưa có ad)') + '</button></div></div>';
+  // gợi ý ô nên thử
+  const tips = [];
+  emptyAw.forEach(a => { const fu = AW_INFO[a][0]; tips.push('<b>Chưa có ad nào ở tầng ' + E(a) + '</b> (' + fu.toLowerCase() + ' phễu: ' + E(AW_INFO[a][1].toLowerCase()) + '). Format hợp tầng này: ' + E(FMT_BY_FUNNEL[fu].slice(0, 4).join(', ')) + '.'); });
+  Object.keys(rowN).filter(f => f !== 'Khác').sort((x, y) => rowN[y] - rowN[x]).slice(0, 3).forEach(f => { const miss = AW.filter(a => !cnt[f + '||' + a] && colN[a] !== undefined || !cnt[f + '||' + a] && emptyAw.includes(a)).filter(a => FMT_BY_FUNNEL[AW_INFO[a][0]].includes(f)); if (miss.length) tips.push('Format <b>' + E(f) + '</b> đã có ' + rowN[f] + ' ad nhưng chưa thử ở tầng ' + E(miss.join(', ')) + ', mà skill xếp format này hợp với tầng đó.'); });
+  const fu = {'Đầu': 0, 'Giữa': 0, 'Đáy': 0}; tagged.forEach(x => { const k = x.st.funnel || (AW_INFO[x.st.aw] || [])[0]; if (fu[k] !== undefined) fu[k]++; });
+  const tot = fu['Đầu'] + fu['Giữa'] + fu['Đáy'];
+  if (tot && fu['Đầu'] / tot < 0.2) tips.push('Kho đang lệch về giữa và đáy phễu (đầu phễu chỉ ' + fu['Đầu'] + '/' + tot + ' ad). Skill nhắc: phần lớn static kẹt ở Product/Most aware, nên static đầu phễu ít người làm là khoảng trống dễ thắng.');
+  h += '<div class="card"><h2>Gợi ý ô nên thử</h2>' + (tips.length ? tips.map(t => '<div class="mxtip"><span class="ic">→</span><div>' + t + '</div></div>').join('') : '<div class="muted">Chưa có gợi ý. Chấm thêm ad để ma trận đầy đủ hơn.</div>') +
+    '<div class="muted" style="margin-top:6px">Ô trống chỉ đáng làm khi khách thật có nhu cầu đó (đối chiếu review, comment). Bảng format theo phễu là giả thuyết trong skill thư viện static.</div></div>';
+  // mức phễu × đầu phổ
+  const fs2 = {}; tagged.forEach(x => { const k = (x.st.funnel || '') + '||' + (x.st.spectrum || ''); fs2[k] = (fs2[k] || 0) + 1; });
+  h += '<div class="card"><h2>Mức phễu × Đầu phổ</h2><div class="muted" style="margin-bottom:8px">Mỗi ad nên chọn hẳn một đầu: rõ ràng (người lạ hiểu ngay bán gì) hoặc tò mò (kéo đọc tiếp), không đứng lưng chừng.</div><table class="mx2" style="max-width:560px"><tr><th class="rh"></th><th>Rõ ràng</th><th>Tò mò</th></tr>' +
+    ['Đầu', 'Giữa', 'Đáy'].map(f => '<tr><td class="rl">' + f + ' phễu</td>' + ['Rõ ràng', 'Tò mò'].map(c => { const n = fs2[f + '||' + c] || 0; return n ? '<td class="v" data-fu="' + f + '" data-sp="' + c + '" style="background:rgba(198,244,50,' + (0.35 + 0.65 * n / Math.max(1, ...Object.values(fs2))).toFixed(2) + ')">' + n + '</td>' : '<td class="e">+</td>'; }).join('') + '</tr>').join('') + '</table></div>';
   b.innerHTML = h;
-  b.querySelectorAll('td.c').forEach(td => td.onclick = () => { L.f = {}; L.q = ''; L.only = ''; L.f[td.dataset.fk] = td.dataset.r; L.f[td.dataset.ck] = td.dataset.c; L.open = null; go('lib'); });
+  b.querySelectorAll('td.v[data-r]').forEach(td => td.onclick = () => { L.f = {}; L.q = ''; L.only = ''; L.tier = ''; L.f.aw = td.dataset.c; L.q = td.dataset.r === 'Khác' ? '' : td.dataset.r.split(' (')[0].split('/')[0]; L.open = null; go('lib'); });
+  b.querySelectorAll('td.v[data-fu]').forEach(td => td.onclick = () => { L.f = {funnel: td.dataset.fu, spectrum: td.dataset.sp}; L.q = ''; L.only = ''; L.tier = ''; L.open = null; go('lib'); });
+  $('mxall').onclick = () => { MX.all = !MX.all; renderMx(); };
 }
 
 // ================= 4. Lưới test và brief =================
@@ -1201,11 +1271,13 @@ $('lgo').onclick = async () => {
   try{ localStorage.setItem('ls_team_pass', PASS); localStorage.setItem('ls_team_name', NAME); }catch(e){}
   try{ await refresh(); $('login').style.display = 'none'; }catch(e){ showLogin(e.auth ? 'Sai mật khẩu.' : (e.message || String(e))); }
 };
+$('sw_auto').onclick = () => swFind('auto'); $('sw_up').onclick = () => swFind('up');
 (async () => {
   renderNew();
   if (!PASS){ showLogin(''); return; }
   try{ await refresh(); }catch(e){ if (e.auth) showLogin('Sai mật khẩu hoặc phiên hết hạn.'); else $('n_msg').innerHTML = '<div class="err">' + E(e.message || e) + '</div>'; return; }
   // link "Copy link" (static.html#ad=<id>): mở tab Kho và thẻ xem nhanh của ad đó
+  renderFind();
   const hm = /#ad=([\w-]+)/.exec(location.hash);
   if (hm && lib.find(i => i.id === hm[1])){ go('lib'); sQuick(hm[1]); }
 })();
