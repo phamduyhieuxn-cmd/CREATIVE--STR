@@ -1529,6 +1529,42 @@ function bbExpTab(){
   };
   return bbDLs() + '<div style="font-size:15px;font-weight:800;margin:4px 0 6px">Bảng theo dõi biến thể</div><p class="muted" style="margin:0 0 8px">Mỗi thử nghiệm đổi MỘT biến (ô tím). Nhập số liệu thực tế để công cụ so với luật chốt; đổi trạng thái khi bạn quyết định.</p>' + rules + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + chips + '<button class="pri" data-exnew style="padding:5px 12px;font-size:12px;margin-left:auto">+ Thêm thử nghiệm</button></div>' + (bbEdit === 'new' ? bbExForm({}, 'new') : '') + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:12px;align-items:start">' + (L.map(card).join('') || '<p class="muted">Chưa có thử nghiệm nào trong mục này.</p>') + '</div>';
 }
+// nhận xét tự động: so ad của tôi với ad bên ngoài (thương hiệu đã quét) theo Tầng nhận thức và Format
+function bbOwnAdvice(){
+  const dimsOf = x => { const d = bbAdDims(x); return {x, i: awIdx(d.awareness), fk: fmKey(d.format), fl: String(d.format || '').replace(/\s*\([^)]*\)/g, '').trim()}; };
+  const O = lib.filter(x => x.kind === 'own').map(dimsOf).filter(a => a.i >= 0 && a.fk);
+  const X = lib.filter(x => x.kind !== 'own' && x.kind !== 'bb').map(dimsOf).filter(a => a.i >= 0 && a.fk);
+  if (!O.length) return '';
+  const T = i => AW_ST[i][1], pc = (n, t) => Math.round(100 * n / (t || 1));
+  const oT = [0, 1, 2, 3, 4].map(i => O.filter(a => a.i === i).length), xT = [0, 1, 2, 3, 4].map(i => X.filter(a => a.i === i).length);
+  const cnt = (L, f) => { const m = {}; L.forEach(a => { const k = f(a); m[k] = m[k] || {k, n: 0, a: []}; m[k].n++; m[k].a.push(a); }); return Object.values(m).sort((p, q) => q.n - p.n); };
+  const oF = cnt(O, a => a.fk), ownF = new Set(O.map(a => a.fk));
+  const ex = a => '<i>' + esc(bbTrunc(a.x.title || '', 46)) + '</i>';
+  const busy = [], gap = [], test = [];
+  // đang dồn ở đâu
+  const ti = oT.indexOf(Math.max(...oT));
+  busy.push('<b>' + oT[ti] + '/' + O.length + ' ad (' + pc(oT[ti], O.length) + '%)</b> nằm ở <b>' + T(ti) + '</b>' + (X.length ? ', trong khi ad của các thương hiệu đã quét chỉ có ' + pc(xT[ti], X.length) + '% ở tầng này.' : '.'));
+  if (oF[0]) busy.push('Format nhiều nhất: <b>' + esc(oF[0].a[0].fl) + '</b> (' + oF[0].n + '/' + O.length + ' ad). Ad của bạn chỉ dùng <b>' + oF.length + ' format</b>, còn khá hẹp.');
+  // còn trống: tầng bạn chưa có mà đối thủ có
+  [0, 1, 2, 3, 4].filter(i => !oT[i] || pc(oT[i], O.length) < 10).sort((p, q) => xT[q] - xT[p]).forEach(i => {
+    if (!xT[i]) return;
+    const top = cnt(X.filter(a => a.i === i), a => a.fk).slice(0, 2);
+    gap.push('<b>' + T(i) + '</b>: bạn có ' + oT[i] + ' ad, các thương hiệu đã quét có <b>' + xT[i] + ' ad (' + pc(xT[i], X.length) + '%)</b>. Họ hay dùng: ' + top.map(t => esc(t.a[0].fl) + ' (' + t.n + ')').join(', ') + '.');
+    if (test.length < 3 && top[0]) test.push('Test <b>' + esc(top[0].a[0].fl) + '</b> ở tầng <b>' + T(i) + '</b>: đối thủ có ' + top[0].n + ' ad, ví dụ ' + ex(top[0].a[0]) + '.');
+  });
+  // format đối thủ dùng nhiều mà bạn chưa thử
+  cnt(X, a => a.fk).filter(f => !ownF.has(f.k)).slice(0, 6).forEach(f => {
+    if (test.length >= 4 || test.some(t => t.indexOf(esc(f.a[0].fl)) >= 0)) return;
+    const ti2 = cnt(f.a, a => a.i)[0];
+    test.push('Thử format mới <b>' + esc(f.a[0].fl) + '</b>: đối thủ có ' + f.n + ' ad, nhiều nhất ở ' + T(Number(ti2.k)) + ', ví dụ ' + ex(f.a[0]) + '.');
+  });
+  // ô của bạn có hook tốt nhất: nhân bản trước
+  let best = null; O.forEach(a => { const w = bbWinOf(a.x); if (w && bbOk(w.hook) && Number(w.spend) > 0 && (!best || Number(w.hook) > Number(best.w.hook))) best = {a, w}; });
+  if (best) test.unshift('Giữ thứ đang chạy tốt: <b>' + esc(best.a.fl) + '</b> ở <b>' + T(best.a.i) + '</b> có hook cao nhất (' + bbP(best.w.hook) + ', ' + esc(bbTrunc(best.a.x.title, 36)) + '). Làm thêm 2 đến 3 biến thể đổi hook, giữ nguyên format.');
+  const sec = (t, c, L) => L.length ? '<div style="flex:1;min-width:260px"><div style="font-weight:800;color:' + c + ';margin-bottom:6px">' + t + '</div><ul style="margin:0;padding-left:18px;line-height:1.55;font-size:13.5px">' + L.map(l => '<li style="margin-bottom:4px">' + l + '</li>').join('') + '</ul></div>' : '';
+  return '<div class="card" style="margin-bottom:16px"><h2 style="margin:0 0 2px">Nhận xét: đang dồn ở đâu, nên test gì</h2><div class="muted" style="margin-bottom:12px">So ' + O.length + ' ad của bạn với ' + X.length + ' ad của các thương hiệu đã quét trong Kho ad (đã có tầng nhận thức và format). Tự cập nhật khi thêm ad.</div><div style="display:flex;gap:22px;flex-wrap:wrap">' +
+    sec('Đang dồn ở đâu', '#F2C94C', busy) + sec('Còn trống so với đối thủ', '#F28B82', gap) + sec('Nên test tiếp', '#C6F432', test) + '</div></div>';
+}
 function bbOwnMx(){
   const keep = bbMxLayer; bbMxLayer = 'own';
   let h = ''; try { h = bbMatrix(lib); } catch(e) { console.error('bbOwnMx', e); }
@@ -1545,7 +1581,7 @@ function bbHtml(){
   const kpis = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px">' + kp(cnt('validated'), 'Khối đã validate (làm nền 80%)', '#DCFCE7') + kp(cnt('testing') + cnt('idea'), 'Khối đang test / ý tưởng', '#FEF3C7') + kp(cnt('weak'), 'Điểm yếu cần vá', '#FEE2E2') + kp(E.filter(e => e.status === 'run').length + '/' + E.length, 'Thử nghiệm đang chạy / tổng', '#EDE9FE') + '</div>';
   const tabs = [['blocks', 'Khối'], ['win', 'Ad win']].map(t => '<button class="' + (bbTab === t[0] ? 'pri' : 'sec') + '" data-bbtab="' + t[0] + '" style="padding:6px 12px;font-size:13px">' + t[1] + '</button>').join(' ');
   const body = bbTab === 'win' ? bbWinTab() : bbBlocksTab();
-  return bbDash() + bbOwnMx() + '<div class="card">' + head + '<p class="muted" style="margin:0">' + (BB.source ? esc(BB.source) + '. ' : '') + (BB.updated ? 'Cập nhật ' + esc(BB.updated) + '.' : '') + '</p><div style="margin:8px 0 12px">' + tabs + '</div>' + body + bbBtns() + '</div>';
+  return bbDash() + bbOwnMx() + bbOwnAdvice() + '<div class="card">' + head + '<p class="muted" style="margin:0">' + (BB.source ? esc(BB.source) + '. ' : '') + (BB.updated ? 'Cập nhật ' + esc(BB.updated) + '.' : '') + '</p><div style="margin:8px 0 12px">' + tabs + '</div>' + body + bbBtns() + '</div>';
 }
 async function bbSave(){ BB.updated = new Date().toISOString().slice(0, 10); await api('put', {entry: BB}); }
 async function bbImport(txt){
@@ -1938,7 +1974,10 @@ function renderStats(){
     return;
   }
   if (typeof WKL !== 'undefined' && WKL.tab === 'own'){
-    el.innerHTML = bbHtml();
+    const nO = lib.filter(x => x.kind === 'own').length;
+    const chip = (k, l) => '<button data-wkt2="' + k + '" class="' + (k === 'own' ? 'pri' : 'sec') + '" style="padding:7px 14px;font-size:13px">' + l + '</button>';
+    el.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">' + chip('all', '← Tất cả ad (' + lib.length + ')') + chip('need', 'Cần phân tích') + chip('done', 'Đã phân tích') + chip('own', 'Ad của tôi (' + nO + ')') + '</div>' + bbHtml();
+    el.querySelectorAll('[data-wkt2]').forEach(b => b.onclick = () => { WKL.tab = b.dataset.wkt2; renderLib(); $('libtop').scrollIntoView({block: 'start'}); });
     el.querySelectorAll('[data-mx]').forEach(c => c.onclick = () => { const p = c.dataset.mx.split('|'); bbF = bbFNew(); bbF.fk = p[0]; bbF.awp = p[1]; bbF.src = 'own'; renderLib(); const t = $('wkl'); if (t) t.scrollIntoView({block: 'start'}); });
     el.querySelectorAll('tr.clk').forEach(r => r.onclick = () => showDetail(r.dataset.id));
     bindBB(el);
