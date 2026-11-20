@@ -349,6 +349,7 @@ h2{font-size:17px!important;letter-spacing:-.02em}
 /* ===== Chữ to hơn một chút (20/11), giữ nền đen ===== */
 body{font-size:16px!important;line-height:1.6!important}
 .tab{font-size:15.5px!important}
+[data-repouse],[data-extuse]{display:none!important} /* nút mở tab Biến thể (đã bỏ) */
 .tabs .gemB{margin-left:auto;align-self:center;font-size:13px!important;padding:5px 12px!important;border:1px solid #333!important;border-radius:999px;margin-bottom:6px}
 .tabs .gemB.on{border-color:#C6F432!important}
 h2{font-size:18.5px!important}h3{font-size:15.5px!important}
@@ -395,9 +396,9 @@ td,th,table{font-size:15px!important}
 <div class="tabs">
   <button class="tab on" data-t="new">Phân tích mới</button>
   <button class="tab" data-t="lib">Kho ad (<span id="cnt">0</span>)</button>
-  <button class="tab" data-t="own">Ad của tôi (<span id="cnt2">0</span>)</button>
+
   <button class="tab" data-t="stapp">Static (ad ảnh) (<span id="cntS">0</span>)</button>
-  <button class="tab" data-t="exp">Biến thể</button>
+
   <button class="tab" data-t="bang">Bảng ý tưởng</button>
   
   <a href="quet.html" style="padding:9px 16px;font-size:14px;color:#4B3F8F;font-weight:700;text-decoration:none;border-bottom:3px solid transparent">Quét đối thủ ↗</a>
@@ -853,7 +854,7 @@ $('go').onclick = async () => {
 let libMode = 'all';
 const isOwn = x => x && x.kind === 'own';
 const scoped = () => lib.filter(x => libMode === 'own' ? isOwn(x) : true);
-function updCounts(){ $('cnt').textContent = lib.length; $('cnt2').textContent = lib.filter(isOwn).length; }
+function updCounts(){ $('cnt').textContent = lib.length; if ($('cnt2')) $('cnt2').textContent = lib.filter(isOwn).length; }
 const THR_DEF = {hook: 30, hold: 25, ctr: 1, cr: 32, cpa: 120000, roasBE: 2.5, roasGood: 3.5};
 function getThr(){ try{ return Object.assign({}, THR_DEF, JSON.parse(localStorage.getItem('ls_thr') || '{}')); }catch(e){ return Object.assign({}, THR_DEF); } }
 const num = v => Number(v) || 0;
@@ -1143,7 +1144,7 @@ function renderExpPage(){
   box.innerHTML = '<div class="card"><h2>Bảng trộn: lên ý tưởng và tạo biến thể</h2><p class="muted" style="margin:0 0 10px">Mỗi cột là một thành phần của ad. Đổi 1 ô ra biến thể, đổi nhiều ô ra ý tưởng mới.</p>' + vgPanel() + bbExpTab() + '</div>';
   bindBB(box); bindVG(box);
 }
-function goExp(){ document.querySelector('.tab[data-t="exp"]').click(); setTimeout(() => { window.scrollTo(0, 0); }, 350); }
+function goExp(){ /* tab Biến thể đã bỏ (20/11/2026) */ }
 let bbMxLayer = 'all';
 const AW_ST = [['UNAWARE', 'Unaware'], ['PROBLEM', 'Problem aware'], ['SOLUTION', 'Solution aware'], ['PRODUCT', 'Product aware'], ['MOST', 'Most aware']];
 const awIdx = v => { const k = bbNorm(v); for (let i = 0; i < 5; i++) if (k.indexOf(AW_ST[i][0]) === 0) return i; return -1; };
@@ -1888,7 +1889,7 @@ function wklMount(){
   if (!orig.length) menu.innerHTML = '<div class="muted" style="padding:8px">Chưa có công cụ.</div>';
   { const it = document.createElement('button'); it.className = 'sec'; it.style.cssText = 'display:block;width:100%;text-align:left;margin:3px 0;padding:8px 10px;font-size:13px'; it.textContent = 'Gộp video trùng' + (Object.keys(DUP).length ? ' (' + Object.keys(DUP).length + ' bản trùng đang ẩn)' : ''); it.onclick = () => { menu.style.display = 'none'; dedupRun(); }; menu.appendChild(it); }
   const clr = box.querySelector('[data-wkclr]'); if (clr) clr.onclick = () => { bbF = bbFNew(); wklMount(); };
-  box.querySelectorAll('[data-wkt]').forEach(b => b.onclick = () => { WKL.tab = b.dataset.wkt; wklMount(); });
+  box.querySelectorAll('[data-wkt]').forEach(b => b.onclick = () => { const was = WKL.tab === 'own'; WKL.tab = b.dataset.wkt; if (was || WKL.tab === 'own'){ renderLib(); if (WKL.tab === 'own') $('libtop').scrollIntoView({block: 'start'}); } else wklMount(); });
   box.querySelectorAll('[data-wkv]').forEach(b => b.onclick = () => { WKL.view = b.dataset.wkv; wklMount(); });
   const q = box.querySelector('[data-wkq]'); q.oninput = () => { WKL.q = q.value; const pos = q.selectionStart; wklMount(); const n = box.querySelector('[data-wkq]'); n.focus(); n.setSelectionRange(pos, pos); };
   box.querySelector('[data-wktier]').onchange = e => { WKL.tier = e.target.value; wklMount(); };
@@ -1923,6 +1924,12 @@ function renderStats(){
     const roas = tot.spend ? tot.revenue / tot.spend : null;
     const rows = withM.map(x => { const a2 = agg(x), c = calc(a2), d = diagnose(x.metrics, thr);
       return '<tr class="clk" data-id="' + esc(x.id) + '"><td style="white-space:normal;min-width:180px">' + esc(x.title) + '</td><td>' + fmtM(a2.spend) + '</td><td>' + pill('hook', c.hook, thr) + '</td><td>' + pill('hold', c.hold, thr) + '</td><td>' + pill('ctr', c.ctr, thr) + '</td><td>' + pill('cr', c.cr, thr) + '</td><td>' + pill('cpa', c.cpa, thr) + '</td><td>' + pill('roas', c.roas, thr) + '</td><td style="white-space:normal">' + esc(d ? d.title : '') + '</td></tr>'; }).join('');
+    el.innerHTML = bbHtml();
+    el.querySelectorAll('tr.clk').forEach(r => r.onclick = () => showDetail(r.dataset.id));
+    bindBB(el);
+    return;
+  }
+  if (typeof WKL !== 'undefined' && WKL.tab === 'own'){
     el.innerHTML = bbHtml();
     el.querySelectorAll('tr.clk').forEach(r => r.onclick = () => showDetail(r.dataset.id));
     bindBB(el);
@@ -2467,7 +2474,7 @@ $('impgo').onclick = async () => {
 function openHashAd(){
   const m = String(location.hash || '').match(/^#ad=(.+)$/); if (!m) return;
   let id = decodeURIComponent(m[1]); if (DUP[id]) id = DUP[id]; const x = lib.find(i => i.id === id); if (!x) return;
-  const tb = document.querySelector('.tab[data-t="' + (isOwn(x) ? 'own' : 'lib') + '"]'); if (tb) tb.click();
+  if (isOwn(x) && typeof WKL !== 'undefined') WKL.tab = 'own'; const tb = document.querySelector('.tab[data-t="lib"]'); if (tb) tb.click();
   setTimeout(() => showDetail(id), 50);
 }
 async function boot(msg){
