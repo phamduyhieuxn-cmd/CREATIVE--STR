@@ -221,6 +221,24 @@ table.mx2 tr.mxsum td{background:transparent;color:#9A9A9A;font-size:13px;font-w
 .pg>details.dsec{margin:0}.pg>.full{grid-column:1/-1}
 @media(max-width:700px){.pg{grid-template-columns:1fr}}
 .stnav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+/* ===== Hành trình người xem + ảnh có ghim (20/11) ===== */
+.pin{position:absolute;left:8px;min-width:26px;height:26px;padding:0 7px;border-radius:99px;background:#C6F432;color:#0E0E0E;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px rgba(0,0,0,.45)}
+.pinl{list-style:none;margin:8px 0 0;padding:0}.pinl li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid #262626;font-size:14px}
+.pinl .pin{position:static;flex:none;box-shadow:none}
+.jr{display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1fr);align-items:stretch;margin-bottom:12px}
+@media(max-width:1100px){.jr{grid-template-columns:1fr 1fr}.jr .ar{display:none}}
+.jr .ar{display:flex;align-items:center;justify-content:center;color:#555;font-size:16px}
+.js{background:#171717;border:1px solid #2A2A2A;border-top:4px solid var(--jc,#444);border-radius:14px;padding:12px 14px;min-width:0}
+.js .h{display:flex;align-items:center;gap:8px;margin-bottom:2px}.js .h b{font-size:16px}
+.js .q{font-size:12.5px;color:#9A9A9A;margin-bottom:8px}
+.js ul{margin:8px 0 0;padding-left:16px;font-size:13.5px;line-height:1.5}
+.jbreak{border:1px solid #5A2A1C;background:#2A1712;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14.5px}
+.jbreak b{color:#FF8A5B}
+.cst{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px}
+@media(max-width:1100px){.cst{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cst div{background:#141414;border:1px solid #2A2A2A;border-radius:12px;padding:9px 11px;font-size:13.5px;min-width:0;overflow-wrap:anywhere}
+.cst span{display:block;font-size:11.5px;color:#9A9A9A;text-transform:uppercase;letter-spacing:.4px;font-weight:700;margin-bottom:2px}
+.nx{border-top:1px solid #262626;padding:8px 0;display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;font-size:14px}
 </style>
 </head>
 <body>
@@ -1039,6 +1057,48 @@ function fieldHtml(f, v){
   return '<div><label for="' + id + '">' + E(f.l) + '</label>' + c + '</div>';
 }
 const DSTEP = {tab: 'tq'};
+// Ghim chú thích lên ảnh: H = hook (trên), B = body (giữa), C = CTA (dưới). Vị trí ước lượng theo thứ tự đọc, không phải tọa độ thật.
+function pinsOn(x){ const l = ((x.analysis || {}).static || {}).lop || {}; return [['H', 10, l.hook], ['B', 48, l.body], ['C', 84, l.cta]].filter(q => NOV(q[2]) && !/không có/i.test(q[2])).map(q => '<span class="pin" style="top:' + q[1] + '%" title="' + E(q[2]) + '">' + q[0] + '</span>').join(''); }
+function pinLegend(x){
+  const s = (x.analysis || {}).static || {}, l = s.lop || {}, eye = (s.diem_nhin || []).filter(NOV);
+  const rows = [['H', 'Hook: thứ mắt thấy đầu tiên', l.hook], ['B', 'Body: thông điệp chính', l.body], ['C', 'CTA: thúc hành động', l.cta]].filter(q => NOV(q[2]));
+  if (!rows.length && !eye.length) return '';
+  return '<div style="margin-top:8px"><div class="muted" style="font-size:12.5px">Ghim trên ảnh (vị trí ước lượng theo thứ tự đọc)</div><ul class="pinl">' + rows.map(q => '<li><span class="pin">' + q[0] + '</span><div><div class="muted" style="font-size:12px">' + q[1] + '</div>“' + E(q[2]) + '”</div></li>').join('') + '</ul>' +
+    (eye.length ? '<div class="muted" style="font-size:12.5px;margin-top:8px">Đường mắt</div><ul class="pinl">' + eye.map((d, i) => '<li><span class="pin" style="background:#262626;color:#C6F432">' + (i + 1) + '</span><div>' + E(d) + '</div></li>').join('') + '</ul>' : '') + '</div>';
+}
+// Hành trình người xem: Thấy -> Hiểu -> Tin -> Hành động (ba việc + ba chìa khóa của skill static-ads)
+function journeyHtml(x){
+  const a = x.analysis || {}, s = a.static || {}, st = x.st || {}, tg = a.tags || {}, ck = s.chia_khoa || {}, v = s.viec || [];
+  const lvl = arr => { const z = arr.map(LV).filter(n => n >= 0); return z.length ? Math.min(...z) : -1; };
+  const LBL = ['Không có', 'Yếu', 'Vừa', 'Mạnh'], COL = ['#FF8A5B', '#FF8A5B', '#F5B94C', '#7BE495'];
+  const li = arr => arr.filter(t => NOV(t)).map(t => '<li>' + E(sTr(t, 130)) + '</li>').join('');
+  const nCl = parseInt(NOV(st.claims), 10);
+  const ST = [
+    ['Thấy', 'Có dừng cuộn được không?', 'H', lvl([(v[0] || {}).muc]), [(v[0] || {}).ly_do, NOV(st.stop) ? 'Dừng cuộn nhờ: ' + st.stop : '']],
+    ['Hiểu', 'Người lạ hiểu ngay bán gì, cho ai?', 'B', lvl([st.stranger, (v[1] || {}).muc, (ck.de_luot || {}).muc]), [st.stranger_note, (ck.de_luot || {}).ly_do ? 'Hiểu trong ~1 giây: ' + ck.de_luot.ly_do : '', isNaN(nCl) ? '' : nCl + ' claim' + (nCl > 3 ? ', vượt ngưỡng 3' : '')]],
+    ['Tin', 'Có gì để tin và hết lấn cấn?', '', lvl([(ck.social_proof || {}).muc, (ck.phan_doi || {}).muc]), [(ck.social_proof || {}).ly_do ? 'Social proof: ' + ck.social_proof.ly_do : '', (ck.phan_doi || {}).ly_do ? 'Phản đối: ' + ck.phan_doi.ly_do : '']],
+    ['Hành động', 'Có lý do và cách để bấm không?', 'C', lvl([(v[2] || {}).muc]), [(v[2] || {}).ly_do, NOV(st.offer || tg.offer) ? 'Offer: ' + (st.offer || tg.offer) : '', NOV(st.landing) ? 'Sau cú bấm: ' + st.landing : '']]
+  ];
+  let h = '<div class="card" style="margin-bottom:10px"><div class="khead" style="margin-bottom:10px"><h2>Hành trình người xem</h2><span class="muted">ba việc và ba chìa khóa của skill static</span></div><div class="jr">' +
+    ST.map((t, i) => (i ? '<div class="ar">→</div>' : '') + '<div class="js" style="--jc:' + (t[3] >= 0 ? COL[t[3]] : '#444') + '"><div class="h"><b>' + (i + 1) + '. ' + t[0] + '</b>' + (t[2] ? '<span class="pin" style="position:static;min-width:22px;height:22px;font-size:11.5px;box-shadow:none">' + t[2] + '</span>' : '') + '</div><div class="q">' + t[1] + '</div>' + (t[3] >= 0 ? '<span class="tag ' + (t[3] === 3 ? 'g' : t[3] === 2 ? 'y' : 'r') + '">' + LBL[t[3]] + '</span>' : '<span class="tag">Chưa chấm</span>') + '<ul>' + li(t[4]) + '</ul></div>').join('') + '</div>';
+  // chỗ gãy: bước yếu nhất, gợi ý biến thể sửa đúng bước đó
+  const w = ST.map((t, i) => [t[3], i]).filter(z => z[0] >= 0).sort((p, q) => p[0] - q[0] || p[1] - q[1])[0];
+  if (w && w[0] < 3){
+    const kw = [/hook|headline|màu|nền|dừng/i, /nhãn|hiểu|người lạ|sản phẩm chính|bán gì/i, /review|social|proof|đánh giá|sao|tin/i, /cta|offer|nút|ưu đãi|giá/i][w[1]];
+    const fix = (s.bien_the || []).find(b => kw.test((b.doi || '') + ' ' + (b.gia_thuyet || '')));
+    h += '<div class="jbreak"><b>Chỗ gãy: bước ' + (w[1] + 1) + ' (' + ST[w[1]][0] + ').</b> ' + E(sTr(ST[w[1]][4].filter(NOV)[0] || s.diem_yeu_nhat || '', 160)) + (fix ? '<br><b style="color:#C6F432">Sửa trước:</b> ' + E(fix.code ? fix.code + ' · ' : '') + E(fix.doi || '') + (fix.gia_thuyet ? ' <span class="muted">(' + E(sTr(fix.gia_thuyet, 120)) + ')</span>' : '') : '') + '</div>';
+  }
+  // concept
+  const aw = NOV(st.aw || tg.awareness), awI = AW_INFO[aw];
+  h += '<div class="cst">' + [['Persona', st.persona || tg.persona], ['Angle', st.angle || tg.angle], ['Offer', st.offer || tg.offer], ['Format', st.format || tg.format], ['Tầng nhận thức', aw ? aw + (awI ? ' · ' + awI[0].toLowerCase() + ' phễu' : '') : ''], ['Đầu phổ', st.spectrum]].map(c => '<div><span>' + c[0] + '</span>' + (NOV(c[1]) ? E(sTr(c[1], 90)) : '<span class="muted" style="text-transform:none;font-weight:400">-</span>') + '</div>').join('') + '</div>';
+  // làm gì tiếp
+  const bt = s.bien_the || [], xo = s.xoay || [];
+  if (bt.length || xo.length) h += '<div style="margin-top:4px"><div class="qsh" style="margin-top:0">Làm gì tiếp</div>' + bt.map(b => '<div class="nx"><span class="tag">' + E(b.code || '') + '</span><div><b>' + E(b.doi || '') + '</b>' + (b.gia_thuyet ? '<div class="muted">' + E(b.gia_thuyet) + '</div>' : '') + '</div></div>').join('') +
+    xo.map(o => '<div class="nx"><span class="tag s">Xoay</span><div><b>Giữ</b> ' + E(o.giu || '') + '; <b>đổi</b> ' + E(o.doi || '') + '<div class="muted">' + E(o.y_tuong || '') + '</div></div></div>').join('') + '</div>';
+  h += '</div>';
+  h += '<details class="dsec"><summary><span class="dn">★</span>Áp dụng cho sản phẩm LIGHTSOUL<span class="dsrc">cơ chế chuyển giao · headline, cách dựng ảnh</span></summary><div class="dbody">' + applyHtml(x) + '</div></details>';
+  return h;
+}
 async function renderDetail(b){
   b.innerHTML = '<div class="card muted">Đang tải ad...</div>';
   let x;
@@ -1060,7 +1120,8 @@ async function renderDetail(b){
     (lk.lib ? '<a class="ico" href="' + E(lk.lib) + '" target="_blank" rel="noopener" title="Xem ad trên Meta Ads Library">Meta ↗</a>' : '') +
     (lk.land ? '<a class="ico" href="' + E(lk.land) + '" target="_blank" rel="noopener" title="Mở trang đích của ad">Trang đích ↗</a>' : '') +
     (addedTxt ? '<span class="muted" style="margin-left:auto">Thêm vào kho: ' + E(addedTxt) + '</span>' : '') + '</div>' +
-    (ims.length ? '<div style="max-height:72vh;overflow-y:auto">' + ims.map((im, i) => '<div style="position:relative"><img src="' + E(im.d) + '" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:6px" alt=""><a class="ico dk" href="' + E(im.d) + '" download="' + E(imgName(x, i)) + '" title="Tải ảnh ' + (i + 1) + '" aria-label="Tải ảnh ' + (i + 1) + '" style="position:absolute;right:6px;top:6px">' + ICO_DL + '</a></div>').join('') + '</div>' : '<div class="muted">Chưa có ảnh</div>');
+    (ims.length ? '<div style="max-height:72vh;overflow-y:auto">' + ims.map((im, i) => '<div style="position:relative">' + (i === 0 ? pinsOn(x) : '') + '<img src="' + E(im.d) + '" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:6px" alt=""><a class="ico dk" href="' + E(im.d) + '" download="' + E(imgName(x, i)) + '" title="Tải ảnh ' + (i + 1) + '" aria-label="Tải ảnh ' + (i + 1) + '" style="position:absolute;right:6px;top:6px">' + ICO_DL + '</a></div>').join('') + '</div>' : '<div class="muted">Chưa có ảnh</div>');
+  L1 += pinLegend(x);
   L1 += '<details style="margin-top:8px"' + (x.chu_anh ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:14px">Chữ trên ảnh (tiếng Việt)</summary><div id="ltrn" style="margin-top:6px">' + chuAnhHtml(x) + '</div></details>';
   L1 += '</div></div>';
   // cột phải: đầu trang, checklist, 9 mục, phân tích sâu, thẻ kho
@@ -1069,26 +1130,14 @@ async function renderDetail(b){
     '<div style="margin-bottom:6px">' + stState + fbTag(x) + (x.kind === 'own' ? '<span class="tag g">Của LIGHTSOUL</span>' : '<span class="tag">Ad ngoài</span>') + (stat ? '<span class="tag ' + (stat === 'Win' ? 'g' : stat === 'Thua' ? 'r' : 'y') + '">' + E(stat) + '</span>' : '') + (cpN ? '<span class="tag r">⚠ Rủi ro compliance (' + cpN + ')</span>' : '') + '</div>' +
     (a.summary ? '<div style="font-size:13.5px">' + E(a.summary) + '</div>' : '') +
     (a.key_factor ? '<div class="dcall"><b>Vì sao hiệu quả:</b> ' + E(a.key_factor) + '</div>' : '') +
-    (x.st || (x.analysis && x.analysis.static) ? detailChecklist(x) : '<div class="muted">Ad này chưa được chấm. Bấm "Gemini chấm lại", hoặc "Copy lệnh cho Claude (Cowork)" ở tab Kho.</div>') + '</div>';
+    (x.st || (x.analysis && x.analysis.static) ? '' : '<div class="muted">Ad này chưa được chấm. Bấm "Copy lệnh cho Claude (Cowork)" ở tab Kho.</div>') + '</div>';
   const secs = detailBody(x);
   const R_DASH = detailDash(x).replace('<details class="dsec"', '<details class="dsec full"');
   // Chia theo các bước của quy trình chấm ad ảnh (skill static-ads, "định dạng trả lời"): mỗi bước trả lời một câu hỏi
   const SM = {}; secs.forEach(q => { SM[q[0]] = q[2]; });
   const apply = '<details class="dsec full" id="ds_deep" open><summary><span class="dn">★</span>Áp dụng cho sản phẩm LIGHTSOUL<span class="dsrc">cơ chế chuyển giao · production mục 13</span></summary><div class="dbody">' + applyHtml(x) + '</div></details>';
-  const STEPS = [
-    ['tq', 'Tổng quan', 'điểm và checklist', 'Ad này mạnh, yếu ở đâu, nhìn một lần là biết.', [R_DASH]],
-    ['ai', '1. Nói với ai', 'tầng nhận thức, phễu', 'Ad nói với ai, họ đang ở tầng nhận thức nào, ad đứng ở đâu trong phễu?', ['funnel', 'aw']],
-    ['cc', '2. Bán bằng gì', 'concept, offer, format', 'Concept là gì: persona, angle (lý do mua), offer, format và khối?', ['concept']],
-    ['an', '3. Ảnh làm việc', 'dừng cuộn, đọc, tin', 'Ảnh có dừng cuộn được không, người lạ hiểu ngay không, mắt đi đâu, có gì để tin?', ['stranger', 'proof', 'lop', 'eye']],
-    ['dg', '4. Đánh giá', 'mạnh, yếu, rủi ro', 'Điều gì làm ad thắng, điều gì kéo ad xuống, rủi ro gì cần tránh?', ['eval']],
-    ['ad', '5. Áp dụng', 'biến thể, LIGHTSOUL', 'Học được gì và làm gì tiếp cho Đèn Mây Xoay, Spacelamp?', ['var', 'APPLY']]
-  ];
-  const FULL = {lop: 1, var: 1, eval: 1, eye: 1, concept: 1};
-  const panel = (st0, si) => { let c = 0; return st0[4].map(k => k === R_DASH ? R_DASH : k === 'APPLY' ? apply : SM[k] ? (FULL[k] ? SM[k].replace('<details class="dsec"', '<details class="dsec full"') : SM[k]) : '').join('').replace(/<span class="dn">[^<]*<\/span>/g, () => '<span class="dn" style="width:auto;padding:0 7px;border-radius:99px">' + (si ? si + '.' + (++c) : '★') + '</span>'); };
-  const cur = STEPS.some(t => t[0] === DSTEP.tab) ? DSTEP.tab : 'tq';
-  R += '<div class="stp">' + STEPS.map(t => '<button data-step="' + t[0] + '"' + (t[0] === cur ? ' class="on"' : '') + '><b>' + E(t[1]) + '</b><span>' + E(t[2]) + '</span></button>').join('') + '</div>' +
-    STEPS.map((t, i) => '<div class="stpane' + (t[0] === cur ? '' : ' hidden') + '" data-pane="' + t[0] + '"><div class="stq"><b>Câu hỏi của bước:</b> ' + E(t[3]) + '</div><div class="pg">' + panel(t, i) + '</div>' +
-      '<div class="stnav">' + (i ? '<button class="sec" data-go="' + STEPS[i - 1][0] + '">← ' + E(STEPS[i - 1][1]) + '</button>' : '<span></span>') + (i < STEPS.length - 1 ? '<button class="pri" data-go="' + STEPS[i + 1][0] + '">' + E(STEPS[i + 1][1]) + ' →</button>' : '') + '</div></div>').join('');
+  if (x.st || sa.viec) R += journeyHtml(x);
+  R += '<details class="dsec"><summary><span class="dn">≡</span>Chi tiết đầy đủ theo skill<span class="dsrc">bảng điểm, checklist, 9 mục</span></summary><div class="dbody">' + (x.st || sa.viec ? detailChecklist(x) : '') + '<div class="pg" style="margin-top:10px">' + R_DASH + secs.map(q => q[2]).join('') + '</div></div></details>';
   R += '<details class="dsec hidden" id="ds_tag" open><summary><span class="dn">⚙</span>Thẻ kho (sửa rồi bấm "Lưu thẻ và đánh dấu đã duyệt" ở trên)<span class="dsrc">library mục 7</span></summary><div class="dbody">';
   let g = '';
   F.forEach(f => { if (f.g !== g){ if (g) R += '</div>'; g = f.g; R += '<h3>' + E(g) + '</h3><div class="row">'; } R += fieldHtml(f, st[f.k]); });
