@@ -252,6 +252,27 @@ a.ic,button.ic{cursor:pointer}a.ic:hover,button.ic:hover{border-color:#C6F432;co
 .riskp ul{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.55}
 .pinl .vi{color:#C6F432;font-size:13.5px;margin-top:2px}
 .pinl .why{color:#9A9A9A;font-size:12.5px;margin-top:2px}
+/* ===== Dashboard bảng điểm + liên kết (20/11) ===== */
+.dsb{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:stretch}
+@media(max-width:900px){.dsb{grid-template-columns:1fr}}
+.dsg{background:#141414;border:1px solid #2A2A2A;border-radius:14px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.dsg .lb{font-size:12px;color:#9A9A9A;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-top:6px}
+.dsg .sb{font-size:13px;color:#9A9A9A;margin-top:4px}
+.dsc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:1100px){.dsc{grid-template-columns:1fr}}
+.dgp{background:#141414;border:1px solid #2A2A2A;border-radius:14px;padding:12px 14px}
+.dgp .gt{font-size:12px;color:#9A9A9A;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;display:flex;justify-content:space-between}
+.brow{padding:7px 0;border-top:1px solid #222;cursor:default}
+.brow:first-of-type{border-top:0}
+.brow .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
+.brow .bh b{font-weight:700}.brow .bh span{font-size:12.5px;font-weight:700}
+.btrk{height:8px;background:#262626;border-radius:4px;margin:5px 0 3px;overflow:hidden}
+.btrk div{height:100%;border-radius:4px}
+.brow .bn{font-size:12.5px;color:#9A9A9A;line-height:1.45}
+.js.lk,.cst div.lk{cursor:pointer;transition:border-color .12s}
+.js.lk:hover{border-color:#C6F432}.cst div.lk:hover{border-color:#C6F432}
+.js .more{font-size:12px;color:#C6F432;margin-top:8px}
+details.dsec.flash{outline:2px solid #C6F432;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -958,9 +979,13 @@ function detailDash(x){
   ].filter(r => r[2] && (r[2].muc || r[2].ly_do));
   if (rows.length){
     const sc = rows.map(r => LV(r[2].muc)).filter(v => v >= 0), pct = sc.length ? Math.round(100 * sc.reduce((p, v) => p + v, 0) / (3 * sc.length)) : 0;
-    h += '<div class="tot"><span class="muted">Điểm theo skill</span><div class="tb"><div style="width:' + pct + '%"></div></div><b>' + pct + '%</b></div>' +
-      '<table class="sct"><tr><th style="width:24%">Tiêu chí</th><th style="width:13%">Nhóm</th><th style="width:16%">Mức</th><th>Nhận xét</th></tr>' +
-      rows.map(r => '<tr><td><b>' + E(r[0]) + '</b></td><td class="n">' + E(r[1]) + '</td><td><div style="display:flex;align-items:center;gap:8px">' + meter(LV(r[2].muc)) + '<span class="muted">' + E(r[2].muc || '') + '</span></div></td><td class="n">' + E(sTr(r[2].ly_do || '', 140)) + '</td></tr>').join('') + '</table>';
+    const LBL3 = ['Không có', 'Yếu', 'Vừa', 'Mạnh'], CL3 = ['#FF8A5B', '#FF8A5B', '#F5B94C', '#7BE495'];
+    const nM = sc.filter(v => v === 3).length, R0 = 46, C0 = 2 * Math.PI * R0;
+    const ring = '<svg width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Điểm theo skill ' + pct + '%"><circle cx="64" cy="64" r="' + R0 + '" fill="none" stroke="#262626" stroke-width="12"/><circle cx="64" cy="64" r="' + R0 + '" fill="none" stroke="#C6F432" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C0 * pct / 100).toFixed(1) + ' ' + C0.toFixed(1) + '" transform="rotate(-90 64 64)"/><text x="64" y="72" text-anchor="middle" fill="#F2F2F2" font-size="26" font-weight="800" font-family="Inter,Segoe UI,sans-serif">' + pct + '%</text></svg>';
+    const grp = g => { const rr = rows.filter(r => r[1] === g); if (!rr.length) return ''; const gs = rr.map(r => LV(r[2].muc)).filter(v => v >= 0); const gp = gs.length ? Math.round(100 * gs.reduce((p, v) => p + v, 0) / (3 * gs.length)) : 0;
+      return '<div class="dgp"><div class="gt"><span>' + g + '</span><span style="color:#F2F2F2">' + gp + '%</span></div>' + rr.map(r => { const lv = LV(r[2].muc), w = lv > 0 ? Math.round(100 * lv / 3) : 0;
+        return '<div class="brow" title="' + E(r[2].ly_do || '') + '"><div class="bh"><b>' + E(r[0]) + '</b><span style="color:' + (lv >= 0 ? CL3[lv] : '#9A9A9A') + '">' + E(r[2].muc || '') + '</span></div><div class="btrk"><div style="width:' + w + '%;background:' + (lv >= 0 ? CL3[lv] : '#444') + '"></div></div><div class="bn">' + E(sTr(r[2].ly_do || '', 110)) + '</div></div>'; }).join('') + '</div>'; };
+    h += '<div class="dsb"><div class="dsg">' + ring + '<div class="lb">Điểm theo skill</div><div class="sb">' + nM + '/' + rows.length + ' tiêu chí đạt Mạnh</div></div><div class="dsc">' + grp('Ba việc') + grp('Ba chìa khóa') + '</div></div>';
   }
   return '<details class="dsec" id="ds_dash" open><summary><span class="dn">◎</span>Bảng điểm tổng quan<span class="dsrc">static-ads mục 2, 3c</span></summary><div class="dbody">' + h + '</div></details>';
 }
@@ -1121,7 +1146,7 @@ function pinLegend(x){
   if (!rows.length && !eye.length) return '';
   const pending = !x.chu_anh && (x.st || s.viec);
   return '<div style="margin-top:8px"><div class="muted" style="font-size:12.5px">Ghim trên ảnh (vị trí ước lượng theo thứ tự đọc)' + (pending ? ' · <span style="color:#C6F432">đang dịch…</span>' : '') + '</div><ul class="pinl">' +
-    rows.map(q => { const vi = NOV(q[2]) ? viOf(x, q[2]) : ''; return '<li><span class="pin">' + q[0] + '</span><div style="min-width:0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="muted" style="font-size:12px">' + q[1] + '</span>' + (q[3] && q[3].muc ? mucTag(q[3].muc) : '') + '</div>' + (NOV(q[2]) && !/không có/i.test(q[2]) ? '“' + E(q[2]) + '”' : '<span class="muted">Không có chữ cho lớp này trên ảnh</span>') + (vi ? '<div class="vi">' + E(vi) + '</div>' : '') + (q[3] && q[3].ly_do ? '<div class="why">' + E(q[3].ly_do) + '</div>' : '') + '</div></li>'; }).join('') + '</ul>' +
+    rows.map(q => { const vi = NOV(q[2]) && !/không có/i.test(q[2]) ? viOf(x, q[2]) : ''; return '<li><span class="pin">' + q[0] + '</span><div style="min-width:0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="muted" style="font-size:12px">' + q[1] + '</span>' + (q[3] && q[3].muc ? mucTag(q[3].muc) : '') + '</div>' + (NOV(q[2]) && !/không có/i.test(q[2]) ? '“' + E(q[2]) + '”' : '<span class="muted">Không có chữ cho lớp này trên ảnh</span>') + (vi ? '<div class="vi">' + E(vi) + '</div>' : '') + (q[3] && q[3].ly_do ? '<div class="why">' + E(q[3].ly_do) + '</div>' : '') + '</div></li>'; }).join('') + '</ul>' +
     (eye.length ? '<div class="muted" style="font-size:12.5px;margin-top:8px">Đường mắt</div><ul class="pinl">' + eye.map((d, i) => '<li><span class="pin" style="background:#262626;color:#C6F432">' + (i + 1) + '</span><div>' + E(d) + '</div></li>').join('') + '</ul>' : '') +
     (design.length ? '<div class="muted" style="font-size:12.5px;margin-top:8px">Thiết kế</div><ul class="pinl">' + design.map(d => '<li><div><span class="muted" style="font-size:12px">' + E(d[0]) + '</span><br>' + E(d[1]) + '</div></li>').join('') + '</ul>' : '') + '</div>';
 }
@@ -1139,7 +1164,7 @@ function journeyHtml(x){
     ['Hành động', 'Có lý do và cách để bấm không?', 'C', lvl([(v[2] || {}).muc]), [(v[2] || {}).ly_do, NOV(st.offer || tg.offer) ? 'Offer: ' + (st.offer || tg.offer) : '', NOV(st.landing) ? 'Sau cú bấm: ' + st.landing : '']]
   ];
   let h = '<div class="card" style="margin-bottom:10px"><div class="khead" style="margin-bottom:10px"><h2>Hành trình người xem</h2><span class="muted">ba việc và ba chìa khóa của skill static</span></div><div class="jr">' +
-    ST.map((t, i) => (i ? '<div class="ar">→</div>' : '') + '<div class="js" style="--jc:' + (t[3] >= 0 ? COL[t[3]] : '#444') + '"><div class="h"><b>' + (i + 1) + '. ' + t[0] + '</b>' + (t[2] ? '<span class="pin" style="position:static;min-width:22px;height:22px;font-size:11.5px;box-shadow:none">' + t[2] + '</span>' : '') + '</div><div class="q">' + t[1] + '</div>' + (t[3] >= 0 ? '<span class="tag ' + (t[3] === 3 ? 'g' : t[3] === 2 ? 'y' : 'r') + '">' + LBL[t[3]] + '</span>' : '<span class="tag">Chưa chấm</span>') + '<ul>' + li(t[4]) + '</ul></div>').join('') + '</div>';
+    ST.map((t, i) => (i ? '<div class="ar">→</div>' : '') + '<div class="js lk" data-goto="' + ['dash', 'stranger', 'proof', 'concept'][i] + '" title="Bấm để xem chi tiết" style="--jc:' + (t[3] >= 0 ? COL[t[3]] : '#444') + '"><div class="h"><b>' + (i + 1) + '. ' + t[0] + '</b>' + (t[2] ? '<span class="pin" style="position:static;min-width:22px;height:22px;font-size:11.5px;box-shadow:none">' + t[2] + '</span>' : '') + '</div><div class="q">' + t[1] + '</div>' + (t[3] >= 0 ? '<span class="tag ' + (t[3] === 3 ? 'g' : t[3] === 2 ? 'y' : 'r') + '">' + LBL[t[3]] + '</span>' : '<span class="tag">Chưa chấm</span>') + '<ul>' + li(t[4]) + '</ul><div class="more">Xem chi tiết: ' + ['Bảng điểm', 'Người lạ, tâm lý, số claim', 'Social proof và phản đối', 'Concept và offer'][i] + ' →</div></div>').join('') + '</div>';
   // chỗ gãy: bước yếu nhất, gợi ý biến thể sửa đúng bước đó
   const w = ST.map((t, i) => [t[3], i]).filter(z => z[0] >= 0).sort((p, q) => p[0] - q[0] || p[1] - q[1])[0];
   if (w && w[0] < 3){
@@ -1149,7 +1174,7 @@ function journeyHtml(x){
   }
   // concept
   const aw = NOV(st.aw || tg.awareness), awI = AW_INFO[aw];
-  h += '<div class="cst">' + [['Persona', st.persona || tg.persona], ['Angle', st.angle || tg.angle], ['Offer', st.offer || tg.offer], ['Format', st.format || tg.format], ['Tầng nhận thức', aw ? aw + (awI ? ' · ' + awI[0].toLowerCase() + ' phễu' : '') : ''], ['Đầu phổ', st.spectrum]].map(c => '<div><span>' + c[0] + '</span>' + (NOV(c[1]) ? E(sTr(c[1], 90)) : '<span class="muted" style="text-transform:none;font-weight:400">-</span>') + '</div>').join('') + '</div>';
+  h += '<div class="cst">' + [['Persona', st.persona || tg.persona], ['Angle', st.angle || tg.angle], ['Offer', st.offer || tg.offer], ['Format', st.format || tg.format], ['Tầng nhận thức', aw ? aw + (awI ? ' · ' + awI[0].toLowerCase() + ' phễu' : '') : ''], ['Đầu phổ', st.spectrum]].map((c, i) => '<div class="lk" data-goto="' + (i < 4 ? 'concept' : 'funnel') + '" title="Bấm để xem chi tiết"><span>' + c[0] + '</span>' + (NOV(c[1]) ? E(sTr(c[1], 90)) : '<span class="muted" style="text-transform:none;font-weight:400">-</span>') + '</div>').join('') + '</div>';
   // làm gì tiếp
   const bt = s.bien_the || [], xo = s.xoay || [];
   if (bt.length || xo.length) h += '<div style="margin-top:4px"><div class="qsh" style="margin-top:0">Làm gì tiếp: biến thể (mỗi cái đổi một biến) và hướng xoay concept</div>' + bt.map(b => '<div class="nx"><span class="tag">' + E(b.code || '') + '</span><div><b>' + E(b.doi || '') + '</b>' + (b.tu_den ? '<div style="font-size:13.5px">' + E(b.tu_den) + '</div>' : '') + (b.gia_thuyet ? '<div class="muted">Giả thuyết: ' + E(b.gia_thuyet) + '</div>' : '') + (b.giu ? '<div class="muted">Giữ nguyên: ' + E(b.giu) + '</div>' : '') + '</div></div>').join('') +
@@ -1215,6 +1240,12 @@ async function renderDetail(b){
   $('lback').onclick = () => { L.open = null; renderLib(); };
   b.querySelectorAll('[data-ft]').forEach(z => z.onclick = () => { FTAB.cur = z.dataset.ft; b.querySelectorAll('[data-ft]').forEach(y => y.classList.toggle('on', y === z)); b.querySelectorAll('[data-fp]').forEach(y => y.classList.toggle('hidden', y.dataset.fp !== z.dataset.ft)); });
   if ($('lriskb')) $('lriskb').onclick = () => $('lrisk').classList.toggle('hidden');
+  b.querySelectorAll('[data-goto]').forEach(z => z.onclick = () => {
+    const t = b.querySelector('[data-ft="ct"]'); if (t) t.click();
+    const d = document.getElementById('ds_' + z.dataset.goto); if (!d) return;
+    d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'});
+    d.classList.add('flash'); setTimeout(() => d.classList.remove('flash'), 1800);
+  });
   if ($('ldl')) $('ldl').onclick = e => dlImages(x.id, e.currentTarget);
   $('ltag').onclick = () => { const d = $('ds_tag'), on = d.classList.toggle('hidden') === false; $('ltag').classList.toggle('on', on); if (on){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); } };
   // tự dịch chữ trên ảnh (Claude trên máy chủ) nếu ad đã chấm mà chưa có bản dịch
