@@ -294,6 +294,19 @@ details.eyed>summary::before{content:'▸ ';}details.eyed[open]>summary::before{
 .cstw .cst{margin-bottom:0}
 .cstw .cst div{background:#1B1F10;border-color:#3A4A1A;font-size:15px;font-weight:700;color:#F2F2F2}
 .cstw .cst span{color:#C6F432}
+/* ===== 20/11 lần 5 ===== */
+img[data-zoom]{cursor:zoom-in}
+.zoomov{position:fixed;inset:0;z-index:9900;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+.zoomov img{max-width:96vw;max-height:94vh;object-fit:contain;border-radius:6px;cursor:zoom-out}
+.zoomov button{position:absolute;background:rgba(255,255,255,.12);border:0;color:#fff;width:44px;height:44px;border-radius:50%;font-size:22px;cursor:pointer}
+.zoomov .zx{top:16px;right:16px}.zoomov .zp{left:16px;top:50%}.zoomov .zn{right:16px;top:50%}
+.zoomov .zc{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#ccc;font-size:13px}
+.snum{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#C6F432;color:#0E0E0E;font-weight:800;font-size:14px;flex:none}
+.kgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+@media(max-width:900px){.kgrid{grid-template-columns:1fr}}
+.kgrid .dcall,.kgrid .jbreak{margin:0;height:100%}
+.nxg{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:1000px){.nxg{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -859,7 +872,7 @@ function sQuick(id){
   const th = (x.images && x.images.length ? x.images : x.thumbs) || [];
   const viec = (s.viec || []).slice(0, 3);
   const left = '<div style="position:relative;background:var(--soft);border-radius:14px;overflow:hidden;min-height:300px;display:flex;align-items:center;justify-content:center">' +
-    (th[0] && th[0].d ? '<img id="sqimg" src="' + th[0].d + '" style="width:100%;max-height:560px;object-fit:contain">' : '<span class="muted">Chưa có ảnh</span>') +
+    (th[0] && th[0].d ? '<img id="sqimg" data-zoom src="' + th[0].d + '" style="width:100%;max-height:560px;object-fit:contain">' : '<span class="muted">Chưa có ảnh</span>') +
     '<span style="position:absolute;right:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px">' + (own ? 'AD CỦA LIGHTSOUL' : 'AD NGOÀI') + '</span>' +
     '<span id="sqcount" style="position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px;' + (th.length > 1 ? '' : 'display:none') + '">' + th.length + ' ảnh</span>' + '</div>' +
     '<div id="sqstrip">' + (th.length > 1 ? '<div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto">' + th.slice(0, 10).map((f, i) => '<img data-sqth="' + i + '" src="' + f.d + '" style="height:56px;border-radius:6px;cursor:pointer;border:1px solid var(--line)">').join('') + '</div>' : '') + '</div>' +
@@ -883,10 +896,10 @@ function sQuick(id){
       card('Offer', off, '') +
       card('Format', fmt, nFmt ? nFmt + ' ad ảnh khác cùng format' : '', fitC ? '<div style="font-size:11px;font-weight:800;margin-top:4px;color:' + fitC + '">HỢP ' + E(fitL.toUpperCase()) + ' VỚI TẦNG NÀY</div>' : '')) +
     '<div class="qsh">3. Ảnh làm việc thế nào</div>' + g(4,
-      card('Hook (thứ mắt thấy đầu tiên)', hk.text || (s.lop && s.lop.hook) || '', st.khoi ? 'Khối: ' + E(sTr(st.khoi, 60)) : '') +
-      card('Bài kiểm tra người lạ', '', st.stranger_note ? E(sTr(st.stranger_note, 90)) : '', '', st.stranger ? mucTag(st.stranger) : '') +
-      card('Số claim', '', '', '', claimTag || (st.claims ? E(sTr(st.claims, 40)) : '')) +
-      card('Social proof', '', proofNo ? '' : E(sTr(proof, 80)), '', st.proof || s.chia_khoa ? proofTag : '')) +
+      card('Hook · dừng cuộn', (s.lop && s.lop.hook) || hk.text || '', layerSub(viec[0])) +
+      card('Body · truyền thông điệp', (s.lop && s.lop.body) || '', layerSub(viec[1])) +
+      card('CTA · thúc hành động', s.lop && NOV(s.lop.cta) && !/không có/i.test(s.lop.cta) ? s.lop.cta : 'Không có chữ CTA trên ảnh', layerSub(viec[2])) +
+      card('Bài kiểm tra người lạ', '', st.stranger_note ? E(sTr(st.stranger_note, 90)) : '', '', st.stranger ? mucTag(st.stranger) : '')) +
     '<div class="qsh">4. Rút ra</div>' +
     '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px"><div><b style="font-size:13px;color:#7BE495">Điểm mạnh</b>' + ul((s.diem_manh && s.diem_manh.length) ? s.diem_manh : a.strengths) + '</div><div><b style="font-size:13px;color:var(--warn)">Điểm yếu</b>' + ul((s.van_de && s.van_de.length) ? s.van_de : a.weaknesses) + '</div><div><b style="font-size:13px;color:#C6F432">Bài học</b>' + ul([(a.mechanism && a.mechanism.sentence) || ''].concat(a.lessons || [])) + '</div></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="sqfull">Xem phân tích đầy đủ</button><button class="sec" id="sqcp">Copy link thẻ</button></div></div>';
@@ -1160,6 +1173,7 @@ function headIcons(x){
   if (cp.length) h += '<button class="ic r" id="lriskb" title="Bấm để xem rủi ro compliance">' + IC.alert + cp.length + ' rủi ro</button>';
   return h;
 }
+const layerSub = v => v && (v.muc || v.ly_do) ? (v.muc ? mucTag(v.muc) + ' ' : '') + E(sTr(v.ly_do || '', 90)) : '';
 function scoreMini(x){
   const a = x.analysis || {}, s = a.static || {}, ck = s.chia_khoa || {}, v = s.viec || [];
   const rows = [['Dừng cuộn', 0, v[0]], ['Truyền thông điệp', 0, v[1]], ['Thúc hành động', 0, v[2]], ['Dễ lướt (~1 giây)', 1, ck.de_luot], ['Xử lý phản đối', 1, ck.phan_doi], ['Social proof', 1, ck.social_proof]].filter(r => r[2] && (r[2].muc || r[2].ly_do));
@@ -1200,6 +1214,21 @@ function pinLegend(x){
 }
 // Hành trình người xem: Thấy -> Hiểu -> Tin -> Hành động (ba việc + ba chìa khóa của skill static-ads)
 let LAST_BREAK = '';
+// Bấm ảnh có data-zoom: xem toàn màn hình; nhiều ảnh trong cùng khung thì dùng ← → để chuyển
+function zoomImg(el){
+  const box = el.closest('#sqm, .dleft') || document.body;
+  const list = [...box.querySelectorAll('img[data-zoom]')].map(i => i.src);
+  let k = Math.max(0, list.indexOf(el.src));
+  const ov = document.createElement('div'); ov.className = 'zoomov';
+  const draw = () => { ov.innerHTML = '<img src="' + list[k] + '" alt="">' + '<button class="zx" aria-label="Đóng">×</button>' + (list.length > 1 ? '<button class="zp" aria-label="Ảnh trước">‹</button><button class="zn" aria-label="Ảnh sau">›</button><div class="zc">' + (k + 1) + '/' + list.length + '</div>' : ''); };
+  draw(); document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onK, true); };
+  const mv = d => { k = (k + d + list.length) % list.length; draw(); };
+  const onK = e => { if (e.key === 'Escape'){ e.stopPropagation(); close(); } if (e.key === 'ArrowLeft') mv(-1); if (e.key === 'ArrowRight') mv(1); };
+  document.addEventListener('keydown', onK, true);
+  ov.onclick = e => { if (e.target.classList.contains('zp')) mv(-1); else if (e.target.classList.contains('zn')) mv(1); else close(); };
+}
+document.addEventListener('click', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.hasAttribute('data-zoom')){ e.preventDefault(); e.stopPropagation(); zoomImg(t); } }, true);
 function journeyHtml(x){
   LAST_BREAK = '';
   const a = x.analysis || {}, s = a.static || {}, st = x.st || {}, tg = a.tags || {}, ck = s.chia_khoa || {}, v = s.viec || [];
@@ -1213,24 +1242,25 @@ function journeyHtml(x){
     ['Tin', 'Có gì để tin và hết lấn cấn?', '', lvl([(ck.social_proof || {}).muc, (ck.phan_doi || {}).muc]), [(ck.social_proof || {}).ly_do ? 'Social proof: ' + ck.social_proof.ly_do : '', (ck.phan_doi || {}).ly_do ? 'Phản đối: ' + ck.phan_doi.ly_do : '']],
     ['Hành động', 'Có lý do và cách để bấm không?', 'C', lvl([(v[2] || {}).muc]), [(v[2] || {}).ly_do, NOV(st.offer || tg.offer) ? 'Offer: ' + (st.offer || tg.offer) : '', NOV(st.landing) ? 'Sau cú bấm: ' + st.landing : '']]
   ];
-  let h = '<div class="card" style="margin-bottom:10px"><div class="khead" style="margin-bottom:10px"><h2>Hành trình người xem</h2><span class="muted">ba việc và ba chìa khóa của skill static</span></div><div class="jr">' +
+  let h = '<div class="card" style="margin-bottom:10px"><div class="khead" style="margin-bottom:10px"><span class="snum">2</span><h2>Hành trình người xem</h2><span class="muted">ad làm việc thế nào với người xem: thấy, hiểu, tin, hành động</span></div><div class="jr">' +
     ST.map((t, i) => (i ? '<div class="ar">→</div>' : '') + '<div class="js lk" data-goto="' + ['see', 'stranger', 'proof', 'act'][i] + '" title="Bấm để xem chi tiết" style="--jc:' + (t[3] >= 0 ? COL[t[3]] : '#444') + '"><div class="h"><b>' + (i + 1) + '. ' + t[0] + '</b>' + (t[2] ? '<span class="pin" style="position:static;min-width:22px;height:22px;font-size:11.5px;box-shadow:none">' + t[2] + '</span>' : '') + '</div><div class="q">' + t[1] + '</div>' + (t[3] >= 0 ? '<span class="tag ' + (t[3] === 3 ? 'g' : t[3] === 2 ? 'y' : 'r') + '">' + LBL[t[3]] + '</span>' : '<span class="tag">Chưa chấm</span>') + '<ul>' + li(t[4]) + '</ul><div class="more">Xem chi tiết: ' + ['dừng cuộn, đường mắt, bố cục', 'người lạ, tâm lý, số claim', 'social proof, phản đối', 'concept, offer, phễu'][i] + ' →</div></div>').join('') + '</div>';
   // chỗ gãy: bước yếu nhất, gợi ý biến thể sửa đúng bước đó
   const w = ST.map((t, i) => [t[3], i]).filter(z => z[0] >= 0).sort((p, q) => p[0] - q[0] || p[1] - q[1])[0];
   if (w && w[0] < 3){
     const kw = [/hook|headline|màu|nền|dừng/i, /nhãn|hiểu|người lạ|sản phẩm chính|bán gì/i, /review|social|proof|đánh giá|sao|tin/i, /cta|offer|nút|ưu đãi|giá/i][w[1]];
     const fix = (s.bien_the || []).find(b => kw.test((b.doi || '') + ' ' + (b.gia_thuyet || '')));
-    LAST_BREAK = '<div class="jbreak lk" data-goto="eval" style="margin:8px 0 0" title="Bấm để xem điểm mạnh, điểm yếu, rủi ro"><b>Chỗ gãy: bước ' + (w[1] + 1) + ' (' + ST[w[1]][0] + ').</b> ' + E(sTr(ST[w[1]][4].filter(NOV)[0] || s.diem_yeu_nhat || '', 160)) + (fix ? '<br><b style="color:#C6F432">Sửa trước:</b> ' + E(fix.code ? fix.code + ' · ' : '') + E(fix.doi || '') + (fix.gia_thuyet ? ' <span class="muted">(' + E(sTr(fix.gia_thuyet, 120)) + ')</span>' : '') : '') + '</div>';
+    LAST_BREAK = '<div class="jbreak lk" data-goto="eval" title="Bấm để xem điểm mạnh, điểm yếu, rủi ro"><b>Chỗ gãy: bước ' + (w[1] + 1) + ' (' + ST[w[1]][0] + ').</b> ' + E(sTr(ST[w[1]][4].filter(NOV)[0] || s.diem_yeu_nhat || '', 160)) + (fix ? '<br><b style="color:#C6F432">Sửa trước:</b> ' + E(fix.code ? fix.code + ' · ' : '') + E(fix.doi || '') + (fix.gia_thuyet ? ' <span class="muted">(' + E(sTr(fix.gia_thuyet, 120)) + ')</span>' : '') : '') + '</div>';
   }
+  h += '</div>'; const JOUR = h; h = '';
   // concept
   const aw = NOV(st.aw || tg.awareness), awI = AW_INFO[aw];
-  h += '<div class="cstw"><div class="ch">Concept: nói với ai, bán bằng lý do gì</div><div class="cst">' + [['Persona', st.persona || tg.persona], ['Angle', st.angle || tg.angle], ['Offer', st.offer || tg.offer], ['Format', st.format || tg.format], ['Tầng nhận thức', aw ? aw + (awI ? ' · ' + awI[0].toLowerCase() + ' phễu' : '') : ''], ['Đầu phổ', st.spectrum]].map((c, i) => '<div class="lk" data-goto="' + (i < 4 ? 'concept' : 'funnel') + '" title="Bấm để xem chi tiết"><span>' + c[0] + '</span>' + (NOV(c[1]) ? E(sTr(c[1], 90)) : '<span class="muted" style="text-transform:none;font-weight:400">-</span>') + '</div>').join('') + '</div></div>';
+  h += '<div class="cstw" style="margin:0"><div class="cst">' + [['Persona', st.persona || tg.persona], ['Angle', st.angle || tg.angle], ['Offer', st.offer || tg.offer], ['Format', st.format || tg.format], ['Tầng nhận thức', aw ? aw + (awI ? ' · ' + awI[0].toLowerCase() + ' phễu' : '') : ''], ['Đầu phổ', st.spectrum]].map((c, i) => '<div class="lk" data-goto="' + (i < 4 ? 'concept' : 'funnel') + '" title="Bấm để xem chi tiết"><span>' + c[0] + '</span>' + (NOV(c[1]) ? E(sTr(c[1], 90)) : '<span class="muted" style="text-transform:none;font-weight:400">-</span>') + '</div>').join('') + '</div></div>';
+  const CON = h; h = '';
   // làm gì tiếp
   const bt = s.bien_the || [], xo = s.xoay || [];
-  if (bt.length || xo.length) h += '<div style="margin-top:4px"><div class="qsh" style="margin-top:0">Làm gì tiếp: biến thể (mỗi cái đổi một biến) và hướng xoay concept</div>' + bt.map(b => '<div class="nx"><span class="tag">' + E(b.code || '') + '</span><div><b>' + E(b.doi || '') + '</b>' + (b.tu_den ? '<div style="font-size:13.5px">' + E(b.tu_den) + '</div>' : '') + (b.gia_thuyet ? '<div class="muted">Giả thuyết: ' + E(b.gia_thuyet) + '</div>' : '') + (b.giu ? '<div class="muted">Giữ nguyên: ' + E(b.giu) + '</div>' : '') + '</div></div>').join('') +
-    xo.map(o => '<div class="nx"><span class="tag s">Xoay</span><div><b>Giữ</b> ' + E(o.giu || '') + '; <b>đổi</b> ' + E(o.doi || '') + '<div class="muted">' + E(o.y_tuong || '') + '</div></div></div>').join('') + '</div>';
-  h += '</div>';
-  return h;
+  if (bt.length || xo.length) h += '<div class="card"><div class="khead" style="margin-bottom:8px"><span class="snum">3</span><h2>Làm gì tiếp</h2><span class="muted">biến thể mỗi cái đổi một biến, hướng xoay concept</span></div><div class="nxg"><div><div class="qsh" style="margin-top:0">Biến thể</div>' + bt.map(b => '<div class="nx"><span class="tag">' + E(b.code || '') + '</span><div><b>' + E(b.doi || '') + '</b>' + (b.tu_den ? '<div style="font-size:13.5px">' + E(b.tu_den) + '</div>' : '') + (b.gia_thuyet ? '<div class="muted">Giả thuyết: ' + E(b.gia_thuyet) + '</div>' : '') + (b.giu ? '<div class="muted">Giữ nguyên: ' + E(b.giu) + '</div>' : '') + '</div></div>').join('') + '</div><div><div class="qsh" style="margin-top:0">Hướng xoay concept</div>' +
+    xo.map(o => '<div class="nx"><span class="tag s">Xoay</span><div><b>Giữ</b> ' + E(o.giu || '') + '; <b>đổi</b> ' + E(o.doi || '') + '<div class="muted">' + E(o.y_tuong || '') + '</div></div></div>').join('') + '</div></div></div>';
+  return '<div class="card" style="margin-bottom:10px"><div class="khead" style="margin-bottom:10px"><span class="snum">1</span><h2>Concept</h2><span class="muted">nói với ai, bán bằng lý do gì</span></div>' + CON + '</div>' + JOUR + h;
 }
 async function renderDetail(b){
   b.innerHTML = '<div class="card muted">Đang tải ad...</div>';
@@ -1255,7 +1285,7 @@ async function renderDetail(b){
     (lk.lib ? '<a class="ic" href="' + E(lk.lib) + '" target="_blank" rel="noopener" title="Xem ad trên Meta Ads Library" aria-label="Xem ad trên Meta Ads Library">' + IC.lib + '</a>' : '') +
     (lk.land ? '<a class="ic" href="' + E(lk.land) + '" target="_blank" rel="noopener" title="Mở trang đích của ad" aria-label="Mở trang đích">' + IC.link + '</a>' : '') +
     (addedTxt ? '<span class="ic" style="margin-left:auto" title="Ngày thêm vào kho">' + IC.cal + E(addedTxt) + '</span>' : '') + '</div>' +
-    (ims.length ? '<div style="max-height:72vh;overflow-y:auto">' + ims.map((im, i) => '<div style="position:relative">' + (i === 0 ? pinsOn(x) : '') + '<img src="' + E(im.d) + '" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:6px" alt=""><a class="ico dk" href="' + E(im.d) + '" download="' + E(imgName(x, i)) + '" title="Tải ảnh ' + (i + 1) + '" aria-label="Tải ảnh ' + (i + 1) + '" style="position:absolute;right:6px;top:6px">' + ICO_DL + '</a></div>').join('') + '</div>' : '<div class="muted">Chưa có ảnh</div>');
+    (ims.length ? '<div style="max-height:72vh;overflow-y:auto">' + ims.map((im, i) => '<div style="position:relative">' + (i === 0 ? pinsOn(x) : '') + '<img data-zoom src="' + E(im.d) + '" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:6px" alt=""><a class="ico dk" href="' + E(im.d) + '" download="' + E(imgName(x, i)) + '" title="Tải ảnh ' + (i + 1) + '" aria-label="Tải ảnh ' + (i + 1) + '" style="position:absolute;right:6px;top:6px">' + ICO_DL + '</a></div>').join('') + '</div>' : '<div class="muted">Chưa có ảnh</div>');
   L1 += '<div id="lpins">' + pinLegend(x) + '</div>';
   L1 += '</div></div>';
   // cột phải: đầu trang, checklist, 9 mục, phân tích sâu, thẻ kho
@@ -1263,7 +1293,7 @@ async function renderDetail(b){
     '<div class="muted" style="margin:3px 0 8px">' + E(String(x.title || '').replace(/\s+/g, ' ')) + (st.brand || x.source ? ' · ' + E(st.brand || x.source) : '') + (x.date ? ' · ' + E(x.date) : '') + '</div>' +
     '<div class="icrow" style="margin-bottom:6px">' + headIcons(x) + '</div>' + (cpN ? '<div class="riskp hidden" id="lrisk"><b style="color:#FF8A5B">Rủi ro compliance (' + cpN + ')</b><ul>' + (a.compliance || []).filter(Boolean).map(c => '<li>' + E(c) + '</li>').join('') + '</ul></div>' : '') +
     (a.summary ? '<div style="font-size:13.5px">' + E(a.summary) + '</div>' : '') +
-    (a.key_factor ? '<div class="dcall"><b>Vì sao hiệu quả:</b> ' + E(a.key_factor) + '</div>' : '') + '<!--BRK-->' +
+    '<div class="kgrid">' + (a.key_factor ? '<div class="dcall"><b>Vì sao hiệu quả</b><div style="margin-top:3px">' + E(a.key_factor) + '</div></div>' : '') + '<!--BRK-->' + '</div>' +
     (x.st || (x.analysis && x.analysis.static) ? '' : '<div class="muted">Ad này chưa được chấm. Bấm "Copy lệnh cho Claude (Cowork)" ở tab Kho.</div>') + '</div>';
   const secs = detailBody(x);
   const R_DASH = detailDash(x).replace('<details class="dsec"', '<details class="dsec full"');
