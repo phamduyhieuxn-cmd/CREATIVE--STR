@@ -327,6 +327,14 @@ img[data-zoom]{cursor:zoom-in}
 .colh.g{color:#C6F432}
 .lsx{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;padding:9px 0;border-top:1px solid #262626;font-size:14.5px}
 .lsx:first-of-type{border-top:0}
+/* ===== Tìm thương hiệu chạy mạnh (20/11) ===== */
+.brk{width:100%;border-collapse:separate;border-spacing:0;margin-top:8px;font-size:13.5px}
+.brk th{font-size:11.5px!important;text-transform:uppercase;letter-spacing:.4px;padding:6px 6px!important;text-align:left}
+.brk td{padding:7px 6px!important;border:0!important;border-top:1px solid #262626!important;vertical-align:middle}
+.brk td.n{text-align:right;font-weight:700}
+.brk img{width:44px;height:44px;object-fit:cover;border-radius:8px;display:block}
+.brk .bn{font-weight:700;color:#fff}.brk .bs{font-size:12px;color:#9A9A9A;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bbar{height:6px;background:#262626;border-radius:3px;margin-top:4px;overflow:hidden;width:90px}.bbar div{height:100%;background:#C6F432}
 </style>
 </head>
 <body>
@@ -496,24 +504,26 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
 function go(t){ document.querySelector('.tab[data-t="' + t + '"]').click(); }
 
 // ================= Tìm ad mới: quét Meta Ads Library (chỉ ad ảnh) bằng máy chạy nền, tự đưa vào kho =================
-let FD = {jobs: [], runner: {}, now: 0, res: {}, timer: null, kind: 'brand'};
-const FD_PH = {brand: 'Tên thương hiệu, ví dụ: Grüns', page: 'Link page Facebook, ví dụ: facebook.com/tenpage', keywords: 'Từ khóa, cách nhau dấu phẩy, ví dụ: đèn ngủ, quà tặng bạn gái'};
+let FD = {jobs: [], runner: {}, now: 0, res: {}, timer: null, kind: 'discover'};
+const FD_PH = {discover: 'Từ khóa ngành, cách nhau dấu phẩy, ví dụ: đèn ngủ, decor phòng ngủ, quà tặng bạn gái', brand: 'Tên thương hiệu, ví dụ: Grüns', page: 'Link page Facebook, ví dụ: facebook.com/tenpage', keywords: 'Từ khóa, cách nhau dấu phẩy, ví dụ: đèn ngủ, quà tặng bạn gái'};
 function stopFindPoll(){ if (FD.timer){ clearInterval(FD.timer); FD.timer = null; } }
 function swFind(m){ FD.mode = m; $('sw_auto').classList.toggle('on', m === 'auto'); $('sw_up').classList.toggle('on', m === 'up'); $('f_auto').classList.toggle('hidden', m !== 'auto'); $('s_new').classList.toggle('hidden', m !== 'up'); }
 function renderFind(){
   const b = $('f_auto');
   b.innerHTML = '<div class="row"><div><div class="card"><h2>Tìm ad ảnh mới trên Meta Ads Library</h2>' +
-    '<label for="f_kind">Tìm theo</label><select id="f_kind"><option value="brand">Tên thương hiệu</option><option value="page">Link page Facebook</option><option value="keywords">Từ khóa ngành</option></select>' +
+    '<label for="f_kind">Tìm theo</label><select id="f_kind"><option value="discover">Tìm thương hiệu chạy mạnh (từ khóa ngành)</option><option value="brand">Tên thương hiệu</option><option value="page">Link page Facebook</option><option value="keywords">Từ khóa ngành</option></select>' +
     '<label for="f_val">Nội dung tìm</label><input type="text" id="f_val">' +
     '<div class="row3"><div><label for="f_cty">Thị trường</label><select id="f_cty"><option value="VN">Việt Nam</option><option value="US">Mỹ</option><option value="GB">Anh</option><option value="AU">Úc</option><option value="CA">Canada</option></select></div>' +
-    '<div><label for="f_n">Số ad đưa vào kho</label><select id="f_n"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>' +
+    '<div><label for="f_n" id="f_nl">Số ad đưa vào kho</label><select id="f_n"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>' +
     '<div><label for="f_days">Ad thắng: chạy từ</label><select id="f_days"><option value="14">14 ngày</option><option value="30" selected>30 ngày</option><option value="60">60 ngày</option><option value="90">3 tháng</option><option value="180">6 tháng</option><option value="365">1 năm</option></select></div></div>' +
+    '<div id="f_topw" class="hidden"><label for="f_top">Số thương hiệu xếp hạng (mở từng page để đếm ad)</label><select id="f_top"><option value="5">Top 5 (khoảng 4 phút)</option><option value="8" selected>Top 8 (khoảng 6 phút)</option><option value="10">Top 10 (khoảng 8 phút)</option></select></div>' +
     '<div style="margin-top:12px"><button class="pri" id="f_go">Quét và đưa vào kho</button></div><div id="f_msg"></div>' +
     '<div class="note">Máy chạy nền trên máy tính của bạn sẽ quét, mỗi lần khoảng 2 đến 6 phút. Lấy ad <b>ảnh</b> đang chạy, ad win trước, rồi ad đang scale, rồi ad đang chạy. Thư viện không có số tiền chi nên tool suy luận: <b>Đã win</b> = chạy từ số ngày bạn chọn, hoặc từ 10 biến thể và chạy từ 30 ngày (nhân nhiều bản là đang đổ tiền); <b>Đang scale</b> = từ 5 biến thể; còn lại là <b>Đang chạy</b>. Bỏ qua ad đã có trong kho. Ad vào kho ở trạng thái "Chưa gắn": sang tab Kho bấm "Copy lệnh cho Claude (Cowork)" để chấm.</div></div></div>' +
     '<div><div class="card"><h2>Các lần quét</h2><div id="f_run" class="muted">Đang kiểm tra máy chạy nền...</div><div id="f_list" style="margin-top:8px"></div></div></div></div>';
   const kind = $('f_kind'), val = $('f_val');
-  kind.value = FD.kind; val.placeholder = FD_PH[FD.kind];
-  kind.onchange = () => { FD.kind = kind.value; val.placeholder = FD_PH[kind.value]; };
+  const sync = () => { const d = kind.value === 'discover'; val.placeholder = FD_PH[kind.value]; $('f_topw').classList.toggle('hidden', !d); $('f_nl').textContent = d ? 'Số ad ảnh lấy mỗi thương hiệu' : 'Số ad đưa vào kho'; $('f_go').textContent = d ? 'Tìm và xếp hạng thương hiệu' : 'Quét và đưa vào kho'; };
+  kind.value = FD.kind; sync();
+  kind.onchange = () => { FD.kind = kind.value; sync(); };
   $('f_go').onclick = findGo;
   loadFind();
   stopFindPoll(); FD.timer = setInterval(() => { if ($('s_find').classList.contains('hidden')) return stopFindPoll(); loadFind(); }, 15000);
@@ -522,12 +532,13 @@ async function findGo(){
   const kind = $('f_kind').value, v = $('f_val').value.trim(), m = t => { $('f_msg').innerHTML = t; };
   if (!v){ m('<div class="err">Nhập nội dung tìm trước đã.</div>'); return; }
   const job = {kind: kind, country: $('f_cty').value, max: 120, top: 10, brands: 0, media: 'image', dest: 'static', importN: Number($('f_n').value), minDays: Number($('f_days').value), onlyWin: false, by: NAME || ''};
-  if (kind === 'brand'){ job.brand = v; job.title = 'Ad ảnh: ' + v; }
+  if (kind === 'discover'){ job.keywords = v.split(/[,;\n]/).map(x => x.trim()).filter(Boolean).slice(0, 4); job.top = Number($('f_top').value); job.perBrand = job.importN; job.title = 'Tìm thương hiệu: ' + job.keywords.join(', '); }
+  else if (kind === 'brand'){ job.brand = v; job.title = 'Ad ảnh: ' + v; }
   else if (kind === 'page'){ const id = (v.match(/[?&](?:id|view_all_page_id)=(\d{5,})/) || v.match(/^(\d{8,})$/) || [])[1]; if (id) job.pageId = id; else job.pageLink = v; job.title = 'Ad ảnh: page ' + (id || v.replace(/^https?:\/\/(www\.)?facebook\.com\//i, '').slice(0, 40)); }
   else { job.keywords = v.split(/[,;\n]/).map(x => x.trim()).filter(Boolean).slice(0, 4); job.title = 'Ad ảnh: ' + job.keywords.join(', '); }
   job.title += ' (' + job.country + ')';
   $('f_go').disabled = true;
-  try{ await api('scan_create', {job: job}); m('<div class="note">Đã gửi việc quét. Máy chạy nền sẽ nhận trong khoảng 1 phút.</div>'); $('f_val').value = ''; await loadFind(); }
+  try{ await api('scan_create', {job: job}); m('<div class="note">' + (kind === 'discover' ? 'Đã gửi việc tìm thương hiệu. Khi xong, bảng xếp hạng hiện ở "Các lần quét": tick thương hiệu muốn lấy rồi bấm quét ad ảnh.' : 'Đã gửi việc quét. Máy chạy nền sẽ nhận trong khoảng 1 phút.') + '</div>'); $('f_val').value = ''; await loadFind(); }
   catch(e){ m('<div class="err">' + E(e.message || e) + '</div>'); }
   $('f_go').disabled = false;
 }
@@ -536,7 +547,7 @@ async function loadFind(){
     const d = await api('scan_list');
     FD.jobs = (d.jobs || []).filter(j => j.dest === 'static').slice(0, 12); FD.runner = d.runner || {}; FD.now = d.now || Date.now();
     for (const j of FD.jobs.filter(j => j.status === 'done' && !FD.res[j.id]).slice(0, 6)){
-      try{ const g = await api('scan_get', {id: j.id}); FD.res[j.id] = (g.result && g.result.toStatic) || {imported: [], skipped: 0}; }catch(e){}
+      try{ const g = await api('scan_get', {id: j.id}); FD.res[j.id] = Object.assign({imported: [], skipped: 0}, (g.result && g.result.toStatic) || {}, {discover: g.result && g.result.discover, byBrand: g.result && g.result.byBrandStatic}); }catch(e){}
     }
     drawFind();
     if (FD.jobs.some(j => j.status === 'done' && FD.res[j.id] && FD.res[j.id].imported.length && FD.res[j.id]._seen !== 1)){ FD.jobs.forEach(j => { if (FD.res[j.id]) FD.res[j.id]._seen = 1; }); refresh().catch(() => {}); }
@@ -562,8 +573,27 @@ function drawFind(){
     else if (j.status === 'running') info = 'Bắt đầu lúc ' + E(new Date(j.startedAt || j.createdAt).toLocaleTimeString('vi-VN')) + ', thường mất 2 đến 6 phút.';
     const list = r && r.imported.length ? '<ul style="margin:4px 0 0 18px;font-size:12.5px">' + r.imported.map(x => '<li><a href="#" data-fo="' + E(x.id) + '">' + E(x.title) + '</a> ' + tierTag(adTier(x.days, x.variants, j.minDays), x.days, x.variants) + '<span class="muted">' + E(x.days || '?') + ' ngày, ' + E(x.variants || 1) + ' biến thể</span></li>').join('') + '</ul>' :
       (r && r.noWin && (r.others || []).length ? '<div class="muted" style="margin-top:3px">Ad đang chạy lâu nhất (xem trên thư viện):</div><ul style="margin:2px 0 0 18px;font-size:12.5px">' + r.others.map(o => '<li><a href="' + E(o.lib) + '" target="_blank" rel="noopener">' + E(o.title) + '</a> <span class="muted">' + E(o.days || '?') + ' ngày</span></li>').join('') + '</ul>' : '');
-    return '<div style="border-top:1px solid var(--line);padding:9px 0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:13.5px">' + E(j.title) + '</b>' + st + '<span class="muted">' + E(new Date(j.createdAt).toLocaleString('vi-VN')) + (j.createdBy ? ' · ' + E(j.createdBy) : '') + '</span></div>' + (info ? '<div class="muted" style="margin-top:3px">' + info + '</div>' : '') + list + '</div>';
+    let extra = '';
+    if (j.kind === 'discover' && j.status === 'done' && r && r.discover){
+      const bs = r.discover.brands || [], mx = Math.max(1, ...bs.map(b => b.active));
+      info = 'Từ khóa "' + E((r.discover.keywords || []).join(', ')) + '": xếp hạng ' + bs.length + ' thương hiệu theo số ad đang chạy. Tick thương hiệu đúng ngành rồi bấm quét.';
+      extra = '<table class="brk" data-job="' + E(j.id) + '"><tr><th></th><th>#</th><th></th><th>Thương hiệu</th><th>Ad đang chạy</th><th>Ad ảnh</th><th>Mới 7 ngày</th><th>Ad win</th><th>Lâu nhất</th></tr>' +
+        bs.map((b, i) => '<tr><td><input type="checkbox" data-pg="' + E(b.page_id) + '" data-pn="' + E(b.page_name) + '"' + (i < 3 && b.images > 0 ? ' checked' : '') + (b.images ? '' : ' disabled title="Không có ad ảnh"') + '></td><td class="n">' + (i + 1) + '</td><td>' + (b.thumb ? '<img src="' + b.thumb + '" alt="">' : '') + '</td><td><a class="bn" href="' + E(b.lib) + '" target="_blank" rel="noopener">' + E(b.page_name || b.page_id) + ' ↗</a>' + (b.sites && b.sites.length ? ' <span class="muted" style="font-size:12px">' + E(b.sites.join(', ')) + '</span>' : '') + '<div class="bs" title="' + E(b.sample || '') + '">' + E(b.sample || '') + '</div></td>' +
+          '<td><b>' + b.active + '</b><div class="bbar"><div style="width:' + Math.round(100 * b.active / mx) + '%"></div></div></td><td class="n">' + b.images + '</td><td class="n">' + b.new7 + '</td><td class="n" style="color:#7BE495">' + b.wins + '</td><td class="n">' + b.maxDays + ' ngày</td></tr>').join('') + '</table>' +
+        '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="pri" data-pgo="' + E(j.id) + '">Quét ad ảnh của thương hiệu đã chọn</button><span class="muted" style="font-size:12.5px">mỗi thương hiệu lấy ' + (j.perBrand || j.importN || 5) + ' ad ảnh, ưu tiên ad win</span></div>';
+    } else if (j.kind === 'pages' && j.status === 'done' && r && (r.byBrand || []).length){
+      extra = r.byBrand.map(bb => '<div style="margin-top:6px"><b style="font-size:13.5px">' + E(bb.page_name || bb.page_id) + '</b> <span class="muted" style="font-size:12.5px">' + bb.imported.length + ' ad vào kho' + (bb.skipped ? ', bỏ qua ' + bb.skipped + ' ad đã có' : '') + ', ' + bb.wins + ' ad win / ' + bb.running + ' ad ảnh</span><ul style="margin:2px 0 0 18px;font-size:12.5px">' + bb.imported.map(x => '<li><a href="#" data-fo="' + E(x.id) + '">' + E(x.title) + '</a> ' + tierTag(adTier(x.days, x.variants, j.minDays), x.days, x.variants) + '<span class="muted">' + E(x.days || '?') + ' ngày, ' + E(x.variants || 1) + ' biến thể</span></li>').join('') + '</ul></div>').join('');
+    }
+    return '<div style="border-top:1px solid var(--line);padding:9px 0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:13.5px">' + E(j.title) + '</b>' + st + '<span class="muted">' + E(new Date(j.createdAt).toLocaleString('vi-VN')) + (j.createdBy ? ' · ' + E(j.createdBy) : '') + '</span></div>' + (info ? '<div class="muted" style="margin-top:3px">' + info + '</div>' : '') + (extra || list) + '</div>';
   }).join('');
+  $('f_list').querySelectorAll('[data-pgo]').forEach(bt => bt.onclick = async () => {
+    const j = FD.jobs.find(z => z.id === bt.dataset.pgo); if (!j) return;
+    const pl = [...$('f_list').querySelectorAll('table[data-job="' + j.id + '"] input[data-pg]:checked')].map(c => ({id: c.dataset.pg, name: c.dataset.pn}));
+    if (!pl.length){ alert('Tick ít nhất một thương hiệu.'); return; }
+    bt.disabled = true;
+    try{ await api('scan_create', {job: {kind: 'pages', pageList: pl, fromJob: j.id, country: j.country, perBrand: j.perBrand || j.importN || 5, importN: j.perBrand || j.importN || 5, minDays: j.minDays, media: 'image', dest: 'static', onlyWin: false, title: 'Ad ảnh của ' + pl.length + ' thương hiệu: ' + pl.map(z => z.name).join(', ').slice(0, 80) + ' (' + j.country + ')', by: NAME || ''}}); bt.textContent = 'Đã gửi việc quét'; await loadFind(); }
+    catch(e){ bt.disabled = false; alert('Không gửi được: ' + (e.message || e)); }
+  });
   $('f_list').querySelectorAll('[data-fo]').forEach(a => a.onclick = async e => { e.preventDefault(); if (!lib.some(x => x.id === a.dataset.fo)) await refresh().catch(() => {}); go('lib'); sQuick(a.dataset.fo); });
 }
 

@@ -317,6 +317,9 @@ export default async (req) => {
           match: j.match ? String(j.match) : "", brands: Math.min(Number(j.brands) || 0, 5),
           // quét cho Kho static: chỉ lấy ad ảnh và tự đưa N ad mạnh nhất vào kho (máy chạy nền làm)
           media: j.media === "image" ? "image" : "", dest: j.dest === "static" ? "static" : "", importN: Math.min(Number(j.importN) || 0, 20), minDays: Math.min(Number(j.minDays) || 0, 365), onlyWin: j.onlyWin !== false,
+          // tìm thương hiệu chạy mạnh (kind discover) và quét ad ảnh của page đã chọn (kind pages)
+          perBrand: Math.min(Number(j.perBrand) || 0, 20), fromJob: j.fromJob ? String(j.fromJob).slice(0, 40) : "",
+          pageList: Array.isArray(j.pageList) ? j.pageList.slice(0, 10).map((p) => ({ id: String(p.id || "").replace(/\D/g, "").slice(0, 25), name: String(p.name || "").slice(0, 80) })).filter((p) => p.id) : [],
           status: "pending", createdAt: now, createdBy: String(j.by || "").slice(0, 40), watchId: j.watchId || "", kalo: j.kalo ? { type: String(j.kalo.type || "product"), market: String(j.kalo.market || "VN"), keyword: String(j.kalo.keyword || "").slice(0, 80), rows: Math.min(Number(j.kalo.rows) || 20, 60), alt: String(j.kalo.alt || "").slice(0, 80), from: String(j.kalo.from || "").slice(0, 80), newOnly: !!j.kalo.newOnly } : null };
         await scans.setJSON("job/" + job.id, job);
         return json({ ok: true, job });
