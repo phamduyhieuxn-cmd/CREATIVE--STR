@@ -239,6 +239,19 @@ table.mx2 tr.mxsum td{background:transparent;color:#9A9A9A;font-size:13px;font-w
 .cst div{background:#141414;border:1px solid #2A2A2A;border-radius:12px;padding:9px 11px;font-size:13.5px;min-width:0;overflow-wrap:anywhere}
 .cst span{display:block;font-size:11.5px;color:#9A9A9A;text-transform:uppercase;letter-spacing:.4px;font-weight:700;margin-bottom:2px}
 .nx{border-top:1px solid #262626;padding:8px 0;display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;font-size:14px}
+/* ===== 3 thư mục, biểu tượng (20/11 lần 3) ===== */
+.ftabs{display:flex;gap:6px;flex-wrap:wrap;padding:6px;background:#141414;border:1px solid #2A2A2A;border-radius:16px;margin:0 0 12px}
+.ftabs button{border:0;background:none;color:#9A9A9A;padding:10px 16px;border-radius:12px;cursor:pointer;font:inherit;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+.ftabs button:hover{background:#1E1E1E;color:#F2F2F2}.ftabs button.on{background:#C6F432;color:#0E0E0E}
+.ic{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;min-width:32px;padding:0 9px;border-radius:99px;border:1px solid #333;background:#1E1E1E;color:#F2F2F2;font-size:13px;font-weight:700;cursor:default;text-decoration:none;position:relative}
+a.ic,button.ic{cursor:pointer}a.ic:hover,button.ic:hover{border-color:#C6F432;color:#C6F432}
+.ic.g{color:#7BE495;border-color:#1F4A2E;background:#16301F}.ic.y{color:#F5B94C;border-color:#5A4018;background:#3A2A10}.ic.r{color:#FF8A5B;border-color:#5A2A1C;background:#3A1A12}.ic.s{color:#CFC5FF;border-color:#3A3366;background:#2A2540}
+.ic svg{width:16px;height:16px}
+.icrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.riskp{margin-top:8px;border:1px solid #5A2A1C;background:#2A1712;border-radius:12px;padding:10px 14px}
+.riskp ul{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.55}
+.pinl .vi{color:#C6F432;font-size:13.5px;margin-top:2px}
+.pinl .why{color:#9A9A9A;font-size:12.5px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -971,11 +984,12 @@ function detailBody(x){
   // 2. Mức phễu và đầu phổ
   const spec = NOV(st.spectrum);
   const aw2 = NOV(st.aw || tg.awareness), awI = AW_INFO[aw2];
-  add('funnel', 'Phễu', dSec(2, 'funnel', 'Mức phễu, tầng nhận thức và đầu phổ', 'static-ads mục 2', kv([
+  add('funnel', 'Phễu', dSec(2, 'funnel', 'Mức phễu và tầng nhận thức', 'static-ads mục 2', kv([
     ['Mức phễu', (T(st.funnel) || (awI ? E(awI[0]) : '')) ? '<b>' + (T(st.funnel) || E(awI[0])) + ' phễu</b>' + (aw2 ? ' · <span class="tag">' + E(aw2) + '</span>' : '') + (awI ? '<span class="muted">' + E(awI[1]) + '</span>' : '') + (awI && NOV(st.funnel) && awI[0] !== NOV(st.funnel) ? '<div class="muted" style="margin-top:3px">Lưu ý: tầng ' + E(aw2) + ' thường thuộc ' + E(awI[0].toLowerCase()) + ' phễu, khác mức phễu đã chấm.</div>' : '') + (aw2 ? awLadder(aw2) : '') : ''],
     ['Vì sao ở tầng này', T(st.aw_why || a.awareness_reason)],
     ['Đầu phổ', spec ? '<span class="tag">' + E(spec) + '</span>' + (spec === 'Tò mò' ? ' <span class="muted">cần primary text dài hoặc landing giáo dục</span>' : ' <span class="muted">người lạ nhìn 3-4 giây phải biết bán gì</span>') : '<span class="tag y">Chưa rõ, dễ rơi vào vùng lưng chừng</span>'],
-    ['Bước sau cú bấm', T(st.landing)]
+    ['Bước sau cú bấm', T(st.landing)],
+    ['Ngôn ngữ', T(st.lang)]
   ])));
   // 3. Người lạ, tâm lý, số claim
   add('stranger', 'Người lạ', dSec(3, 'stranger', 'Người lạ, tâm lý, số claim', 'static-ads mục 2, 3b, 3c', kv([
@@ -1057,14 +1071,59 @@ function fieldHtml(f, v){
   return '<div><label for="' + id + '">' + E(f.l) + '</label>' + c + '</div>';
 }
 const DSTEP = {tab: 'tq'};
+const SV = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const IC = {
+  check: SV('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),
+  clock: SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  bot: SV('<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>'),
+  trophy: SV('<path d="M8 4h8v5a4 4 0 0 1-8 0zM6 5H4a3 3 0 0 0 4 4M18 5h2a3 3 0 0 1-4 4M12 13v4M9 20h6"/>'),
+  play: SV('<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>'),
+  trend: SV('<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>'),
+  globe: SV('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+  home: SV('<path d="m3 11 9-7 9 7v9H3z"/>'),
+  alert: SV('<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>'),
+  lib: SV('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>'),
+  link: SV('<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>'),
+  cal: SV('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+  map: SV('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'),
+  star: SV('<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>'),
+  list: SV('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>')
+};
+const FTAB = {cur: 'jr'};
 // Ghim chú thích lên ảnh: H = hook (trên), B = body (giữa), C = CTA (dưới). Vị trí ước lượng theo thứ tự đọc, không phải tọa độ thật.
+function headIcons(x){
+  const st = x.st || {}, cp = ((x.analysis || {}).compliance || []).filter(Boolean), cl = isClaude(x);
+  const st0 = !x.st ? ['', IC.clock, 'Chưa chấm'] : st.draft ? ['y', cl ? IC.bot : IC.clock, (cl ? 'Claude chấm' : 'Gemini nháp') + ', chờ duyệt'] : ['g', IC.check, 'Đã duyệt' + (cl ? ' (Claude chấm)' : '')];
+  let h = '<span class="ic ' + st0[0] + '" title="' + E(st0[2]) + '">' + st0[1] + '<span>' + E(st0[2]) + '</span></span>';
+  if (x.fb){ const t = adTier(x.fb.days, x.fb.variants, x.fb.minDays); h += '<span class="ic ' + (t === 'win' ? 'g' : t === 'scale' ? 's' : 'y') + '" title="' + E(TIER_TAG[t][1] + ': chạy ' + (x.fb.days || '?') + ' ngày, ' + (x.fb.variants || 1) + ' biến thể lúc quét') + '">' + (t === 'win' ? IC.trophy : t === 'scale' ? IC.trend : IC.play) + E(x.fb.days || '?') + ' ngày</span>'; }
+  h += '<span class="ic" title="' + (x.kind === 'own' ? 'Ad của LIGHTSOUL' : 'Ad ngoài (học hỏi)') + '">' + (x.kind === 'own' ? IC.home : IC.globe) + '</span>';
+  const stat = NOV(st.status); if (stat) h += '<span class="ic ' + (stat === 'Win' ? 'g' : stat === 'Thua' ? 'r' : 'y') + '" title="Trạng thái: ' + E(stat) + '">' + E(stat) + '</span>';
+  if (cp.length) h += '<button class="ic r" id="lriskb" title="Bấm để xem rủi ro compliance">' + IC.alert + cp.length + ' rủi ro</button>';
+  return h;
+}
 function pinsOn(x){ const l = ((x.analysis || {}).static || {}).lop || {}; return [['H', 10, l.hook], ['B', 48, l.body], ['C', 84, l.cta]].filter(q => NOV(q[2]) && !/không có/i.test(q[2])).map(q => '<span class="pin" style="top:' + q[1] + '%" title="' + E(q[2]) + '">' + q[0] + '</span>').join(''); }
+const nrm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// bản dịch cho một câu chữ trên ảnh: ghép các dòng đã dịch (chu_anh) nằm trong câu đó
+function viOf(x, txt){
+  const c = x.chu_anh; if (!c || !c.anh) return '';
+  const T0 = nrm(txt); if (!T0) return '';
+  const hit = [];
+  c.anh.forEach(a => (a.dong || []).forEach(d => { const g = nrm(d.goc); if (g.length >= 2 && T0.includes(g) && d.vi && nrm(d.vi) !== g) hit.push([g, d.vi]); }));
+  // bỏ dòng ngắn đã nằm trong dòng dài hơn (ví dụ "FREE" trong "FREE I·M·8 Kit"), bỏ trùng
+  const out = [];
+  hit.filter(h => !hit.some(k => k !== h && k[0].length > h[0].length && k[0].includes(h[0]))).forEach(h => { if (!out.includes(h[1])) out.push(h[1]); });
+  return out.join(' · ');
+}
 function pinLegend(x){
-  const s = (x.analysis || {}).static || {}, l = s.lop || {}, eye = (s.diem_nhin || []).filter(NOV);
-  const rows = [['H', 'Hook: thứ mắt thấy đầu tiên', l.hook], ['B', 'Body: thông điệp chính', l.body], ['C', 'CTA: thúc hành động', l.cta]].filter(q => NOV(q[2]));
+  const s = (x.analysis || {}).static || {}, st = x.st || {}, l = s.lop || {}, v = s.viec || [], eye = (s.diem_nhin || []).filter(NOV);
+  const rows = [['H', 'Hook: dừng cuộn', l.hook, v[0]], ['B', 'Body: truyền thông điệp', l.body, v[1]], ['C', 'CTA: thúc hành động', l.cta, v[2]]].filter(q => NOV(q[2]) || (q[3] && q[3].muc));
+  const design = [['Bố cục', st.layout], ['Chữ đặt ở đâu', st.text_pos], ['Độ phủ chữ', st.text_cover]].filter(q => NOV(q[1]));
   if (!rows.length && !eye.length) return '';
-  return '<div style="margin-top:8px"><div class="muted" style="font-size:12.5px">Ghim trên ảnh (vị trí ước lượng theo thứ tự đọc)</div><ul class="pinl">' + rows.map(q => '<li><span class="pin">' + q[0] + '</span><div><div class="muted" style="font-size:12px">' + q[1] + '</div>“' + E(q[2]) + '”</div></li>').join('') + '</ul>' +
-    (eye.length ? '<div class="muted" style="font-size:12.5px;margin-top:8px">Đường mắt</div><ul class="pinl">' + eye.map((d, i) => '<li><span class="pin" style="background:#262626;color:#C6F432">' + (i + 1) + '</span><div>' + E(d) + '</div></li>').join('') + '</ul>' : '') + '</div>';
+  const pending = !x.chu_anh && (x.st || s.viec);
+  return '<div style="margin-top:8px"><div class="muted" style="font-size:12.5px">Ghim trên ảnh (vị trí ước lượng theo thứ tự đọc)' + (pending ? ' · <span style="color:#C6F432">đang dịch…</span>' : '') + '</div><ul class="pinl">' +
+    rows.map(q => { const vi = NOV(q[2]) ? viOf(x, q[2]) : ''; return '<li><span class="pin">' + q[0] + '</span><div style="min-width:0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="muted" style="font-size:12px">' + q[1] + '</span>' + (q[3] && q[3].muc ? mucTag(q[3].muc) : '') + '</div>' + (NOV(q[2]) && !/không có/i.test(q[2]) ? '“' + E(q[2]) + '”' : '<span class="muted">Không có chữ cho lớp này trên ảnh</span>') + (vi ? '<div class="vi">' + E(vi) + '</div>' : '') + (q[3] && q[3].ly_do ? '<div class="why">' + E(q[3].ly_do) + '</div>' : '') + '</div></li>'; }).join('') + '</ul>' +
+    (eye.length ? '<div class="muted" style="font-size:12.5px;margin-top:8px">Đường mắt</div><ul class="pinl">' + eye.map((d, i) => '<li><span class="pin" style="background:#262626;color:#C6F432">' + (i + 1) + '</span><div>' + E(d) + '</div></li>').join('') + '</ul>' : '') +
+    (design.length ? '<div class="muted" style="font-size:12.5px;margin-top:8px">Thiết kế</div><ul class="pinl">' + design.map(d => '<li><div><span class="muted" style="font-size:12px">' + E(d[0]) + '</span><br>' + E(d[1]) + '</div></li>').join('') + '</ul>' : '') + '</div>';
 }
 // Hành trình người xem: Thấy -> Hiểu -> Tin -> Hành động (ba việc + ba chìa khóa của skill static-ads)
 function journeyHtml(x){
@@ -1093,10 +1152,9 @@ function journeyHtml(x){
   h += '<div class="cst">' + [['Persona', st.persona || tg.persona], ['Angle', st.angle || tg.angle], ['Offer', st.offer || tg.offer], ['Format', st.format || tg.format], ['Tầng nhận thức', aw ? aw + (awI ? ' · ' + awI[0].toLowerCase() + ' phễu' : '') : ''], ['Đầu phổ', st.spectrum]].map(c => '<div><span>' + c[0] + '</span>' + (NOV(c[1]) ? E(sTr(c[1], 90)) : '<span class="muted" style="text-transform:none;font-weight:400">-</span>') + '</div>').join('') + '</div>';
   // làm gì tiếp
   const bt = s.bien_the || [], xo = s.xoay || [];
-  if (bt.length || xo.length) h += '<div style="margin-top:4px"><div class="qsh" style="margin-top:0">Làm gì tiếp</div>' + bt.map(b => '<div class="nx"><span class="tag">' + E(b.code || '') + '</span><div><b>' + E(b.doi || '') + '</b>' + (b.gia_thuyet ? '<div class="muted">' + E(b.gia_thuyet) + '</div>' : '') + '</div></div>').join('') +
+  if (bt.length || xo.length) h += '<div style="margin-top:4px"><div class="qsh" style="margin-top:0">Làm gì tiếp: biến thể (mỗi cái đổi một biến) và hướng xoay concept</div>' + bt.map(b => '<div class="nx"><span class="tag">' + E(b.code || '') + '</span><div><b>' + E(b.doi || '') + '</b>' + (b.tu_den ? '<div style="font-size:13.5px">' + E(b.tu_den) + '</div>' : '') + (b.gia_thuyet ? '<div class="muted">Giả thuyết: ' + E(b.gia_thuyet) + '</div>' : '') + (b.giu ? '<div class="muted">Giữ nguyên: ' + E(b.giu) + '</div>' : '') + '</div></div>').join('') +
     xo.map(o => '<div class="nx"><span class="tag s">Xoay</span><div><b>Giữ</b> ' + E(o.giu || '') + '; <b>đổi</b> ' + E(o.doi || '') + '<div class="muted">' + E(o.y_tuong || '') + '</div></div></div>').join('') + '</div>';
   h += '</div>';
-  h += '<details class="dsec"><summary><span class="dn">★</span>Áp dụng cho sản phẩm LIGHTSOUL<span class="dsrc">cơ chế chuyển giao · headline, cách dựng ảnh</span></summary><div class="dbody">' + applyHtml(x) + '</div></details>';
   return h;
 }
 async function renderDetail(b){
@@ -1116,18 +1174,17 @@ async function renderDetail(b){
   const added = x.date || (x.savedAt ? new Date(x.savedAt).toISOString().slice(0, 10) : '');
   const addedTxt = added ? added.split('-').reverse().join('/') : '';
   let L1 = '<div class="dleft"><div class="card" style="padding:12px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">' +
-    (ims.length ? '<button class="ico" id="ldl" title="Tải ' + (ims.length > 1 ? 'cả ' + ims.length + ' ảnh' : 'ảnh') + ' về máy" aria-label="Tải ảnh về máy">' + ICO_DL + (ims.length > 1 ? '<span>' + ims.length + '</span>' : '') + '</button>' : '') +
-    (lk.lib ? '<a class="ico" href="' + E(lk.lib) + '" target="_blank" rel="noopener" title="Xem ad trên Meta Ads Library">Meta ↗</a>' : '') +
-    (lk.land ? '<a class="ico" href="' + E(lk.land) + '" target="_blank" rel="noopener" title="Mở trang đích của ad">Trang đích ↗</a>' : '') +
-    (addedTxt ? '<span class="muted" style="margin-left:auto">Thêm vào kho: ' + E(addedTxt) + '</span>' : '') + '</div>' +
+    (ims.length ? '<button class="ic" id="ldl" title="Tải ' + (ims.length > 1 ? 'cả ' + ims.length + ' ảnh' : 'ảnh') + ' về máy" aria-label="Tải ảnh về máy">' + ICO_DL + (ims.length > 1 ? '<span>' + ims.length + '</span>' : '') + '</button>' : '') +
+    (lk.lib ? '<a class="ic" href="' + E(lk.lib) + '" target="_blank" rel="noopener" title="Xem ad trên Meta Ads Library" aria-label="Xem ad trên Meta Ads Library">' + IC.lib + '</a>' : '') +
+    (lk.land ? '<a class="ic" href="' + E(lk.land) + '" target="_blank" rel="noopener" title="Mở trang đích của ad" aria-label="Mở trang đích">' + IC.link + '</a>' : '') +
+    (addedTxt ? '<span class="ic" style="margin-left:auto" title="Ngày thêm vào kho">' + IC.cal + E(addedTxt) + '</span>' : '') + '</div>' +
     (ims.length ? '<div style="max-height:72vh;overflow-y:auto">' + ims.map((im, i) => '<div style="position:relative">' + (i === 0 ? pinsOn(x) : '') + '<img src="' + E(im.d) + '" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:6px" alt=""><a class="ico dk" href="' + E(im.d) + '" download="' + E(imgName(x, i)) + '" title="Tải ảnh ' + (i + 1) + '" aria-label="Tải ảnh ' + (i + 1) + '" style="position:absolute;right:6px;top:6px">' + ICO_DL + '</a></div>').join('') + '</div>' : '<div class="muted">Chưa có ảnh</div>');
-  L1 += pinLegend(x);
-  L1 += '<details style="margin-top:8px"' + (x.chu_anh ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;color:var(--acc);font-size:14px">Chữ trên ảnh (tiếng Việt)</summary><div id="ltrn" style="margin-top:6px">' + chuAnhHtml(x) + '</div></details>';
+  L1 += '<div id="lpins">' + pinLegend(x) + '</div>';
   L1 += '</div></div>';
   // cột phải: đầu trang, checklist, 9 mục, phân tích sâu, thẻ kho
   let R = '<div style="min-width:0"><div class="card" style="margin-bottom:10px;position:relative"><button class="gear" id="ltag" title="Thẻ kho: sửa thẻ rồi bấm Lưu" aria-label="Mở thẻ kho"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><div style="font-weight:800;font-size:18px;line-height:1.35;padding-right:44px">' + E(NOV(sa.tieu_de_ngan) || x.title || x.id) + '</div>' +
     '<div class="muted" style="margin:3px 0 8px">' + E(String(x.title || '').replace(/\s+/g, ' ')) + (st.brand || x.source ? ' · ' + E(st.brand || x.source) : '') + (x.date ? ' · ' + E(x.date) : '') + '</div>' +
-    '<div style="margin-bottom:6px">' + stState + fbTag(x) + (x.kind === 'own' ? '<span class="tag g">Của LIGHTSOUL</span>' : '<span class="tag">Ad ngoài</span>') + (stat ? '<span class="tag ' + (stat === 'Win' ? 'g' : stat === 'Thua' ? 'r' : 'y') + '">' + E(stat) + '</span>' : '') + (cpN ? '<span class="tag r">⚠ Rủi ro compliance (' + cpN + ')</span>' : '') + '</div>' +
+    '<div class="icrow" style="margin-bottom:6px">' + headIcons(x) + '</div>' + (cpN ? '<div class="riskp hidden" id="lrisk"><b style="color:#FF8A5B">Rủi ro compliance (' + cpN + ')</b><ul>' + (a.compliance || []).filter(Boolean).map(c => '<li>' + E(c) + '</li>').join('') + '</ul></div>' : '') +
     (a.summary ? '<div style="font-size:13.5px">' + E(a.summary) + '</div>' : '') +
     (a.key_factor ? '<div class="dcall"><b>Vì sao hiệu quả:</b> ' + E(a.key_factor) + '</div>' : '') +
     (x.st || (x.analysis && x.analysis.static) ? '' : '<div class="muted">Ad này chưa được chấm. Bấm "Copy lệnh cho Claude (Cowork)" ở tab Kho.</div>') + '</div>';
@@ -1136,8 +1193,16 @@ async function renderDetail(b){
   // Chia theo các bước của quy trình chấm ad ảnh (skill static-ads, "định dạng trả lời"): mỗi bước trả lời một câu hỏi
   const SM = {}; secs.forEach(q => { SM[q[0]] = q[2]; });
   const apply = '<details class="dsec full" id="ds_deep" open><summary><span class="dn">★</span>Áp dụng cho sản phẩm LIGHTSOUL<span class="dsrc">cơ chế chuyển giao · production mục 13</span></summary><div class="dbody">' + applyHtml(x) + '</div></details>';
-  if (x.st || sa.viec) R += journeyHtml(x);
-  R += '<details class="dsec"><summary><span class="dn">≡</span>Chi tiết đầy đủ theo skill<span class="dsrc">bảng điểm, checklist, 9 mục</span></summary><div class="dbody">' + (x.st || sa.viec ? detailChecklist(x) : '') + '<div class="pg" style="margin-top:10px">' + R_DASH + secs.map(q => q[2]).join('') + '</div></div></details>';
+  if (x.st || sa.viec){
+    // Chi tiết: bỏ Ba lớp chữ (đã vào ghim), Đường mắt và thiết kế (đã vào cột ảnh), Biến thể (đã vào Làm gì tiếp), Tầng nhận thức tách riêng (đã gộp với Mức phễu)
+    const keep = secs.filter(q => !['lop', 'eye', 'var', 'aw'].includes(q[0])).map(q => q[2]).join('').replace(/<span class="dn">\d+<\/span>/g, (() => { let n = 0; return () => '<span class="dn">' + (++n) + '</span>'; })());
+    const FT = [['jr', IC.map, 'Hành trình người xem', journeyHtml(x)],
+      ['ap', IC.star, 'Áp dụng cho LIGHTSOUL', '<div class="card">' + applyHtml(x) + '</div>'],
+      ['ct', IC.list, 'Chi tiết đầy đủ', '<div class="card" style="margin-bottom:10px">' + detailChecklist(x) + '</div><div class="pg">' + R_DASH + keep + '</div>']];
+    const cur = FT.some(t => t[0] === FTAB.cur) ? FTAB.cur : 'jr';
+    R += '<div class="ftabs">' + FT.map(t => '<button data-ft="' + t[0] + '"' + (t[0] === cur ? ' class="on"' : '') + '>' + t[1].replace('<svg ', '<svg width="17" height="17" ') + t[2] + '</button>').join('') + '</div>' +
+      FT.map(t => '<div data-fp="' + t[0] + '"' + (t[0] === cur ? '' : ' class="hidden"') + '>' + t[3] + '</div>').join('');
+  }
   R += '<details class="dsec hidden" id="ds_tag" open><summary><span class="dn">⚙</span>Thẻ kho (sửa rồi bấm "Lưu thẻ và đánh dấu đã duyệt" ở trên)<span class="dsrc">library mục 7</span></summary><div class="dbody">';
   let g = '';
   F.forEach(f => { if (f.g !== g){ if (g) R += '</div>'; g = f.g; R += '<h3>' + E(g) + '</h3><div class="row">'; } R += fieldHtml(f, st[f.k]); });
@@ -1148,9 +1213,12 @@ async function renderDetail(b){
   b.querySelectorAll('[data-step]').forEach(z => z.onclick = () => goStep(z.dataset.step));
   b.querySelectorAll('[data-go]').forEach(z => z.onclick = () => goStep(z.dataset.go));
   $('lback').onclick = () => { L.open = null; renderLib(); };
+  b.querySelectorAll('[data-ft]').forEach(z => z.onclick = () => { FTAB.cur = z.dataset.ft; b.querySelectorAll('[data-ft]').forEach(y => y.classList.toggle('on', y === z)); b.querySelectorAll('[data-fp]').forEach(y => y.classList.toggle('hidden', y.dataset.fp !== z.dataset.ft)); });
+  if ($('lriskb')) $('lriskb').onclick = () => $('lrisk').classList.toggle('hidden');
   if ($('ldl')) $('ldl').onclick = e => dlImages(x.id, e.currentTarget);
   $('ltag').onclick = () => { const d = $('ds_tag'), on = d.classList.toggle('hidden') === false; $('ltag').classList.toggle('on', on); if (on){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); } };
-  if ($('ltrn')) bindTrn(x, $('ltrn'));
+  // tự dịch chữ trên ảnh (Claude trên máy chủ) nếu ad đã chấm mà chưa có bản dịch
+  if (!x.chu_anh && ims.length && (x.st || sa.viec)) api('st_translate', {id: x.id}).then(rc => { if (rc && rc.chu_anh){ x.chu_anh = rc.chu_anh; const k = lib.findIndex(i => i.id === x.id); if (k >= 0) lib[k].chu_anh = rc.chu_anh; if ($('lpins')) $('lpins').innerHTML = pinLegend(x); } }).catch(() => {});
   const msg = (t, e, id) => { $(id || 'lsm').innerHTML = '<div class="' + (e ? 'err' : 'note') + '">' + E(t) + '</div>'; };
   $('lsave').onclick = async () => {
     try{
@@ -1158,7 +1226,7 @@ async function renderDetail(b){
       o.by = NAME || ''; o.at = new Date().toISOString(); o.draft = false;
       x.st = o;
       x.analysis = x.analysis || {}; x.analysis.tags = {angle: o.angle || '', persona: o.persona || '', awareness: o.aw || '', format: o.format || '', offer: o.offer || ''};
-      await api('put', {entry: x}); const k = lib.findIndex(i => i.id === x.id); if (k >= 0) lib[k] = Object.assign({}, lib[k], {st: o}); msg('Đã lưu thẻ và đánh dấu đã duyệt.');
+      await api('put', {entry: x}); const k = lib.findIndex(i => i.id === x.id); if (k >= 0) lib[k] = Object.assign({}, lib[k], {st: o}); renderLib();
     }catch(e){ msg('Không lưu được: ' + (e.message || e), true); }
   };
   $('ldel').onclick = async () => {
