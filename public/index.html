@@ -76,6 +76,7 @@ button.pri:hover{background:var(--acc2)}
 .dbar .grp .lbl{font-size:12px;font-weight:700;color:var(--acc)}
 
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.stats.s3{grid-template-columns:repeat(3,1fr)}
 .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 3px rgba(75,63,143,.06)}
 .stat .sn{font-size:26px;font-weight:800;color:var(--acc);line-height:1.1}
 .stat .sl{color:var(--mut);font-size:12.5px;margin-top:4px}
@@ -1339,7 +1340,7 @@ function bbDash(){
   let sp = 0; withM.forEach(x => { sp += agg(x).spend; });
   const B = BB.blocks || [], val = B.filter(b => b.status === 'validated').length;
   const tile = (v, l, extra) => '<div class="stat"><div class="sn">' + v + '</div><div class="sl">' + l + '</div>' + (extra || '') + '</div>';
-  const tiles = '<div class="stats">' + tile(own.length, 'Ad của tôi') + tile(withM.length + '/' + own.length, 'Đã có số liệu', '<div class="pbar"><div style="width:' + Math.round(withM.length / (own.length || 1) * 100) + '%"></div></div>') + tile(bbN(sp / 1e6) + ' tr', 'Tổng chi tiêu đã nhập') + tile(val + '/' + B.length, 'Khối đã validate') + '</div>';
+  const tiles = '<div class="stats s3">' + tile(own.length, 'Ad của tôi') + tile(withM.length + '/' + own.length, 'Đã có số liệu', '<div class="pbar"><div style="width:' + Math.round(withM.length / (own.length || 1) * 100) + '%"></div></div>') + tile(val + '/' + B.length, 'Khối đã validate') + '</div>';
   const panel = (t, sub, body) => '<div class="card" style="margin:0"><h2 style="margin:0 0 2px;font-size:14px">' + t + '</h2><div class="muted" style="font-size:12.5px;margin-bottom:8px">' + sub + '</div>' + body + '</div>';
   const row = (rank, name, pct, val2, color, extra) => '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><span><b style="color:#6B5CE7">' + rank + '.</b> ' + esc(bbTrunc(name, 40)) + (extra || '') + '</span><b style="color:' + color + '">' + val2 + '</b></div><div style="background:#EEEAFB;border-radius:6px;height:7px"><div style="width:' + Math.max(3, Math.min(100, pct)) + '%;background:' + color + ';height:7px;border-radius:6px"></div></div></div>';
   const ads = (BB.win || []).filter(w => bbOk(w.pm) && Number(w.spend) / 1e6 >= R.minSpend).sort((a, b) => Number(b.pm) - Number(a.pm)).slice(0, 5);
@@ -1405,7 +1406,7 @@ function bbBlocksTab(){
     });
     html += '<div style="margin-bottom:16px"><div style="font-weight:800;color:#4B3F8F;margin-bottom:6px">' + role + ' <span class="muted" style="font-weight:400;font-size:12px">- ' + esc(BB_ROLE_HINT[role] || '') + '</span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">' + cards + '</div></div>';
   });
-  return html + (any ? '' : '<p class="muted">Không có khối nào khớp bộ lọc.</p>') + (bbRole || bbStat ? '' : bbExtSection());
+  return html + (any ? '' : '<p class="muted">Không có khối nào khớp bộ lọc.</p>') + ''; /* bỏ "Khối từ ad bên ngoài" khỏi phần Ad của tôi (20/11/2026) */
 }
 function bbBuilderPanel(){
   const inner = bbBuildTab().replace(bbDLs(), '');
@@ -1528,6 +1529,13 @@ function bbExpTab(){
   };
   return bbDLs() + '<div style="font-size:15px;font-weight:800;margin:4px 0 6px">Bảng theo dõi biến thể</div><p class="muted" style="margin:0 0 8px">Mỗi thử nghiệm đổi MỘT biến (ô tím). Nhập số liệu thực tế để công cụ so với luật chốt; đổi trạng thái khi bạn quyết định.</p>' + rules + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + chips + '<button class="pri" data-exnew style="padding:5px 12px;font-size:12px;margin-left:auto">+ Thêm thử nghiệm</button></div>' + (bbEdit === 'new' ? bbExForm({}, 'new') : '') + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:12px;align-items:start">' + (L.map(card).join('') || '<p class="muted">Chưa có thử nghiệm nào trong mục này.</p>') + '</div>';
 }
+function bbOwnMx(){
+  const keep = bbMxLayer; bbMxLayer = 'own';
+  let h = ''; try { h = bbMatrix(lib); } catch(e) { console.error('bbOwnMx', e); }
+  bbMxLayer = keep;
+  // chỉ ad của tôi: bỏ 3 nút Tất cả / Của tôi / Bên ngoài
+  return h.replace(/<button[^>]*data-mxl="[^"]*"[^>]*>[^<]*<\/button>/g, '').replace('<h2 style="margin:0">Format × Tầng nhận thức</h2>', '<h2 style="margin:0">Format × Tầng nhận thức của ad của tôi</h2>');
+}
 function bbHtml(){
   const head = '<h2>Building Blocks của tôi</h2>';
   if (!BB || !(BB.blocks || []).length) return '<div class="card">' + head + '<p class="muted">Chưa có khối nào. Bấm "Copy số liệu để Claude cập nhật khối", dán vào chat với Claude, rồi bấm "Dán Building Block từ Claude".</p>' + bbBtns() + '</div>';
@@ -1537,7 +1545,7 @@ function bbHtml(){
   const kpis = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px">' + kp(cnt('validated'), 'Khối đã validate (làm nền 80%)', '#DCFCE7') + kp(cnt('testing') + cnt('idea'), 'Khối đang test / ý tưởng', '#FEF3C7') + kp(cnt('weak'), 'Điểm yếu cần vá', '#FEE2E2') + kp(E.filter(e => e.status === 'run').length + '/' + E.length, 'Thử nghiệm đang chạy / tổng', '#EDE9FE') + '</div>';
   const tabs = [['blocks', 'Khối'], ['win', 'Ad win']].map(t => '<button class="' + (bbTab === t[0] ? 'pri' : 'sec') + '" data-bbtab="' + t[0] + '" style="padding:6px 12px;font-size:13px">' + t[1] + '</button>').join(' ');
   const body = bbTab === 'win' ? bbWinTab() : bbBlocksTab();
-  return bbDash() + '<div class="card">' + head + '<p class="muted" style="margin:0">' + (BB.source ? esc(BB.source) + '. ' : '') + (BB.updated ? 'Cập nhật ' + esc(BB.updated) + '.' : '') + '</p><div style="margin:8px 0 12px">' + tabs + '</div>' + body + bbBtns() + '</div>';
+  return bbDash() + bbOwnMx() + '<div class="card">' + head + '<p class="muted" style="margin:0">' + (BB.source ? esc(BB.source) + '. ' : '') + (BB.updated ? 'Cập nhật ' + esc(BB.updated) + '.' : '') + '</p><div style="margin:8px 0 12px">' + tabs + '</div>' + body + bbBtns() + '</div>';
 }
 async function bbSave(){ BB.updated = new Date().toISOString().slice(0, 10); await api('put', {entry: BB}); }
 async function bbImport(txt){
@@ -1931,6 +1939,7 @@ function renderStats(){
   }
   if (typeof WKL !== 'undefined' && WKL.tab === 'own'){
     el.innerHTML = bbHtml();
+    el.querySelectorAll('[data-mx]').forEach(c => c.onclick = () => { const p = c.dataset.mx.split('|'); bbF = bbFNew(); bbF.fk = p[0]; bbF.awp = p[1]; bbF.src = 'own'; renderLib(); const t = $('wkl'); if (t) t.scrollIntoView({block: 'start'}); });
     el.querySelectorAll('tr.clk').forEach(r => r.onclick = () => showDetail(r.dataset.id));
     bindBB(el);
     return;
