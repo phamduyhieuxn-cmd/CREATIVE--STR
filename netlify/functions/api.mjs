@@ -1,5 +1,5 @@
 import { getStore } from "@netlify/blobs";
-import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem, backfillEvidence, decideCandidate } from "./lib/pb.mjs";
+import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem, backfillEvidence, decideCandidate, fcTranscript } from "./lib/pb.mjs";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
@@ -704,6 +704,47 @@ export default async (req) => {
       if (b.action === "playbook_ads_test") { const { sendAdsReport } = await import("./lib/ads.mjs"); const r = await sendAdsReport({ test: true }); return json(r.ok ? { ok: true } : { error: r.error || "Không gửi được" }, r.ok ? 200 : 400); }
       if (b.action === "playbook_notify") { const r = await sendTg(String(b.text || "").slice(0, 3500)); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
       if (b.action === "playbook_tg_test") { const r = await sendTg("✅ Kết nối Telegram hoạt động. Bạn sẽ nhận kiến thức mới và bản tóm tắt tại đây."); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
+      // Giải thích sâu một phần của video (bấm vào từng phần trong trang đọc): đọc lại đúng đoạn lời thoại gốc
+      if (b.action === "playbook_part_deep") {
+        const id = S(b.id, 20).replace(/[^\w-]/g, ""), ix = Math.max(0, Math.floor(Number(b.idx) || 0)), ck = "partdeep/" + id + "/" + ix;
+        const cached = await pb.get(ck, { type: "json" });
+        if (cached && !b.force) return json({ ok: true, d: cached });
+        const V = await pb.get("vid/" + id, { type: "json" });
+        const P = V && (V.cau_truc || [])[ix];
+        if (!P) return json({ error: "Không tìm thấy phần này của video" }, 404);
+        const key = process.env.ANTHROPIC_API_KEY;
+        if (!key) return json({ error: "Máy chủ chưa có ANTHROPIC_API_KEY" }, 500);
+        let tr = await pb.get("tr/" + id, { type: "json" });
+        if (!tr || !tr.text) {
+          const t = await fcTranscript(id);
+          if (!t.ok) return json({ error: "Không lấy được lời thoại gốc: " + t.why }, 502);
+          tr = { text: t.text, at: now }; await pb.setJSON("tr/" + id, tr);
+        }
+        // cắt đúng đoạn theo mốc (mm:ss-mm:ss) trong tên phần, nới 30 giây hai đầu
+        const sec = (x) => String(x).split(":").reduce((a, v) => a * 60 + Number(v), 0);
+        const m = /(\d{1,2}(?::\d{2}){1,2})\s*[-–]\s*(\d{1,2}(?::\d{2}){1,2})/.exec(String(P.phan || ""));
+        const lines = String(tr.text).split("\n");
+        let part = lines;
+        if (m) { const a = sec(m[1]) - 30, z = sec(m[2]) + 30; part = lines.filter((l) => { const t = /^\[(\d{1,2}(?::\d{2}){1,2})\]/.exec(l); return t && sec(t[1]) >= a && sec(t[1]) <= z; }); if (!part.length) part = lines; }
+        const prompt = "Bạn là chuyên gia quảng cáo Meta, giảng lại cho đội LIGHTSOUL (đèn trang trí và quà tặng: Đèn Mây Xoay, Spacelamp) một ĐOẠN trong video YouTube. Chỉ dựa vào LỜI THOẠI GỐC bên dưới (phụ đề tự sinh có thể sai chính tả thuật ngữ, hãy hiểu theo ngữ cảnh), không bịa thêm điều video không nói. Viết tiếng Việt đơn giản, câu ngắn, không dùng gạch ngang dài.\n" +
+          "Trả về JSON đúng dạng: {\"giai_thich\":\"3-5 đoạn văn: đoạn này nói gì, lập luận ra sao, vì sao người nói khuyên vậy\",\"chi_tiet\":[\"từng ý, quy tắc, con số cụ thể người nói đưa ra, kèm mốc thời gian (mm:ss)\"],\"vi_du\":[\"ví dụ, câu chuyện, case trong đoạn\"],\"trich\":[{\"t\":\"mm:ss\",\"cau\":\"câu nói gốc ngắn (dưới 25 chữ)\",\"dich\":\"dịch tiếng Việt\"}],\"ap_dung\":[\"việc cụ thể LIGHTSOUL làm được từ đoạn này\"],\"luu_y\":\"điều cần thận trọng hoặc chưa chắc, có thể để trống\"}\n" +
+          "Số lượng: chi_tiet 4-8, vi_du 0-3, trich 2-3, ap_dung 2-4.\n\nVideo: " + S(V.tieu_de, 200) + " (" + S(V.kenh, 80) + ")\nPhần cần giảng: " + S(P.phan, 200) + "\nTóm tắt phần này: " + S(P.noi_dung, 1200) + "\n\nLỜI THOẠI GỐC CỦA ĐOẠN:\n" + S(part.join("\n"), 40000);
+        try {
+          const r = await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+            body: JSON.stringify({ model: process.env.CLAUDE_FAST_MODEL || "claude-haiku-5-5", max_tokens: 6000, messages: [{ role: "user", content: prompt }] }),
+            signal: AbortSignal.timeout(24000),
+          });
+          const j = await r.json();
+          if (!r.ok) return json({ error: "Claude báo lỗi: " + S((j.error && j.error.message) || r.status, 200) }, 502);
+          const txt = (j.content || []).map((c) => c.text || "").join(""), a = txt.indexOf("{"), z = txt.lastIndexOf("}");
+          const d = JSON.parse(txt.slice(a, z + 1));
+          if (!d || !d.giai_thich) return json({ error: "Claude chưa giải thích được đoạn này, thử lại sau" }, 502);
+          d.at = now; d.phan = S(P.phan, 200); d.from = m ? m[1] + "-" + m[2] : "";
+          await pb.setJSON(ck, d);
+          return json({ ok: true, d });
+        } catch (err) { return json({ error: "Chưa giải thích được (" + S(err.message || err, 120) + "). Bấm lại để thử lần nữa." }, 502); }
+      }
       if (b.action === "playbook_list") {
         const items = (await readAll("item/")).sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0)).slice(0, 600);
         const sources = (await readAll("source/")).sort((a, c) => (a.createdAt || 0) - (c.createdAt || 0));

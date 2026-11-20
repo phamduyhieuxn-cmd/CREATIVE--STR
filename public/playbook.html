@@ -156,7 +156,7 @@ button,.btn{color:#F2F2F2}button.pri{color:#0E0E0E!important}
 .nb .ch.on{border-color:#C6F432!important}.nb .ch .t{display:flex;gap:10px;align-items:center}.nb .ch small{color:var(--mu);font-size:12.5px;line-height:1.4}
 .nb .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#111;flex:none}
 .nb .pb2{height:5px;border-radius:3px;overflow:hidden;background:var(--s2)}.nb .pb2 i{display:block;height:100%;background:#C6F432}
-.nb .read{display:grid;grid-template-columns:230px minmax(0,1fr) 200px;gap:40px;align-items:start}
+.nb .nbread{display:grid;grid-template-columns:230px minmax(0,1fr) 200px;gap:40px;align-items:start}
 .nb .rail{position:sticky;top:64px;max-height:calc(100vh - 84px);overflow:auto;font-size:13.5px}
 .nb .rail h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)!important;margin:0 0 8px;font-weight:600}
 .nb .rail a{display:block;padding:6px 10px;border-radius:8px;color:var(--mu);line-height:1.4;cursor:pointer}.nb .rail a:hover{background:var(--s1);color:#fff;text-decoration:none}.nb .rail a.on{background:var(--soft);color:#fff;box-shadow:inset 2px 0 0 #C6F432}
@@ -168,16 +168,22 @@ button,.btn{color:#F2F2F2}button.pri{color:#0E0E0E!important}
 .nb .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mu)}
 .nb .bx{margin:26px 0 0;background:var(--soft);border:1px solid var(--ln);border-left:3px solid #C6F432;border-radius:10px;padding:16px 20px;scroll-margin-top:70px}.nb .bx b.l{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#C6F432;margin-bottom:4px}.nb .bx ul{margin:4px 0 0;padding-left:20px}
 .nb ol.steps{list-style:none;padding:0;margin:0;counter-reset:s;display:flex;flex-direction:column;gap:12px}
-.nb ol.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:12px}
-.nb ol.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--s1);border:1px solid var(--ln);display:grid;place-items:center;font-size:13px;font-weight:600}.nb ol.steps b{display:block}
+.nb ol.steps>li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:12px}
+.nb ol.steps>li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--s1);border:1px solid var(--ln);display:grid;place-items:center;font-size:13px;font-weight:600}.nb ol.steps b{display:block}
 .nb .ex{background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:14px 18px;margin-bottom:10px}.nb .ex b{display:block;margin-bottom:2px}.nb .ex .vd{color:var(--mu);font-size:14.5px;margin-top:6px}
 .nb ul.plain{margin:0;padding-left:20px}.nb ul.plain li{margin-bottom:6px}
 .nb .links{display:flex;flex-direction:column;gap:8px}.nb .links a{display:flex;justify-content:space-between;gap:12px;background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:12px 16px;cursor:pointer;color:#eaedf1}.nb .links a:hover{border-color:#C6F432;text-decoration:none}.nb .links small{color:var(--mu);white-space:nowrap}
 .nb .yi{background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:12px 16px;margin-bottom:8px}.nb .yi b{color:#fff}.nb .yi div{color:var(--mu);font-size:14px}
 .nb .pager{display:flex;justify-content:space-between;gap:12px;margin-top:40px}.nb .pager a{flex:1;border:1px solid var(--ln);border-radius:10px;padding:12px 16px;font-size:14px;cursor:pointer;color:#eaedf1}.nb .pager a small{display:block;color:var(--mu)}.nb .pager a:last-child{text-align:right}.nb .pager a:hover{border-color:#C6F432;text-decoration:none}
 .nb .chinfo{margin-top:22px}
-@media(max-width:1100px){.nb .read{grid-template-columns:200px minmax(0,1fr)}.nb .toc{display:none}}
-@media(max-width:760px){.nb .read{grid-template-columns:1fr}.nb .rail{display:none}.nb article h1{font-size:23px}}
+.nb ol.steps>li.pd>div{cursor:pointer}.nb .pdx li{display:list-item;counter-increment:none}.nb ol.steps li.pd>div:hover b{color:#C6F432}
+.nb .pdh{display:inline-block;margin-top:6px;font-size:13px;color:#C6F432}
+.nb .pdx{margin-top:10px;background:#11141a;border:1px solid var(--ln);border-radius:10px;padding:14px 16px;font-size:15px;cursor:default}
+.nb .pdx h5{margin:12px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#C6F432}.nb .pdx h5:first-child{margin-top:0}
+.nb .pdx p{margin:0 0 8px}.nb .pdx ul{margin:0;padding-left:20px}.nb .pdx li{margin-bottom:4px}
+.nb .pdx .q{border-left:2px solid var(--ln);padding:2px 0 2px 12px;margin:6px 0;color:var(--mu);font-size:14px}.nb .pdx .q i{color:#eaedf1}
+@media(max-width:1100px){.nb .nbread{grid-template-columns:200px minmax(0,1fr)}.nb .toc{display:none}}
+@media(max-width:760px){.nb .nbread{grid-template-columns:1fr}.nb .rail{display:none}.nb article h1{font-size:23px}}
 </style>
 </head>
 <body>
@@ -263,7 +269,7 @@ function nbRead(g){
   const rail = (same.length ? same : all), ix = rail.findIndex(x => x.id === g.id), prev = rail[ix - 1], next = rail[ix + 1];
   const sec = [], add = (id, t, h) => { if (h) sec.push([id, t, h]); };
   add('nb-tt', 'Tóm tắt', V.tom_tat ? '<div class="bx" id="nb-tt" style="margin-top:0"><b class="l">Tóm tắt</b>' + esc(V.tom_tat) + '</div>' : '<p class="muted" id="nb-tt">Chưa có bản phân tích sâu cho video này. Nhắn Claude "phân tích sâu video mới".</p>');
-  add('nb-ct', 'Video đi qua những ý gì', (V.cau_truc || []).length ? '<h2 id="nb-ct">Video đi qua những ý gì</h2><ol class="steps">' + V.cau_truc.map(x => '<li><div><b>' + esc(x.phan) + '</b>' + esc(x.noi_dung) + '</div></li>').join('') + '</ol>' : '');
+  add('nb-ct', 'Video đi qua những ý gì', (V.cau_truc || []).length ? '<h2 id="nb-ct">Video đi qua những ý gì</h2><p class="muted" style="margin:-4px 0 12px">Bấm vào một phần để Claude giảng kỹ đoạn đó từ lời thoại gốc.</p><ol class="steps">' + V.cau_truc.map((x, n) => '<li class="pd"><div data-pd="' + n + '"><b>' + esc(x.phan) + '</b>' + esc(x.noi_dung) + '<div><span class="pdh">' + (PDC[g.id + '/' + n] ? 'Xem giải thích chi tiết ▾' : 'Giải thích chi tiết ▸') + '</span></div><div class="pdx hidden" id="pdx-' + n + '"></div></div></li>').join('') + '</ol>' : '');
   add('nb-bh', 'Bài học', (V.bai_hoc || []).length ? '<h2 id="nb-bh">Video dạy gì: các bài học</h2>' + V.bai_hoc.map((x, n) => '<div class="ex"><b>' + (n + 1) + '. ' + esc(x.y) + '</b>' + esc(x.giai_thich) + (x.vi_du ? '<div class="vd">Ví dụ trong video: ' + esc(x.vi_du) + '</div>' : '') + '</div>').join('') : '');
   add('nb-tn', 'Thuật ngữ', (V.thuat_ngu || []).length ? '<h2 id="nb-tn">Thuật ngữ và khung trong video</h2><ul class="plain">' + V.thuat_ngu.map(x => '<li><b>' + esc(x.ten) + ':</b> ' + esc(x.nghia) + '</li>').join('') + '</ul>' : '');
   add('nb-sl', 'Sai lầm cần tránh', (V.sai_lam || []).length ? '<h2 id="nb-sl">Sai lầm video cảnh báo</h2><ul class="plain">' + V.sai_lam.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '');
@@ -271,7 +277,7 @@ function nbRead(g){
   add('nb-dg', 'Đánh giá', V.danh_gia || V.nguoi_noi_ban_gi ? '<h2 id="nb-dg">Đánh giá cho LIGHTSOUL</h2>' + (V.danh_gia ? '<p>' + esc(V.danh_gia) + '</p>' : '') + (V.nguoi_noi_ban_gi ? '<p class="muted" style="font-size:14.5px"><b>Người nói bán gì:</b> ' + esc(V.nguoi_noi_ban_gi) + '</p>' : '') : '');
   add('nb-y', 'Ý rút ra', g.list.length ? '<h2 id="nb-y">Ý kiến thức rút ra từ video này (' + g.list.length + ')</h2>' + g.list.map(i => '<div class="yi"><span class="chip' + (i.status === 'approved' ? ' ok' : i.status === 'duplicate' ? ' dup' : '') + '">' + (SL[i.status] || i.status) + '</span>' + (i.stage ? stgChip(i.stage, true) : '') + '<b style="display:block;margin-top:6px">' + esc(i.title) + '</b><div>' + esc(i.summary || '') + '</div>' + (i.matchSkill ? '<div style="margin-top:4px">So với skill: ' + esc(i.matchSkill) + '</div>' : '') + '</div>').join('') + '<p class="muted">Duyệt các ý mới ở mục "Duyệt".</p>' : '');
   add('nb-lk', 'Video liên quan', (V.lien_ket || []).length ? '<h2 id="nb-lk">Liên kết với video khác</h2><div class="links">' + V.lien_ket.map(x => '<a data-nbv="' + esc(x.video) + '"><span>' + esc(vidTitle(x.video)) + '</span><small>' + esc(x.vi || '') + '</small></a>').join('') + '</div>' : '');
-  return '<div class="nb"><div class="read"><nav class="rail"><h4>' + esc(CH ? chn : (V.giai_doan ? nbStg(V.giai_doan) : 'Video')) + '</h4>' + rail.map(x => '<a data-nbv="' + esc(x.id) + '"' + (x.id === g.id ? ' class="on"' : '') + '>' + esc(x.src.title || x.V.tieu_de || x.id) + '</a>').join('') + '</nav>' +
+  return '<div class="nb"><div class="nbread"><nav class="rail"><h4>' + esc(CH ? chn : (V.giai_doan ? nbStg(V.giai_doan) : 'Video')) + '</h4>' + rail.map(x => '<a data-nbv="' + esc(x.id) + '"' + (x.id === g.id ? ' class="on"' : '') + '>' + esc(x.src.title || x.V.tieu_de || x.id) + '</a>').join('') + '</nav>' +
     '<article><a class="back" id="vback">' + (CH ? '← Kênh ' + esc(CH) : '← Tất cả video') + '</a><h1>' + esc(g.src.title || V.tieu_de || g.id) + '</h1>' +
     '<div class="meta">' + [chn, g.src.date || V.ngay, V.do_dai].filter(Boolean).map(esc).join(' · ') + (g.src.url ? ' · <a href="' + esc(g.src.url) + '" target="_blank" rel="noopener">Xem trên YouTube ↗</a>' : '') + '</div>' +
     '<div style="margin-top:10px">' + [V.giai_doan].concat(V.giai_doan_phu || []).filter(Boolean).map((k, n) => stgChip(k, n > 0)).join('') + '</div>' +
@@ -279,7 +285,30 @@ function nbRead(g){
     '<div class="pager">' + (prev ? '<a data-nbv="' + esc(prev.id) + '"><small>← Video trước</small>' + esc(prev.src.title || prev.id) + '</a>' : '<span></span>') + (next ? '<a data-nbv="' + esc(next.id) + '"><small>Video sau →</small>' + esc(next.src.title || next.id) + '</a>' : '<span></span>') + '</div></article>' +
     '<nav class="rail toc"><h4>Trong trang này</h4>' + sec.map(x => '<a data-toc="' + x[0] + '">' + esc(x[1]) + '</a>').join('') + '</nav></div></div>';
 }
+// giải thích sâu từng phần (lưu tạm trong trang; máy chủ cũng lưu lại)
+const PDC = {};
+function pdHtml(d){
+  const ul = a => (a || []).length ? '<ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
+  return '<h5>Giải thích</h5>' + String(d.giai_thich || '').split(/\n+/).map(p => '<p>' + esc(p) + '</p>').join('') +
+    ((d.chi_tiet || []).length ? '<h5>Chi tiết cụ thể</h5>' + ul(d.chi_tiet) : '') + ((d.vi_du || []).length ? '<h5>Ví dụ trong video</h5>' + ul(d.vi_du) : '') +
+    ((d.trich || []).length ? '<h5>Câu nói gốc</h5>' + d.trich.map(q => '<div class="q">[' + esc(q.t || '') + '] <i>"' + esc(q.cau || '') + '"</i><br>' + esc(q.dich || '') + '</div>').join('') : '') +
+    ((d.ap_dung || []).length ? '<h5>LIGHTSOUL áp dụng</h5>' + ul(d.ap_dung) : '') + (d.luu_y ? '<h5>Lưu ý</h5><p>' + esc(d.luu_y) + '</p>' : '');
+}
+function pdBind(){
+  document.querySelectorAll('[data-pd]').forEach(el => el.onclick = async ev => {
+    if (ev.target.closest('.pdx')) return;
+    const n = el.dataset.pd, box = $('pdx-' + n), k = VID + '/' + n, h = el.querySelector('.pdh');
+    if (!box) return;
+    if (!box.classList.contains('hidden') && box.dataset.ok){ box.classList.add('hidden'); h.textContent = 'Xem giải thích chi tiết ▾'; return; }
+    box.classList.remove('hidden');
+    if (PDC[k]){ box.innerHTML = pdHtml(PDC[k]); box.dataset.ok = 1; h.textContent = 'Thu gọn ▴'; return; }
+    box.innerHTML = '<span class="muted">Claude đang đọc lại đoạn lời thoại này, khoảng 10 đến 20 giây...</span>'; h.textContent = 'Đang giải thích...';
+    try{ const r = await api('playbook_part_deep', {id: VID, idx: Number(n)}); PDC[k] = r.d; box.innerHTML = pdHtml(r.d); box.dataset.ok = 1; h.textContent = 'Thu gọn ▴'; }
+    catch(e){ box.innerHTML = '<span style="color:#FF8A5B">' + esc(e.message || e) + '</span>'; h.textContent = 'Bấm để thử lại ▸'; delete box.dataset.ok; }
+  });
+}
 function nbBind(){
+  pdBind();
   document.querySelectorAll('[data-nbv]').forEach(e => e.onclick = ev => { ev.preventDefault(); const id = e.dataset.nbv; if (!videoList().some(x => x.id === id) && !(D.deep || {})[id]) return; TAB = 'videos'; VID = id; render(); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-nbs]').forEach(e => e.onclick = () => { NBS = e.dataset.nbs; render(); });
   const toc = [...document.querySelectorAll('[data-toc]')];
