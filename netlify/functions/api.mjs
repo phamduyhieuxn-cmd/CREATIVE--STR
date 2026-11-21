@@ -163,6 +163,43 @@ export default async (req) => {
   const store = getStore("ads");
 
   try {
+    // ===== Đẩy biến thể từ Bảng ý tưởng lên Trello: mỗi biến thể = 1 thẻ trong danh sách trùng tên bảng =====
+    // Chỉ TẠO thẻ mới (thẻ đã có mã biến thể trong danh sách thì bỏ qua, không sửa). Cần biến môi trường TRELLO_KEY, TRELLO_TOKEN, TRELLO_BOARD_ID.
+    if (b.action === "trello_sync" || b.action === "trello_push") {
+      const K = process.env.TRELLO_KEY, T = process.env.TRELLO_TOKEN, BD = process.env.TRELLO_BOARD_ID;
+      if (!K || !T || !BD) return json({ error: "Chưa kết nối Trello: cần cài TRELLO_KEY, TRELLO_TOKEN, TRELLO_BOARD_ID trên Netlify" }, 500);
+      const listName = String(b.list || "").trim().slice(0, 300), items = Array.isArray(b.items) ? b.items.slice(0, 30) : [];
+      if (!listName) return json({ error: "Thiếu tên lô" }, 400);
+      const au = "key=" + encodeURIComponent(K) + "&token=" + encodeURIComponent(T);
+      const tr = async (method, path, params) => {
+        const q = Object.entries(params || {}).map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
+        const r = await fetch("https://api.trello.com/1" + path + (path.includes("?") ? "&" : "?") + au + (q ? "&" + q : ""), { method, signal: AbortSignal.timeout(8000) });
+        if (!r.ok) { const e = new Error("Trello " + r.status + ": " + (await r.text()).slice(0, 120)); e.status = r.status; throw e; }
+        return r.json();
+      };
+      const nk = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "");
+      // danh sách của lô: theo mã đã lưu (đổi tên nếu tên lô đổi), không có thì tìm theo tên, không có nữa thì tạo
+      let list = null;
+      if (b.listId) { try { list = await tr("GET", "/lists/" + encodeURIComponent(String(b.listId)), { fields: "name,closed,idBoard" }); if (list.closed || list.idBoard !== BD) list = null; } catch (e) { list = null; } }
+      if (!list) { const lists = await tr("GET", "/boards/" + BD + "/lists", { filter: "open", fields: "name" }); list = lists.find((l) => nk(l.name) === nk(listName)) || null; }
+      if (!list) list = await tr("POST", "/lists", { name: listName, idBoard: BD, pos: "bottom" });
+      else if (list.name !== listName) list = await tr("PUT", "/lists/" + list.id, { name: listName });
+      // thẻ biến thể: có mã thẻ thì cập nhật tên/mô tả, chưa có thì tìm thẻ cùng mã biến thể trong danh sách, không có thì tạo
+      const cards = items.length ? await tr("GET", "/lists/" + list.id + "/cards", { fields: "name" }) : [];
+      const out = {};
+      for (const it of items) {
+        const code = String(it.code || "").trim().toUpperCase(); if (!/^(\d+\.)?V\d+$/.test(code)) continue;
+        const name = String(it.name || code).slice(0, 500), desc = String(it.desc || "").slice(0, 16000);
+        let id = it.cardId ? String(it.cardId) : "";
+        if (id) { try { await tr("PUT", "/cards/" + encodeURIComponent(id), { name, desc, idList: list.id }); out[code] = id; continue; } catch (e) { if (e.status !== 404 && e.status !== 400) throw e; id = ""; } }
+        const re = new RegExp("(^|[^0-9A-Za-z.])" + code.replace(".", "\\.") + "(?![0-9])", "i");
+        const found = cards.find((c) => re.test(c.name));
+        if (found) { await tr("PUT", "/cards/" + found.id, { name, desc }); out[code] = found.id; continue; }
+        const c = await tr("POST", "/cards", { idList: list.id, name, desc, pos: "bottom" });
+        cards.push({ id: c.id, name: c.name }); out[code] = c.id;
+      }
+      return json({ ok: true, listId: list.id, list: list.name, cards: out });
+    }
     if (b.action === "init") {
       const { blobs } = await store.list();
       const ads = (await Promise.all(blobs.map((x) => store.get(x.key, { type: "json" })))).filter(Boolean);
