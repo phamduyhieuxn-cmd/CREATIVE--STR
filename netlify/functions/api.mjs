@@ -166,10 +166,10 @@ export default async (req) => {
     // ===== Đẩy biến thể từ Bảng ý tưởng lên Trello: mỗi biến thể = 1 thẻ trong danh sách trùng tên bảng =====
     // Chỉ TẠO thẻ mới (thẻ đã có mã biến thể trong danh sách thì bỏ qua, không sửa). Cần biến môi trường TRELLO_KEY, TRELLO_TOKEN, TRELLO_BOARD_ID.
     if (b.action === "trello_sync" || b.action === "trello_push") {
-      const K = process.env.TRELLO_KEY, T = process.env.TRELLO_TOKEN, BD = process.env.TRELLO_BOARD_ID;
+      const K = process.env.TRELLO_KEY, T = process.env.TRELLO_TOKEN; let BD = process.env.TRELLO_BOARD_ID;
       if (!K || !T || !BD) return json({ error: "Chưa kết nối Trello: cần cài TRELLO_KEY, TRELLO_TOKEN, TRELLO_BOARD_ID trên Netlify" }, 500);
       const listName = String(b.list || "").trim().slice(0, 300), items = Array.isArray(b.items) ? b.items.slice(0, 30) : [];
-      if (!listName) return json({ error: "Thiếu tên lô" }, 400);
+      if (!listName && !b.check) return json({ error: "Thiếu tên lô" }, 400);
       const au = "key=" + encodeURIComponent(K) + "&token=" + encodeURIComponent(T);
       const tr = async (method, path, params) => {
         const q = Object.entries(params || {}).map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
@@ -177,6 +177,8 @@ export default async (req) => {
         if (!r.ok) { const e = new Error("Trello " + r.status + ": " + (await r.text()).slice(0, 120)); e.status = r.status; throw e; }
         return r.json();
       };
+      // mã bảng có thể là mã ngắn trong link (vd hV9IJf3u): đổi sang mã đầy đủ để tạo danh sách và so khớp
+      try { const bo = await tr("GET", "/boards/" + encodeURIComponent(BD), { fields: "id,name" }); BD = bo.id || BD; if (b.check) return json({ ok: true, board: bo.name }); } catch (e) { return json({ error: "Không mở được bảng Trello (kiểm tra TRELLO_BOARD_ID và quyền của token): " + String(e.message || e).slice(0, 160) }, 502); }
       const nk = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "");
       // danh sách của lô: theo mã đã lưu (đổi tên nếu tên lô đổi), không có thì tìm theo tên, không có nữa thì tạo
       let list = null;
