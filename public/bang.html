@@ -169,7 +169,7 @@ const DEF={comment:[190,48],frame:[360,240],table:[300,120],draw:[10,10],rect:[1
 const WIDTH_PAD={diamond:.22,ellipse:.13};
 let S={nodes:[],edges:[],view:{x:0,y:0,k:1},title:'Sơ đồ không tên'};
 const EMB=/[?&]embed=1/.test(location.search),KEY=EMB?'sodo-nhanh-embed':'sodo-nhanh-v2';
-if(EMB){const st=document.createElement('style');st.textContent='#sb,#top{display:none!important}:root{--sbw:0px!important}#cv{top:0!important}#side{top:14px!important}body.dark,body{--bg:#0E0E0E!important;--panel:#171717!important;--line:#2A2A2A!important}html,body{background:#0E0E0E!important}body.dark #cv,#cv{background-color:#0E0E0E!important}body.dark .pop{background:#171717!important}';document.head.appendChild(st)}
+if(EMB){const st=document.createElement('style');st.textContent='#sb,#top{display:none!important}:root{--sbw:0px!important}#cv{top:52px!important}#side{top:66px!important}body.dark,body{--bg:#0E0E0E!important;--panel:#171717!important;--line:#2A2A2A!important}html,body{background:#0E0E0E!important}body.dark #cv,#cv{background-color:#0E0E0E!important}body.dark .pop{background:#171717!important}';document.head.appendChild(st)}
 const DB={boards:[],cur:0};
 let tool='select',curShape='rect',sel=new Set(),selE=null,hist=[],hi=-1,uid=1,curColor=0,lastEdgeStyle='elbow',exporting=false,spaceDown=false,openPop=null,clip=null,pasteN=0,drag=null,editing=null;
 
@@ -1302,6 +1302,7 @@ $('#png').onclick=()=>{
 /* ---------- boards (tabs) ---------- */
 function mkBoard(o){const b={id:id(),mode:o.mode||'map',fav:!!o.fav,name:o.name||'Bảng',nodes:o.nodes||[],edges:o.edges||[],view:o.view||{x:80,y:30,k:1}};b.hist=[JSON.stringify({nodes:b.nodes,edges:b.edges})];b.hi=0;return b}
 function renderTabs(){
+  if(EMB)setTimeout(renderEbt,0);
   const L=$('#sbl'),q=($('#sbq').value||'').trim().toLowerCase();
   const row=(b,i)=>`<div class="doc${i===DB.cur?' on':''}" data-i="${i}" title="Bấm đúp để đổi tên"><span class="di"><svg viewBox="0 0 24 24">${b.mode==='flow'?ICON.flow:ICON.mm}</svg></span><span class="dn">${esc(b.name)}</span><b class="st${b.fav?' f':''}" data-star="${i}" title="Yêu thích">${b.fav?'★':'☆'}</b>${DB.boards.length>1?`<b class="x" data-del="${i}" title="Xoá bảng">×</b>`:''}</div>`;
   const items=DB.boards.map((b,i)=>[b,i]).filter(([b])=>!q||b.name.toLowerCase().includes(q));
@@ -1309,6 +1310,44 @@ function renderTabs(){
   L.innerHTML=(fav.length?'<div class="sec">YÊU THÍCH</div>'+fav.map(x=>row(...x)).join(''):'')+'<div class="sec">RIÊNG TƯ</div>'+rest.map(x=>row(...x)).join('');
   const b=DB.boards[DB.cur];
   if(b){S.title=b.name;const t=$('#title');if(document.activeElement!==t)t.value=b.name;const f=$('#favb');f.textContent=b.fav?'★':'☆';f.classList.toggle('f',!!b.fav);document.title=b.name+' – Ghi Chú'}
+}
+/* ---------- thanh bảng khi nhúng trong Kho ad: mỗi lô test một bảng ---------- */
+function rootsOf(){return S.nodes.filter(n=>!parentEdge(n)&&S.edges.some(e=>e.from===n.id&&!e.rel))}
+function renderEbt(){
+  let bar=document.getElementById('ebt');
+  if(!bar){bar=document.createElement('div');bar.id='ebt';document.body.appendChild(bar);
+    const st=document.createElement('style');st.textContent='#ebt{position:fixed;top:0;left:0;right:0;height:52px;display:flex;align-items:center;gap:6px;padding:0 12px;background:#0E0E0E;border-bottom:1px solid #2A2A2A;z-index:30;overflow-x:auto;font:13px Inter,system-ui,sans-serif}#ebt .et{flex:none;display:flex;align-items:center;gap:6px;background:#171717;border:1px solid #2A2A2A;color:#CFCFCF;border-radius:999px;padding:6px 8px 6px 14px;cursor:pointer;max-width:260px;white-space:nowrap}#ebt .et span{overflow:hidden;text-overflow:ellipsis}#ebt .et.on{background:#C6F432;border-color:#C6F432;color:#0E0E0E;font-weight:700}#ebt .et i{font-style:normal;opacity:.55;padding:0 4px;border-radius:50%}#ebt .et i:hover{opacity:1;background:#0003}#ebt .et input{background:transparent;border:0;outline:0;color:inherit;font:inherit;width:180px}#ebt .eb{flex:none;background:transparent;border:1px dashed #3A3A3A;color:#9A9A9A;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}#ebt .eb:hover{border-color:#C6F432;color:#C6F432}#ebt .eb.hl{border-style:solid;border-color:#C6F432;color:#C6F432}#ebt .lb{flex:none;color:#9A9A9A;font-size:12px;margin-right:4px}';document.head.appendChild(st);
+    bar.addEventListener('click',e=>{
+      const x=e.target.closest('[data-ed]');if(x){e.stopPropagation();delBoard(+x.dataset.ed);return}
+      const t=e.target.closest('.et');if(t&&!t.querySelector('input')){switchBoard(+t.dataset.i);try{fit()}catch(_){}return}
+      if(e.target.closest('#ebadd')){addBoard();return}
+      if(e.target.closest('#ebsplit'))splitLots();
+    });
+    bar.addEventListener('dblclick',e=>{const t=e.target.closest('.et');if(!t||e.target.closest('[data-ed]'))return;const i=+t.dataset.i,b=DB.boards[i];
+      t.innerHTML='<input>';const inp=t.querySelector('input');inp.value=b.name;inp.focus();inp.select();let done=false;
+      const fin=ok=>{if(done)return;done=true;if(ok&&inp.value.trim())b.name=inp.value.trim();persist();renderTabs()};
+      inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')fin(true);else if(ev.key==='Escape')fin(false)});inp.addEventListener('blur',()=>fin(true))});
+  }
+  const nr=rootsOf().length;
+  bar.innerHTML='<span class="lb">Các lô test:</span>'+DB.boards.map((b,i)=>'<div class="et'+(i===DB.cur?' on':'')+'" data-i="'+i+'" title="Bấm để mở, bấm đúp để đổi tên"><span>'+esc(b.name)+'</span>'+(DB.boards.length>1?'<i data-ed="'+i+'" title="Xoá bảng này">×</i>':'')+'</div>').join('')+
+    '<button class="eb" id="ebadd" title="Tạo bảng trống cho một lô test mới">＋ Bảng mới</button>'+(nr>1?'<button class="eb hl" id="ebsplit" title="Bảng này đang có '+nr+' lô: tách mỗi lô ra một bảng riêng">Tách '+nr+' lô thành '+nr+' bảng</button>':'');
+}
+// tách: mỗi ý gốc (lô test) cùng toàn bộ nhánh của nó sang một bảng riêng, đặt tên theo ý gốc
+function splitLots(){
+  const R=rootsOf();if(R.length<2)return;
+  if(!confirm('Tách '+R.length+' lô trong bảng này thành '+R.length+' bảng riêng (mỗi bảng đặt tên theo lô)?'))return;
+  if(editing)endEdit(true);syncBoard();
+  const cur=DB.boards[DB.cur],kidsOf=id=>S.edges.filter(e=>e.from===id&&!e.rel).map(e=>e.to);
+  const tree=r=>{const out=new Set([r.id]),q=[r.id];while(q.length){const k=kidsOf(q.shift());k.forEach(x=>{if(!out.has(x)){out.add(x);q.push(x)}})}return out};
+  const nm=r=>String(r.text||'Lô test').replace(/\s+/g,' ').trim().slice(0,60)||'Lô test';
+  const keep=tree(R[0]),moved=[];
+  R.slice(1).forEach(r=>{const ids=tree(r);
+    const b=mkBoard({name:nm(r),mode:cur.mode,nodes:S.nodes.filter(n=>ids.has(n.id)),edges:S.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)),view:{...S.view}});
+    moved.push(b);ids.forEach(x=>keep.delete(x));
+    S.nodes=S.nodes.filter(n=>!ids.has(n.id));S.edges=S.edges.filter(e=>!(ids.has(e.from)||ids.has(e.to)));});
+  cur.nodes=S.nodes;cur.edges=S.edges;if(/^Bảng \d+$|^Bảng$/.test(cur.name))cur.name=nm(R[0]);
+  cur.hist=[JSON.stringify({nodes:cur.nodes,edges:cur.edges})];cur.hi=0;hist=cur.hist;hi=0;
+  DB.boards.splice(DB.cur+1,0,...moved);sel.clear();selE=null;render();renderTabs();ui();persist();try{fit()}catch(_){}
 }
 function switchBoard(i){
   if(i===DB.cur||!DB.boards[i])return;
