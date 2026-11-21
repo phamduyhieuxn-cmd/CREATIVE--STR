@@ -166,7 +166,9 @@ export default async (req) => {
     // ===== Đẩy biến thể từ Bảng ý tưởng lên Trello: mỗi biến thể = 1 thẻ trong danh sách trùng tên bảng =====
     // Chỉ TẠO thẻ mới (thẻ đã có mã biến thể trong danh sách thì bỏ qua, không sửa). Cần biến môi trường TRELLO_KEY, TRELLO_TOKEN, TRELLO_BOARD_ID.
     if (b.action === "trello_sync" || b.action === "trello_push") {
-      const K = process.env.TRELLO_KEY, T = process.env.TRELLO_TOKEN; let BD = process.env.TRELLO_BOARD_ID;
+      const K = String(process.env.TRELLO_KEY || "").trim(), T = String(process.env.TRELLO_TOKEN || "").trim(); let BD = String(process.env.TRELLO_BOARD_ID || "").trim();
+      // lọc mã bảng: chấp nhận cả link bảng, "b/xxxx/ten-bang", dấu cách thừa
+      { const raw = BD, mm = /(?:^|\/)b\/([A-Za-z0-9]+)/.exec(raw) || /\b([a-f0-9]{24})\b/.exec(raw) || /\b([A-Za-z0-9]{8})\b/.exec(raw); BD = mm ? mm[1] : raw; }
       if (!K || !T || !BD) return json({ error: "Chưa kết nối Trello: cần cài TRELLO_KEY, TRELLO_TOKEN, TRELLO_BOARD_ID trên Netlify" }, 500);
       const listName = String(b.list || "").trim().slice(0, 300), items = Array.isArray(b.items) ? b.items.slice(0, 30) : [];
       if (!listName && !b.check) return json({ error: "Thiếu tên lô" }, 400);
@@ -178,7 +180,7 @@ export default async (req) => {
         return r.json();
       };
       // mã bảng có thể là mã ngắn trong link (vd hV9IJf3u): đổi sang mã đầy đủ để tạo danh sách và so khớp
-      try { const bo = await tr("GET", "/boards/" + encodeURIComponent(BD), { fields: "id,name" }); BD = bo.id || BD; if (b.check) return json({ ok: true, board: bo.name }); } catch (e) { return json({ error: "Không mở được bảng Trello (kiểm tra TRELLO_BOARD_ID và quyền của token): " + String(e.message || e).slice(0, 160) }, 502); }
+      try { const bo = await tr("GET", "/boards/" + encodeURIComponent(BD), { fields: "id,name" }); BD = bo.id || BD; if (b.check) return json({ ok: true, board: bo.name }); } catch (e) { return json({ error: "Không mở được bảng Trello mã '" + BD + "' (kiểm tra TRELLO_BOARD_ID và quyền của token): " + String(e.message || e).slice(0, 160) }, 502); }
       const nk = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "");
       // danh sách của lô: theo mã đã lưu (đổi tên nếu tên lô đổi), không có thì tìm theo tên, không có nữa thì tạo
       let list = null;
