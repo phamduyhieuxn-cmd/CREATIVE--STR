@@ -1,0 +1,325 @@
+{
+ "updated": "2026-11-22",
+ "note": "Số ad đang chạy trên Meta Ads Library theo từng nước (đếm ngày 22/11/2026). Tiền ad EU 30 ngày lấy từ Dropship.io.",
+ "rows": [
+  {
+   "name": "Grüns",
+   "short": "Grüns",
+   "id": "107585658730958",
+   "ind": "Thực phẩm bổ sung",
+   "src": "YouTube",
+   "euSpend": null,
+   "site": "",
+   "total": 260,
+   "c": {
+    "US": 230
+   },
+   "strong": "US"
+  },
+  {
+   "name": "IM8 Health",
+   "short": "IM8",
+   "id": "345914995276546",
+   "ind": "Thực phẩm bổ sung",
+   "src": "YouTube",
+   "euSpend": null,
+   "site": "",
+   "total": 2600,
+   "c": {
+    "US": 1400,
+    "GB": 1300,
+    "CA": 1300,
+    "AU": 1100,
+    "DE": 200,
+    "FR": 260,
+    "VN": 7
+   },
+   "strong": "MULTI"
+  },
+  {
+   "name": "Arrae",
+   "short": "Arrae",
+   "id": "108401623899597",
+   "ind": "Thực phẩm bổ sung",
+   "src": "YouTube",
+   "euSpend": null,
+   "site": "",
+   "total": 1100,
+   "c": {
+    "US": 950,
+    "CA": 1000
+   },
+   "strong": "CA"
+  },
+  {
+   "name": "PetLab Co.",
+   "short": "PetLab Co",
+   "id": "177930899801067",
+   "ind": "Thú cưng",
+   "src": "YouTube",
+   "euSpend": null,
+   "site": "",
+   "total": 660,
+   "c": {
+    "US": 510,
+    "GB": 87,
+    "CA": 61
+   },
+   "strong": "US"
+  },
+  {
+   "name": "Lovevery",
+   "short": "Lovevery",
+   "id": "1859617107640244",
+   "ind": "Đồ chơi trẻ em (quà)",
+   "src": "YouTube",
+   "euSpend": null,
+   "site": "",
+   "total": 290,
+   "c": {
+    "US": 80,
+    "GB": 1,
+    "CA": 77
+   },
+   "strong": "US"
+  },
+  {
+   "name": "Magic Spoon Cereal",
+   "short": "Magic Spoon",
+   "id": "1978160732305312",
+   "ind": "Ngũ cốc",
+   "src": "YouTube",
+   "euSpend": null,
+   "site": "",
+   "total": 62,
+   "c": {
+    "US": 62
+   },
+   "strong": "US"
+  },
+  {
+   "name": "Orion Sleep",
+   "short": "Orion Sleep",
+   "id": "786963244509881",
+   "ind": "Giấc ngủ",
+   "src": "YouTube",
+   "euSpend": null,
+   "site": "",
+   "total": 700,
+   "c": {
+    "US": 680
+   },
+   "strong": "US"
+  },
+  {
+   "name": "Eight",
+   "short": "Eight Sleep",
+   "id": "295850573903212",
+   "ind": "Giấc ngủ",
+   "src": "YouTube",
+   "euSpend": null,
+   "site": "",
+   "total": 1100,
+   "c": {
+    "US": 150,
+    "GB": 47,
+    "CA": 47,
+    "AU": 49,
+    "DE": 29,
+    "FR": 40
+   },
+   "strong": "US"
+  },
+  {
+   "name": "Hatch",
+   "short": "Hatch",
+   "id": "305954979596414",
+   "ind": "Đèn ngủ, đồng hồ giấc ngủ",
+   "src": "YouTube",
+   "euSpend": null,
+   "site": "",
+   "total": 140,
+   "c": {
+    "US": 97,
+    "CA": 11
+   },
+   "strong": "US"
+  },
+  {
+   "name": "Diy Art Club",
+   "short": "Diy Art Club",
+   "id": "537693576098755",
+   "ind": "Tranh tô số, quà",
+   "src": "Dropship",
+   "euSpend": 384007,
+   "site": "diy-artclub.com",
+   "total": 2800,
+   "c": {
+    "US": 2500,
+    "GB": 2400,
+    "FR": 2300,
+    "IT": 2300,
+    "ES": 2300,
+    "SE": 2200,
+    "PL": 26
+   },
+   "strong": "MULTI"
+  },
+  {
+   "name": "DIY - Malen nach Zahlen",
+   "short": "Malen nach Zahlen",
+   "id": "1801683006802572",
+   "ind": "Tranh tô số",
+   "src": "Dropship",
+   "euSpend": 379106,
+   "site": "diy-malennachzahlen.de",
+   "total": 1100,
+   "c": {
+    "DE": 1000
+   },
+   "strong": "DE"
+  },
+  {
+   "name": "NEONA",
+   "short": "NEONA",
+   "id": "118362716667764",
+   "ind": "Đèn, decor",
+   "src": "Dropship",
+   "euSpend": 376854,
+   "site": "neona.store",
+   "total": 1300,
+   "c": {
+    "DE": 630,
+    "NL": 190,
+    "IT": 180,
+    "ES": 130,
+    "SE": 130,
+    "PL": 160
+   },
+   "strong": "DE"
+  },
+  {
+   "name": "noo.ma",
+   "short": "noo.ma",
+   "id": "655174327946370",
+   "ind": "Nội thất, decor",
+   "src": "Dropship",
+   "euSpend": 332536,
+   "site": "noo.ma",
+   "total": 590,
+   "c": {
+    "GB": 250,
+    "DE": 250,
+    "FR": 250,
+    "NL": 250,
+    "IT": 68,
+    "ES": 100,
+    "SE": 50,
+    "DK": 50,
+    "PL": 230
+   },
+   "strong": "MULTI"
+  },
+  {
+   "name": "Flying Tiger Copenhagen",
+   "short": "Flying Tiger",
+   "id": "123873577696750",
+   "ind": "Quà tặng, decor",
+   "src": "Dropship",
+   "euSpend": 277275,
+   "site": "flyingtiger.com",
+   "total": 110,
+   "c": {
+    "IT": 73
+   },
+   "strong": "IT"
+  },
+  {
+   "name": "famwalls",
+   "short": "famwalls",
+   "id": "108039881667612",
+   "ind": "Tranh cá nhân hóa (quà)",
+   "src": "Dropship",
+   "euSpend": 273454,
+   "site": "famwalls.com",
+   "total": 900,
+   "c": {
+    "DE": 740
+   },
+   "strong": "DE"
+  },
+  {
+   "name": "OMHU",
+   "short": "OMHU",
+   "id": "105290848958564",
+   "ind": "Nội thất, decor",
+   "src": "Dropship",
+   "euSpend": 245825,
+   "site": "omhucph.com",
+   "total": 1400,
+   "c": {
+    "US": 48,
+    "GB": 76,
+    "DE": 60,
+    "FR": 58,
+    "NL": 87,
+    "IT": 89,
+    "ES": 79,
+    "SE": 59,
+    "DK": 60,
+    "PL": 53
+   },
+   "strong": "MULTI"
+  },
+  {
+   "name": "DROOL",
+   "short": "DROOL",
+   "id": "1334024286666424",
+   "ind": "Tranh treo tường",
+   "src": "Dropship",
+   "euSpend": 182439,
+   "site": "drool-art.com",
+   "total": null,
+   "c": {
+    "US": 280,
+    "DE": 110,
+    "FR": 110,
+    "NL": 180,
+    "IT": 130,
+    "ES": 80,
+    "SE": 79,
+    "DK": 49
+   },
+   "strong": "US"
+  },
+  {
+   "name": "Kleverlicht.de",
+   "short": "Kleverlicht",
+   "id": "105308538983123",
+   "ind": "Đèn",
+   "src": "Dropship",
+   "euSpend": 51702,
+   "site": "kleverlicht.de",
+   "total": 130,
+   "c": {},
+   "strong": "DE"
+  },
+  {
+   "name": "Azin home decor",
+   "short": "Azin",
+   "id": "100517379529260",
+   "ind": "Decor nhà",
+   "src": "Dropship",
+   "euSpend": 50202,
+   "site": "shop-azin.nl",
+   "total": 360,
+   "c": {
+    "DE": 57,
+    "FR": 52,
+    "NL": 100,
+    "IT": 48
+   },
+   "strong": "NL"
+  }
+ ]
+}

@@ -271,7 +271,7 @@ tbody tr:hover td{background:#1C1C1C!important}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></head>
 <body>
 <header><div><h1>Quét đối thủ</h1><p>Meta Ads Library · Kalodata · theo dõi định kỳ. Thư viện không có chi tiêu: "ad win" là suy luận từ ngày chạy + 2 × biến thể.</p></div><div class="sp"></div><span id="rstat" style="color:#DDD7F7;font-size:12.5px"></span><a href="./">← Kho ad</a></header>
-<div class="tabs"><button class="tab on" data-t="scan">Quét Meta Ads</button><button class="tab" data-t="kalo">Kalodata</button></div>
+<div class="tabs"><button class="tab on" data-t="scan">Quét Meta Ads</button><button class="tab" data-t="kalo">Kalodata</button><button class="tab" data-t="mkt">Thương hiệu theo thị trường</button></div>
 <main>
 <div id="nologin" class="hidden card"><h2>Chưa đăng nhập</h2><p>Mở <a href="./">trang Kho ad</a>, đăng nhập bằng tên và mật khẩu team, rồi quay lại trang này.</p></div>
 
@@ -305,6 +305,7 @@ tbody tr:hover td{background:#1C1C1C!important}
  </div>
 </section>
 
+<section id="mkt" class="hidden"><div class="card" id="mktbox"><p class="muted">Đang tải bảng...</p></div></section>
 <section id="kalo" class="hidden">
  <div class="kl">
   <aside class="kside">
@@ -351,7 +352,36 @@ async function api(action, body){
   if (!r.ok) throw new Error(j.error || ('Lỗi máy chủ ' + r.status));
   return j;
 }
-document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); ['scan','kalo'].forEach(s => $(s).classList.toggle('hidden', s !== t.dataset.t)); if (t.dataset.t === 'kalo') loadKalo(); });
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); ['scan','kalo','mkt'].forEach(s => $(s).classList.toggle('hidden', s !== t.dataset.t)); if (t.dataset.t === 'kalo') loadKalo(); if (t.dataset.t === 'mkt') loadMkt(); });
+// ===== Bảng thương hiệu theo thị trường (số ad đang chạy từng nước) =====
+const MK_C = [['US', 'Mỹ'], ['GB', 'Anh'], ['CA', 'Canada'], ['AU', 'Úc'], ['DE', 'Đức'], ['FR', 'Pháp'], ['NL', 'Hà Lan'], ['IT', 'Ý'], ['ES', 'TBN'], ['SE', 'Thụy Điển'], ['DK', 'Đan Mạch'], ['PL', 'Ba Lan']];
+const MK_G = {MULTI: 'Đa thị trường', US: 'Mỹ', GB: 'Anh', CA: 'Canada', AU: 'Úc', DE: 'Đức', FR: 'Pháp', NL: 'Hà Lan', IT: 'Ý', ES: 'Tây Ban Nha', SE: 'Thụy Điển', DK: 'Đan Mạch', PL: 'Ba Lan'};
+let MK = null, MKF = '', MKFOL = new Set();
+async function loadMkt(){
+  const box = $('mktbox');
+  try{ if (!MK) MK = await (await fetch('brand-markets.json?v=' + Date.now())).json(); }catch(e){ box.innerHTML = '<p class="muted">Không tải được bảng.</p>'; return; }
+  try{ const r = await api('scout_get', {}); MKFOL = new Set(((r.cfg || {}).brands || []).map(b => String(b.id))); }catch(e){}
+  const rows = MK.rows.slice().sort((a, b) => (a.strong === 'MULTI' ? 0 : 1) - (b.strong === 'MULTI' ? 0 : 1) || String(MK_G[a.strong] || '').localeCompare(String(MK_G[b.strong] || '')) || (b.total || 0) - (a.total || 0));
+  const groups = [...new Set(rows.map(r => r.strong))];
+  const mx = Math.max(1, ...rows.flatMap(r => Object.values(r.c)));
+  const cell = v => v == null ? '<td class="mk0">·</td>' : '<td style="background:rgba(198,244,50,' + (0.06 + 0.6 * Math.sqrt(v / mx)).toFixed(2) + ')!important;color:' + (v / mx > 0.35 ? '#0E0E0E' : '#F2F2F2') + '!important;font-weight:' + (v >= 200 ? 800 : 500) + '">' + v.toLocaleString('vi-VN') + '</td>';
+  const L = rows.filter(r => !MKF || r.strong === MKF);
+  box.innerHTML = '<style>.mkt{width:100%;border-collapse:collapse;font-size:13px}.mkt th{font-size:11.5px;text-align:center;padding:8px 6px;color:#9A9A9A;white-space:nowrap}.mkt th:nth-child(-n+3){text-align:left}.mkt td{padding:8px 6px;text-align:center;border-top:1px solid #262626}.mkt td:nth-child(-n+3){text-align:left}.mkt .mk0{color:#555}.mkt .gh td{background:#141414;color:#C6F432;font-weight:800;text-align:left;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase}.mkf{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}.mkf button{border:1px solid #333;background:transparent;color:#9A9A9A;border-radius:99px;padding:5px 14px;font-size:13px;cursor:pointer}.mkf button.on{background:#C6F432;color:#0E0E0E;border-color:#C6F432;font-weight:700}.mkb{background:transparent;border:1px dashed #3A3A3A;color:#9A9A9A;border-radius:99px;padding:2px 9px;font-size:11.5px;cursor:pointer}.mkb:hover{border-color:#C6F432;color:#C6F432}.mkb.on{border-style:solid;border-color:#7BE495;color:#7BE495;cursor:default}</style>' +
+    '<h2 style="margin:0 0 4px">Thương hiệu theo thị trường</h2><p class="muted" style="margin:0">' + esc(MK.note) + ' Ô càng sáng = càng nhiều ad ở nước đó. Dấu chấm = không có ad (hoặc máy không đọc được số).</p>' +
+    '<div class="mkf">' + [''].concat(groups).map(g => '<button data-mkf="' + g + '"' + (MKF === g ? ' class="on"' : '') + '>' + (g ? 'Mạnh nhất ở ' + esc(MK_G[g] || g) : 'Tất cả (' + rows.length + ')') + '</button>').join('') + '</div>' +
+    '<div style="overflow-x:auto"><table class="mkt"><tr><th>Thương hiệu</th><th>Ngành</th><th>Tổng ad</th>' + MK_C.map(c => '<th>' + c[1] + '</th>').join('') + '<th>Tiền ad EU 30 ngày</th><th></th></tr>' +
+    groups.filter(g => !MKF || g === MKF).map(g => '<tr class="gh"><td colspan="' + (MK_C.length + 5) + '">Mạnh nhất ở ' + esc(MK_G[g] || g) + '</td></tr>' + L.filter(r => r.strong === g).map(r =>
+      '<tr><td><a href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&view_all_page_id=' + esc(r.id) + '" target="_blank" rel="noopener"><b>' + esc(r.short) + '</b></a>' + (r.site ? '<div class="muted" style="font-size:11.5px">' + esc(r.site) + '</div>' : '') + '<div class="muted" style="font-size:11px">nguồn: ' + esc(r.src) + '</div></td><td>' + esc(r.ind) + '</td><td><b>' + (r.total != null ? r.total.toLocaleString('vi-VN') : '?') + '</b></td>' +
+      MK_C.map(c => cell(r.c[c[0]])).join('') + '<td>' + (r.euSpend ? '$' + r.euSpend.toLocaleString('vi-VN') : '<span class="mk0">·</span>') + '</td>' +
+      '<td><button class="mkb' + (MKFOL.has(String(r.id)) ? ' on' : '') + '" data-mkfo="' + esc(r.id) + '" data-n="' + esc(r.short) + '" data-c="' + esc(r.strong === 'MULTI' ? 'US' : r.strong) + '" data-t="' + esc(r.total || 0) + '">' + (MKFOL.has(String(r.id)) ? '✓ Đang theo dõi' : '＋ Theo dõi') + '</button></td></tr>').join('')).join('') + '</table></div>' +
+    '<p class="muted" style="margin-top:10px">Bấm tên thương hiệu để mở trang ad của họ trên Ads Library. "＋ Theo dõi" = thêm vào Agent Trinh sát (mỗi tuần lấy ad mới của thương hiệu đó).</p>';
+  box.querySelectorAll('[data-mkf]').forEach(b => b.onclick = () => { MKF = b.dataset.mkf; loadMkt(); });
+  box.querySelectorAll('[data-mkfo]').forEach(b => b.onclick = async () => {
+    if (b.classList.contains('on')) return; b.disabled = true;
+    try{ const r = await api('scout_get', {}); const L2 = ((r.cfg || {}).brands || []).filter(x => String(x.id) !== b.dataset.mkfo); L2.push({id: b.dataset.mkfo, name: b.dataset.n, country: b.dataset.c, total: Number(b.dataset.t) || 0}); await api('scout_put', {cfg: {brands: L2}}); MKFOL.add(b.dataset.mkfo); b.classList.add('on'); b.textContent = '✓ Đang theo dõi'; }
+    catch(e){ alert(e.message || e); } b.disabled = false;
+  });
+}
 document.querySelectorAll('[data-q]').forEach(e => e.onclick = () => {
   const q = e.dataset.q;
   if (q === 'ai'){ const t = 'Em bán [mô tả sản phẩm, giá, khách hàng]. Đề xuất giúp em từ khóa tiếng Việt và tiếng Anh để soi đối thủ trên Meta Ads Library.'; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('Đã copy câu hỏi. Dán cho Claude, sửa phần trong [ngoặc].'), () => prompt('Copy câu này:', t)); return; }
