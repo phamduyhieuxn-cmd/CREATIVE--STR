@@ -156,12 +156,13 @@ button,.btn{color:#F2F2F2}button.pri{color:#0E0E0E!important}
 .nb .ch.on{border-color:#C6F432!important}.nb .ch .t{display:flex;gap:10px;align-items:center}.nb .ch small{color:var(--mu);font-size:12.5px;line-height:1.4}
 .nb .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#111;flex:none}
 .nb .pb2{height:5px;border-radius:3px;overflow:hidden;background:var(--s2)}.nb .pb2 i{display:block;height:100%;background:#C6F432}
-.nb .nbread{display:grid;grid-template-columns:230px minmax(0,1fr) 200px;gap:40px;align-items:start}
+.nb .nbread{display:grid;grid-template-columns:250px minmax(0,1fr) 290px;gap:36px;align-items:start;max-width:1480px;margin:0 auto}
+.nb .vcr{background:var(--s1);border:1px solid var(--ln);border-radius:12px;overflow:hidden;margin-bottom:18px}.nb .vcr img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.nb .vcr .vb{padding:12px 14px}.nb .vcr .st3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}.nb .vcr .st3 div{background:var(--s2);border-radius:8px;padding:6px;text-align:center}.nb .vcr .st3 b{display:block;font-size:18px;color:#fff}.nb .vcr .st3 span{font-size:11px;color:var(--mu)}.nb .vcr a.yt{display:block;text-align:center;background:#C6F432;color:#141a00;font-weight:700;border-radius:999px;padding:8px;font-size:13.5px}.nb .vcr a.yt:hover{text-decoration:none;filter:brightness(1.05)}
 .nb .rail{position:sticky;top:64px;max-height:calc(100vh - 84px);overflow:auto;font-size:13.5px}
 .nb .rail h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)!important;margin:0 0 8px;font-weight:600}
 .nb .rail a{display:block;padding:6px 10px;border-radius:8px;color:var(--mu);line-height:1.4;cursor:pointer}.nb .rail a:hover{background:var(--s1);color:#fff;text-decoration:none}.nb .rail a.on{background:var(--soft);color:#fff;box-shadow:inset 2px 0 0 #C6F432}
 .nb .toc a{border-radius:0;border-left:1px solid var(--ln);padding:4px 0 4px 12px}.nb .toc a.on{box-shadow:none;background:none;border-color:#C6F432;color:#fff}
-.nb article{max-width:70ch;font-size:16px;line-height:1.7;color:#eaedf1}
+.nb article{max-width:none;font-size:16px;line-height:1.7;color:#eaedf1}
 .nb .back{display:inline-block;color:var(--mu);font-size:14px;margin-bottom:12px;cursor:pointer}.nb .back:hover{color:#fff;text-decoration:none}
 .nb article h1{font-size:28px;line-height:1.25;margin:4px 0 10px;color:#fff}
 .nb article h2{font-size:20px;margin:34px 0 12px;scroll-margin-top:70px}
@@ -283,7 +284,7 @@ function nbRead(g){
     '<div style="margin-top:10px">' + [V.giai_doan].concat(V.giai_doan_phu || []).filter(Boolean).map((k, n) => stgChip(k, n > 0)).join('') + '</div>' +
     '<div style="margin-top:22px">' + sec.map(x => x[2]).join('') + '</div>' +
     '<div class="pager">' + (prev ? '<a data-nbv="' + esc(prev.id) + '"><small>← Video trước</small>' + esc(prev.src.title || prev.id) + '</a>' : '<span></span>') + (next ? '<a data-nbv="' + esc(next.id) + '"><small>Video sau →</small>' + esc(next.src.title || next.id) + '</a>' : '<span></span>') + '</div></article>' +
-    '<nav class="rail toc"><h4>Trong trang này</h4>' + sec.map(x => '<a data-toc="' + x[0] + '">' + esc(x[1]) + '</a>').join('') + '</nav></div></div>';
+    '<nav class="rail toc">' + (/^[\w-]{11}$/.test(g.id) ? '<div class="vcr"><img alt="" src="https://i.ytimg.com/vi/' + esc(g.id) + '/hqdefault.jpg"><div class="vb"><div class="st3"><div><b>' + (V.bai_hoc || []).length + '</b><span>bài học</span></div><div><b>' + g.list.length + '</b><span>ý rút ra</span></div><div><b>' + esc(V.do_dai || '?') + '</b><span>độ dài</span></div></div>' + (g.src.url ? '<a class="yt" href="' + esc(g.src.url) + '" target="_blank" rel="noopener">▶ Xem video gốc</a>' : '') + '</div></div>' : '') + '<h4>Trong trang này</h4>' + sec.map(x => '<a data-toc="' + x[0] + '">' + esc(x[1]) + '</a>').join('') + '</nav></div></div>';
 }
 // giải thích sâu từng phần (lưu tạm trong trang; máy chủ cũng lưu lại)
 const PDC = {};
