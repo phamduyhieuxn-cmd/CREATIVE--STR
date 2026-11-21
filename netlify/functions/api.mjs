@@ -1,5 +1,5 @@
 import { getStore } from "@netlify/blobs";
-import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem, backfillEvidence, decideCandidate, fcTranscript } from "./lib/pb.mjs";
+import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem, backfillEvidence, decideCandidate, fcTranscript, tg, chatId } from "./lib/pb.mjs";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
@@ -342,7 +342,7 @@ export default async (req) => {
       return new Response(buf, { status: 200, headers: { "Content-Type": "application/octet-stream" } });
     }
     // ===== Quét đối thủ (Meta Ads Library, Kalodata): hàng đợi việc, kết quả, theo dõi =====
-    if (typeof b.action === "string" && /^(scan_|watch_|runner_|kalo_)/.test(b.action)) {
+    if (typeof b.action === "string" && /^(scan_|watch_|runner_|kalo_|scout_)/.test(b.action)) {
       const scans = getStore({ name: "scans", consistency: "strong" });
       const now = Date.now();
       const uid = (p) => p + now.toString(36) + Math.random().toString(36).slice(2, 6);
@@ -388,6 +388,87 @@ export default async (req) => {
       }
       if (b.action === "scan_del") { await scans.delete("job/" + String(b.id)); return json({ ok: true }); }
       // Video Meta Ads Library cho Kho ad: máy chạy nền ghi link mp4 (link Facebook hết hạn sau vài ngày), tiện ích Chrome tải lên R2 rồi báo xong
+      // ===== Agent Trinh sát đối thủ: máy chạy nền tự quét tối Chủ nhật, máy chủ giữ cài đặt + lịch sử + gửi Telegram =====
+      const SCOUT_DEF = { active: true, dow: 0, hour: 21, img: 20, vid: 6, minDays: 30, brands: [],
+        ind: { VN: ["đèn ngủ", "decor phòng ngủ", "quà tặng bạn gái"], US: ["night light", "sunset lamp", "gift for her", "bedroom decor"], GB: ["night light", "gift for her"], AU: ["night light", "gift for her"] },
+        gen: { countries: ["US"], keywords: ["free shipping", "shop now", "limited time", "sale"] }, newPer: 2, lastRun: 0, runNow: false, status: null };
+      const scoutCfg = async () => Object.assign({}, SCOUT_DEF, (await scans.get("scout/cfg", { type: "json" })) || {});
+      if (b.action === "scout_get") {
+        const cfg = await scoutCfg();
+        const runs = (await readAll("scoutrun/")).sort((a, c) => (c.at || 0) - (a.at || 0)).slice(0, 12);
+        return json({ cfg, runs });
+      }
+      if (b.action === "scout_put") {
+        const cfg = await scoutCfg(), c = b.cfg || {};
+        const cc = (x) => String(x || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2);
+        if (c.active !== undefined) cfg.active = !!c.active;
+        if (c.dow !== undefined) cfg.dow = Math.max(0, Math.min(6, Number(c.dow) || 0));
+        if (c.hour !== undefined) cfg.hour = Math.max(0, Math.min(23, Number(c.hour) || 0));
+        if (c.img !== undefined) cfg.img = Math.max(0, Math.min(60, Number(c.img) || 0));
+        if (c.vid !== undefined) cfg.vid = Math.max(0, Math.min(20, Number(c.vid) || 0));
+        if (c.newPer !== undefined) cfg.newPer = Math.max(0, Math.min(5, Number(c.newPer) || 0));
+        if (Array.isArray(c.brands)) cfg.brands = c.brands.slice(0, 40).map((x) => ({ id: String(x.id || "").replace(/\D/g, "").slice(0, 25), name: String(x.name || "").slice(0, 80), country: cc(x.country) || "US", total: Number(x.total) || 0 })).filter((x) => x.id);
+        if (c.ind && typeof c.ind === "object") { cfg.ind = {}; for (const [k, v] of Object.entries(c.ind)) { const kk = cc(k); if (kk && Array.isArray(v)) cfg.ind[kk] = v.map((x) => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 4); } }
+        if (c.gen && typeof c.gen === "object") cfg.gen = { countries: (c.gen.countries || []).map(cc).filter(Boolean).slice(0, 3), keywords: (c.gen.keywords || []).map((x) => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 4) };
+        if (c.runNow !== undefined) cfg.runNow = !!c.runNow;
+        if (c.status !== undefined) cfg.status = c.status ? { at: now, step: String(c.status.step || "").slice(0, 200), running: !!c.status.running, startedAt: Number(c.status.startedAt) || now } : null;
+        if (c.lastRun !== undefined) cfg.lastRun = Number(c.lastRun) || 0;
+        await scans.setJSON("scout/cfg", cfg);
+        return json({ ok: true, cfg });
+      }
+      // máy chạy nền gửi kết quả 1 lần trinh sát: lưu lịch sử, Claude viết "vì sao đáng học" cho 3 ad mạnh nhất, gửi Telegram kèm ảnh
+      if (b.action === "scout_report") {
+        const r = b.run || {}, id = uid("sr_");
+        const imp = (r.imported || []).slice(0, 80), vids = (r.videos || []).slice(0, 30), nb = (r.newBrands || []).slice(0, 10);
+        const top = (r.top || imp.slice(0, 3)).slice(0, 3);
+        const ents = (await Promise.all(top.map((x) => store.get(String(x.id), { type: "json" })))).filter(Boolean);
+        const pic = (e) => { const d = String(((e.images || [])[0] || (e.thumbs || [])[0] || {}).d || ""); const m = /^data:(image\/[a-z]+);base64,(.+)$/i.exec(d); return m ? { mime: m[1].toLowerCase(), b64: m[2] } : null; };
+        // Claude Haiku: một câu vì sao đáng học cho từng ad (nhìn ảnh + chữ)
+        let why = {};
+        const key = process.env.ANTHROPIC_API_KEY;
+        if (key && ents.length) {
+          try {
+            const content = [];
+            ents.forEach((e, i) => { const im = pic(e); if (im) content.push({ type: "image", source: { type: "base64", media_type: im.mime, data: im.b64 } }); content.push({ type: "text", text: "Ad " + (i + 1) + " (id " + e.id + "): " + String(e.title || "").slice(0, 120) + ". " + String((e.fb || {}).rank || "") + ". " + String(e.ptext || "").slice(0, 500) }); });
+            content.push({ type: "text", text: "Bạn là chuyên gia quảng cáo Meta, đang chọn ad đối thủ để đội LIGHTSOUL (đèn trang trí, quà tặng) học. Với mỗi ad trên, viết MỘT câu tiếng Việt ngắn (dưới 30 chữ, không gạch ngang dài) nói cái đáng học nhất (hook, cách trình bày, offer, tầng nhận thức) và một gợi ý áp dụng cho đèn LIGHTSOUL. Trả về JSON {\"<id>\":\"câu\"}." });
+            const rr = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" }, body: JSON.stringify({ model: process.env.CLAUDE_FAST_MODEL || "claude-haiku-5-5", max_tokens: 2000, messages: [{ role: "user", content }] }), signal: AbortSignal.timeout(20000) });
+            const jj = await rr.json(); const txt = (jj.content || []).map((c) => c.text || "").join(""); const a = txt.indexOf("{"), z = txt.lastIndexOf("}");
+            if (a >= 0) why = JSON.parse(txt.slice(a, z + 1));
+          } catch (e) { why = {}; }
+        }
+        const run = { id, at: now, from: Number(r.from) || 0, secs: Number(r.secs) || 0, imported: imp, videos: vids, newBrands: nb, followed: (r.followed || []).slice(0, 40), errors: (r.errors || []).slice(0, 10).map((x) => String(x).slice(0, 200)),
+          top: top.map((x) => Object.assign({}, x, { why: String(why[x.id] || "").slice(0, 300) })) };
+        await scans.setJSON("scoutrun/" + id, run);
+        const cfg = await scoutCfg(); cfg.lastRun = now; cfg.runNow = false; cfg.status = null; await scans.setJSON("scout/cfg", cfg);
+        // ---- Telegram ----
+        const esc = (x) => String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const site = "https://creativestr.netlify.app/";
+        let tgOk = null;
+        try {
+          const cid = await chatId();
+          if (cid) {
+            const L = ["🛰 <b>TRINH SÁT ĐỐI THỦ TUẦN NÀY</b>", "",
+              "• <b>" + imp.length + " ad ảnh</b> + <b>" + vids.length + " video</b> mới vào kho, từ " + (new Set(imp.map((x) => x.brand).concat(vids.map((x) => x.brand)))).size + " thương hiệu",
+              "• " + (run.followed.length) + " thương hiệu đang theo dõi" + (nb.length ? ", <b>" + nb.length + " thương hiệu bài bản mới</b>:" : ", không có thương hiệu mới đạt chuẩn")];
+            nb.forEach((x) => L.push("   ◦ " + esc(x.name) + " (" + esc(x.country) + ", " + (x.total || "?") + " ad đang chạy)"));
+            if (run.top.length) L.push("", "🏆 <b>" + run.top.length + " ad mạnh nhất</b> (ảnh bên dưới)");
+            if (run.errors.length) L.push("", "⚠️ " + run.errors.length + " lỗi nhỏ khi quét, xem chi tiết ở tab Trinh sát.");
+            L.push("", "Xem trong <a href=\"" + site + "\">Static → Kho → Chưa phân tích</a>. Thêm thương hiệu mới vào danh sách theo dõi ở tab <b>Trinh sát</b>.");
+            await tg("sendMessage", { chat_id: cid, text: L.join("\n"), parse_mode: "HTML", disable_web_page_preview: true });
+            // ảnh 3 ad mạnh nhất (gửi kèm file vì ảnh nằm trong kho)
+            const fd = new FormData(), media = [];
+            run.top.forEach((x, i) => { const e = ents.find((y) => y.id === x.id); const im = e && pic(e); if (!im) return;
+              fd.append("p" + i, new Blob([Buffer.from(im.b64, "base64")], { type: im.mime }), "ad" + i + ".jpg");
+              media.push({ type: "photo", media: "attach://p" + i, parse_mode: "HTML", caption: ("<b>" + (i + 1) + ". " + esc(x.brand || "") + "</b> · " + esc(x.tier || "") + " · " + (x.days || "?") + " ngày · " + (x.variants || 1) + " biến thể" + (x.why ? "\n💡 " + esc(x.why) : "") + (x.lib ? "\n<a href=\"" + esc(x.lib) + "\">Xem trên Ads Library</a>" : "")).slice(0, 1000) }); });
+            if (media.length && process.env.TELEGRAM_BOT_TOKEN) {
+              fd.append("chat_id", cid); fd.append("media", JSON.stringify(media));
+              const tr = await fetch("https://api.telegram.org/bot" + process.env.TELEGRAM_BOT_TOKEN + "/sendMediaGroup", { method: "POST", body: fd }); tgOk = (await tr.json()).ok;
+            } else tgOk = true;
+          } else tgOk = false;
+        } catch (e) { tgOk = false; }
+        run.tg = tgOk; await scans.setJSON("scoutrun/" + id, run);
+        return json({ ok: true, id, tg: tgOk });
+      }
       if (b.action === "scan_vadd") {
         const id = String(b.id || "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 80), url = String(b.url || "");
         if (!id || !/^https:\/\/[^/]*fbcdn\.net\//.test(url)) return json({ error: "Thiếu mã ad hoặc link video không hợp lệ" }, 400);
