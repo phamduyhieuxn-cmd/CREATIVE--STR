@@ -596,7 +596,29 @@ function qtBody(Q){
 const KQ_FILE_MAU = '/files/mau-nghien-cuu-thi-truong-khach-hang.docx'; // file mẫu Word giai đoạn 1
 const KQ_OUT = {
   nghien_cuu: {
-    mo_dau: 'Giai đoạn này xong khi có đủ 4 thứ, gom trong một file mẫu:',
+   ket_qua: {
+    mo_dau: 'Nghiên cứu xong khi bạn trả lời được 8 câu dưới đây, mỗi câu có bằng chứng (lời khách nguyên văn, số like, số lần lặp). Câu nào chưa trả lời được thì chưa làm ad.',
+    nhom: [
+      {ten: 'A. Hiểu khách', bat_dau: 1, cau: [
+        'Khách là ai: mua khi nào, ở đâu, để làm gì.',
+        'Họ đau ở đâu, đã thử gì mà thất bại (ghi bằng chính lời họ).',
+        'Họ muốn trở thành ai, muốn cảm thấy thế nào (khát vọng và cảm xúc, không phải tính năng).',
+        'Điều gì khiến họ mua, điều gì khiến họ ngần ngại (kích hoạt mua và phản đối).',
+        'Câu nói nào được nhiều người đồng tình nhất (nhiều like, lặp lại nhiều): đó là hook đã được kiểm chứng.',
+        'Họ đang ở tầng nhận thức nào: chưa biết vấn đề, đang tìm giải pháp, hay chỉ chờ offer.'
+      ]},
+      {ten: 'B. Hiểu thị trường', bat_dau: 7, cau: [
+        'Đúng tệp khách của mình đang xem và chia sẻ format gì (podcast, phim ngắn, hoạt hình, xếp hạng, chat tin nhắn…), dựa trên ad đối thủ sống lâu, nhiều like và comment dưới các ad đó.'
+      ]},
+      {ten: 'C. Gộp lại', bat_dau: 8, cau: [
+        'Giả thuyết test: "Nếu test [format] với [angle] cho [persona, tầng nhận thức] thì sẽ đạt [kết quả], vì [bằng chứng]". Không có bằng chứng thì dừng, không sản xuất.'
+      ]}
+    ],
+    y_chinh: 'Nói được khách nói gì, muốn gì, sợ gì, thích xem gì, kèm bằng chứng cho từng ý. Khi đó đội creative chỉ còn việc ghép thành ad.',
+    ket: 'Đầu ra này là đầu vào của giai đoạn 2.'
+   },
+   thuc_hien: {
+    mo_dau: 'Gom nghiên cứu vào một file mẫu gồm 4 phần:',
     muc: [
       'Kho lời khách: lời khách nguyên văn, gắn một trong 7 nhãn (nỗi đau, mong muốn, kết quả mơ ước, kỳ vọng, phản đối, tình huống dùng, cảm xúc), kèm nguồn, link và số lần lặp hoặc lượt like. Đây là dữ liệu gốc cho mọi thứ sau nó.',
       'Báo cáo Customer Mining 9 mục (Brando): hồ sơ khách, điểm tích cực, điểm cần cải thiện, động cơ và kỳ vọng, tình huống dùng, cảm xúc bằng số, ghi chú chiến lược, xếp hạng angle. Mỗi dòng có % và đi kèm ad angle và tầng phễu (TOF/MOF/BOF).',
@@ -612,8 +634,8 @@ const KQ_OUT = {
       'Mỗi giả thuyết có bằng chứng, persona và tầng nhận thức.',
       'Đã ghi vào sheet theo dõi.'
     ],
-    ket: 'Đầu ra này là đầu vào của giai đoạn 2.',
     link: {text: 'Tải file mẫu (Word)', url: KQ_FILE_MAU}
+   }
   }
 };
 function qtHtml(g){
@@ -690,11 +712,14 @@ function renderBody(){
     else {
       const G = S.giai_doan || [], LN = S.lop_nen || [], vl = videoList(), li = a => (a && a.length) ? '<ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
       const yc = t => '<div class="apply" style="background:#1E1E1E;border-left:4px solid #6b4fb3"><b>Ý chính:</b> ' + esc(t || '') + '</div>';
-      const kqHtml = K => !K ? '' : '<h3>Kết quả đầu ra</h3>' + (K.mo_dau ? '<p>' + esc(K.mo_dau) + '</p>' : '') +
-        (K.muc ? '<ol>' + K.muc.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '') + (K.y_chinh ? yc(K.y_chinh) : '') +
+      const kqBlock = (title, K) => !K ? '' : '<h3>' + esc(title) + '</h3>' + (K.mo_dau ? '<p>' + esc(K.mo_dau) + '</p>' : '') +
+        (K.muc ? '<ol>' + K.muc.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '') +
+        (K.nhom ? K.nhom.map(g => '<p style="margin:10px 0 4px"><b>' + esc(g.ten) + '</b></p><ol start="' + (g.bat_dau || 1) + '">' + g.cau.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>').join('') : '') +
+        (K.y_chinh ? yc(K.y_chinh) : '') +
         (K.tieu_chi ? '<p style="margin:10px 0 4px"><b>Tiêu chí xong</b></p><ul style="list-style:none;padding-left:4px">' + K.tieu_chi.map(x => '<li>☐ ' + esc(x) + '</li>').join('') + '</ul>' : '') +
         (K.ket ? '<p>' + esc(K.ket) + '</p>' : '') +
         (K.link ? '<p><a class="btn" href="' + esc(K.link.url || '#') + '" target="_blank" rel="noopener" style="display:inline-block;padding:8px 16px;border-radius:999px;background:#C6F432;color:#0E0E0E;font-weight:600;text-decoration:none">' + esc(K.link.text) + '</a></p>' : '');
+      const kqHtml = K => !K ? '' : kqBlock('Cách thực hiện với file mẫu', K.thuc_hien) + kqBlock('Kết quả đầu ra', K.ket_qua);
       const pa = (P, key) => !P ? '' : yc(P.y_chinh) +
         (P.nguyen_ly && P.nguyen_ly.length ? '<h3>Nguyên lý cần nắm</h3><ul>' + P.nguyen_ly.map(x => '<li><b>' + esc(x.ten) + '.</b> ' + esc(x.y) + '</li>').join('') + '</ul>' : '') +
         (P.cach_lam ? '<h3>Cách làm, theo thứ tự</h3><ol>' + P.cach_lam.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '') +
