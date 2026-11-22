@@ -618,7 +618,7 @@ const KQ_OUT = {
     ket: 'Đầu ra này là đầu vào của giai đoạn 2.'
    },
    thuc_hien: {
-    mo_dau: 'Gom nghiên cứu vào một file mẫu gồm 4 phần:',
+    mo_dau: 'File mẫu gồm 4 phần, điền theo thứ tự:',
     muc: [
       'Kho lời khách: lời khách nguyên văn, gắn một trong 7 nhãn (nỗi đau, mong muốn, kết quả mơ ước, kỳ vọng, phản đối, tình huống dùng, cảm xúc), kèm nguồn, link và số lần lặp hoặc lượt like. Đây là dữ liệu gốc cho mọi thứ sau nó.',
       'Báo cáo Customer Mining 9 mục (Brando): hồ sơ khách, điểm tích cực, điểm cần cải thiện, động cơ và kỳ vọng, tình huống dùng, cảm xúc bằng số, ghi chú chiến lược, xếp hạng angle. Mỗi dòng có % và đi kèm ad angle và tầng phễu (TOF/MOF/BOF).',
@@ -626,14 +626,6 @@ const KQ_OUT = {
       'Danh sách giả thuyết sẵn sàng test: mỗi giả thuyết ghi persona, tầng nhận thức, angle, format và bằng chứng trỏ về dòng cụ thể trong kho lời khách. Không có bằng chứng thì ghi "Dừng", không sản xuất.'
     ],
     y_chinh: 'Nghiên cứu chỉ có giá trị khi cho ra thứ đội creative dùng được ngay. Phần trăm chỉ đáng tin khi đã đối chiếu với review gốc.',
-    tieu_chi: [
-      'Kho lời khách có đủ 7 nhãn, mỗi nhãn đạt số câu tối thiểu bạn đặt.',
-      'Mọi % trong báo cáo đã đối chiếu với review gốc.',
-      'Mỗi bảng ở mục 2 đến 5 có ad concept và funnel.',
-      'Có ít nhất 3 insight chiến lược và 5 angle đã xếp hạng.',
-      'Mỗi giả thuyết có bằng chứng, persona và tầng nhận thức.',
-      'Đã ghi vào sheet theo dõi.'
-    ],
     link: {text: 'Tải file mẫu (Word)', url: KQ_FILE_MAU}
    }
   }
@@ -719,11 +711,12 @@ function renderBody(){
         (K.tieu_chi ? '<p style="margin:10px 0 4px"><b>Tiêu chí xong</b></p><ul style="list-style:none;padding-left:4px">' + K.tieu_chi.map(x => '<li>☐ ' + esc(x) + '</li>').join('') + '</ul>' : '') +
         (K.ket ? '<p>' + esc(K.ket) + '</p>' : '') +
         (K.link ? '<p><a class="btn" href="' + esc(K.link.url || '#') + '" target="_blank" rel="noopener" style="display:inline-block;padding:8px 16px;border-radius:999px;background:#C6F432;color:#0E0E0E;font-weight:600;text-decoration:none">' + esc(K.link.text) + '</a></p>' : '');
-      const kqHtml = K => !K ? '' : kqBlock('Cách thực hiện với file mẫu', K.thuc_hien) + kqBlock('Kết quả đầu ra', K.ket_qua);
+      const kqOf = (P, key) => P.ket_qua || KQ_OUT[key] || {};
       const pa = (P, key) => !P ? '' : yc(P.y_chinh) +
         (P.nguyen_ly && P.nguyen_ly.length ? '<h3>Nguyên lý cần nắm</h3><ul>' + P.nguyen_ly.map(x => '<li><b>' + esc(x.ten) + '.</b> ' + esc(x.y) + '</li>').join('') + '</ul>' : '') +
+        kqBlock('Kết quả đầu ra', kqOf(P, key).ket_qua) +
         (P.cach_lam ? '<h3>Cách làm, theo thứ tự</h3><ol>' + P.cach_lam.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '') +
-        kqHtml(P.ket_qua || KQ_OUT[key]) +
+        kqBlock('Gom nghiên cứu vào file mẫu', kqOf(P, key).thuc_hien) +
         (P.sai_lam ? '<h3>Sai lầm hay gặp</h3>' + li(P.sai_lam) : '') +
         (P.chi_bao ? '<h3>Chỉ số cần theo dõi</h3>' + li(P.chi_bao) : '') +
         (P.lightsoul ? '<h3>Áp dụng cho LIGHTSOUL</h3>' + li(P.lightsoul) : '') +
