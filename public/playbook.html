@@ -588,6 +588,16 @@ function bindNote(){
   };
 }
 // ---- Quy trình làm chi tiết của từng giai đoạn (Claude soạn từ ý đã duyệt, bạn duyệt bản cập nhật) ----
+function ruleCard(){
+  const S = D.system || {}, nodes = (S.giai_doan || []).concat(S.lop_nen || []);
+  const blocks = nodes.map(g => {
+    const R = ((D.proc || {})[g.key] || {}).quy_tac_quyet_dinh || [];
+    if (!R.length) return '';
+    return '<details class="dp"><summary>' + esc((g.so ? g.so + '. ' : '') + g.ten) + ' <span class="chip">' + R.length + ' quy tắc</span></summary><div class="dpb"><table style="margin:6px 0"><tr><th style="width:38%">Nếu</th><th>Thì</th><th style="width:22%">Căn cứ</th></tr>' +
+      R.map(r => '<tr><td>' + esc(r.neu) + '</td><td>' + esc(r.thi) + '</td><td class="muted">' + esc(r.nguon || '') + '</td></tr>').join('') + '</table></div></details>';
+  }).join('');
+  return blocks ? '<div class="card"><h2>Quy tắc quyết định</h2><div class="muted" style="margin-bottom:6px">Gặp tình huống nào thì làm gì, gom từ quy trình của từng giai đoạn. Bấm tên giai đoạn để mở.</div>' + blocks + '</div>' : '';
+}
 function qtBody(Q){
   const ul = a => (a && a.length) ? '<ul style="margin:4px 0 8px 18px;padding:0">' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
   const steps = (Q.buoc || []).map((b, n) => '<div class="ph" style="border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#171717"><b>Bước ' + (n + 1) + '. ' + esc(b.ten) + '</b><div>' + esc(b.lam_gi) + '</div>' + (b.ket_qua ? '<div class="muted"><b>Xong thì có:</b> ' + esc(b.ket_qua) + '</div>' : '') + (b.nguon ? '<div class="muted">Căn cứ: ' + esc(b.nguon) + '</div>' : '') + '</div>').join('');
@@ -595,7 +605,6 @@ function qtBody(Q){
   const tpl = (Q.mau || []).map(m => '<details class="dp"><summary>Biểu mẫu: ' + esc(m.ten) + '</summary><div class="dpb"><pre style="white-space:pre-wrap;font:inherit;margin:0 0 8px">' + esc(m.noi_dung) + '</pre><button class="sec" data-cp="' + encodeURIComponent(m.noi_dung || '') + '">Copy biểu mẫu</button></div></details>').join('');
   return (Q.muc_tieu ? '<p style="font-size:14.5px"><b>Mục tiêu:</b> ' + esc(Q.muc_tieu) + '</p>' : '') + (Q.khi_nao ? '<div class="muted" style="margin-bottom:6px"><b>Khi nào làm:</b> ' + esc(Q.khi_nao) + '</div>' : '') +
     ((Q.dau_vao || []).length ? '<b>Cần có trước khi bắt đầu</b>' + ul(Q.dau_vao) : '') + '<b>Các bước</b>' + steps +
-    (rules ? '<h3 style="margin:12px 0 4px">Quy tắc quyết định</h3>' + rules : '') + tpl +
     ((Q.dau_ra || []).length ? '<b>Đầu ra của giai đoạn</b>' + ul(Q.dau_ra) : '') + ((Q.kiem_tra || []).length ? '<b>Tự kiểm sau khi làm</b>' + ul(Q.kiem_tra) : '') +
     ((Q.can_so_lieu_lightsoul || []).length ? '<div class="note" style="margin:8px 0"><b>Cần lấy số của LIGHTSOUL thay vì số của diễn giả:</b>' + ul(Q.can_so_lieu_lightsoul) + '</div>' : '') +
     (Q.ghi_chu_do_tin_cay ? '<div class="muted"><b>Độ tin cậy:</b> ' + esc(Q.ghi_chu_do_tin_cay) + '</div>' : '') + (Q.tu ? '<div class="muted" style="margin-top:6px">Soạn ' + when(Q.at) + ' từ ' + esc(Q.tu) + '</div>' : '');
@@ -851,6 +860,7 @@ function renderBody(){
         (EDGEN ? '' : '<div class="card"><h2>Mỗi video đứng ở đâu trong hệ thống</h2><div class="muted" style="margin-bottom:6px"><span class="p" style="color:var(--acc);font-weight:700">●</span> trọng tâm · <span style="color:#9A93C4">○</span> có đề cập. Cột 1-6 là các giai đoạn; Nền = Andromeda; Offer = offer và landing.</div>' + mx + '</div>' +
         '<div class="card"><h2>Nguyên lý xuyên suốt (lặp lại ở nhiều video)</h2>' + (S.nguyen_ly || []).map((p, n) => '<div class="ph"><b>' + (n + 1) + '. ' + esc(p.ten) + '</b><div>' + esc(p.y) + '</div><div class="muted">Xuất hiện ở: ' + (p.video || []).map(id => '<a href="#" data-vid="' + esc(id) + '">' + esc(vidTitle(id).slice(0, 48)) + '</a>').join(' · ') + '</div></div>').join('') + '</div>' +
         '<div class="card"><h2>Cây chẩn đoán khi một ad chết</h2><ol>' + (S.cay_chan_doan || []).map(s => '<li style="margin-bottom:6px"><b>' + esc(s.hoi) + '</b><div class="muted">Có: ' + esc(s.neu_co) + ' · Không: ' + esc(s.neu_khong) + '</div></li>').join('') + '</ol></div>' +
+        ruleCard() +
         '<div class="card"><h2>Từ điển và quan hệ giữa các khái niệm</h2><table><tr><th style="width:170px">Khái niệm</th><th>Nghĩa</th><th style="width:320px">Quan hệ</th></tr>' + (S.tu_dien || []).map(t => '<tr><td><b>' + esc(t.ten) + '</b></td><td>' + esc(t.nghia) + '</td><td class="muted">' + esc(t.quan_he) + '</td></tr>').join('') + '</table></div>' +
         '<div class="card"><h2>Chỗ các nguồn khác nhau hoặc khác LIGHTSOUL</h2>' + (S.mau_thuan || []).map(m => '<div class="ph"><b>' + esc(m.van_de) + '</b><div><span class="chip">Bên A</span>' + esc(m.ben_a) + '</div><div><span class="chip dup">Bên B</span>' + esc(m.ben_b) + '</div><div class="apply">' + esc(m.goi_y) + '</div></div>').join('') + '</div>');
     }
