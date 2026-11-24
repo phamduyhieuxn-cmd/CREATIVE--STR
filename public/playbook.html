@@ -191,6 +191,8 @@ button,.btn{color:#F2F2F2}button.pri{color:#0E0E0E!important}
 .stgmb .card{background:#171717!important}
 .stgmb>.card{margin-top:0;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 @keyframes stgIn{from{opacity:0}to{opacity:1}}
+.vsrc{display:inline-block;font-size:11.5px;line-height:1.5;padding:0 8px;margin:1px 2px;border-radius:99px;background:#1E1E1E;border:1px solid #333;color:#C6F432!important;text-decoration:none!important;white-space:nowrap;font-weight:600}.vsrc:hover{border-color:#C6F432}
+.ttl{margin:6px 0 12px;padding-left:20px}.ttl li{margin:5px 0;font-size:14.5px;line-height:1.55}
 </style>
 </head>
 <body>
@@ -507,7 +509,7 @@ function todayHtml(){
   let lesson = '';
   if (dow >= 1 && dow <= 6 && G[dow - 1]){
     const g = G[dow - 1], its = appr.filter(i => i.stage === g.key).slice(0, 3);
-    lesson = '<div class="card" style="border-top:4px solid ' + (SC_COL[g.key] || '#666') + '"><div class="sec-t"><h2>Bài học tối nay</h2><span class="muted">' + DAYS[dow] + '</span></div><div style="font-weight:700;font-size:16px;margin-bottom:4px">' + esc((g.so ? g.so + '. ' : '') + g.ten) + '</div><div class="muted" style="margin-bottom:8px">' + esc(g.cau_hoi || '') + '</div><p style="margin:0 0 10px;color:var(--tx2)">' + esc(g.tom_tat || '') + '</p>' +
+    lesson = '<div class="card" style="border-top:4px solid ' + (SC_COL[g.key] || '#666') + '"><div class="sec-t"><h2>Bài học tối nay</h2><span class="muted">' + DAYS[dow] + '</span></div><div style="font-weight:700;font-size:16px;margin-bottom:4px">' + esc((g.so ? g.so + '. ' : '') + g.ten) + '</div><div class="muted" style="margin-bottom:8px">' + esc(g.cau_hoi || '') + '</div><div style="margin:0 0 10px;color:var(--tx2)">' + ttHtml(g.tom_tat) + '</div>' +
       (its.length ? its.map(i => '<a class="rowlink" href="#item=' + i.id + '"><b>' + esc(i.title) + '</b><span class="muted">' + esc(String(i.summary || '').slice(0, 130)) + '</span></a>').join('') : '<p class="muted">Giai đoạn này chưa có ý nào được duyệt.</p>') +
       '<div style="margin-top:10px"><a href="#" data-stg="' + g.key + '">Mở đầy đủ giai đoạn trong Hệ thống →</a></div></div>';
   } else {
@@ -649,6 +651,21 @@ function bindQt(){
   document.querySelectorAll('[data-pd]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await api('playbook_process_decide', {key: b.dataset.pd, decision: b.dataset.d, by: NAME}); await load(); }catch(e){ alert(e.message); b.disabled = false; } });
   document.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { const t = decodeURIComponent(b.dataset.cp); try{ await navigator.clipboard.writeText(t); b.textContent = 'Đã copy'; }catch(e){ b.textContent = 'Không copy được'; } });
 }
+// Nguồn video trong chữ: {{mã video 11 ký tự}} hoặc {{mã@phút:giây}} -> nút ▶ mở YouTube đúng đoạn
+const TOK = /\{\{([\w-]{11})(?:@(\d{1,2}:\d{2}(?::\d{2})?))?\}\}/g;
+const noTok = t => String(t || '').replace(TOK, '').replace(/[ \t]+(\n|$)/g, '$1').trim();
+const tokSec = m => m ? m.split(':').reduce((a, x) => a * 60 + Number(x), 0) : 0;
+function rich(t){
+  return esc(String(t || '')).replace(TOK, (_, id, m) => {
+    const V = (D.deep || {})[id] || {}, ch = String(V.kenh || 'Video').split(' ').slice(0, 2).join(' ');
+    return '<a class="vsrc" href="https://www.youtube.com/watch?v=' + id + (m ? '&t=' + tokSec(m) + 's' : '') + '" target="_blank" rel="noopener" title="' + esc((V.tieu_de || id) + (m ? ' · từ ' + m : ' · đầu video')) + '">▶ ' + esc(ch) + (m ? ' ' + m : '') + '</a>';
+  });
+}
+function ttHtml(t){
+  const L = String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
+  if (L.length < 2) return '<p style="font-size:14.5px">' + rich(L[0] || '') + '</p>';
+  return '<ul class="ttl">' + L.map(x => '<li>' + rich(x.replace(/^[-•*]\s*/, '')) + '</li>').join('') + '</ul>';
+}
 // Sửa tay nội dung bản đồ hệ thống (giai đoạn và phần chung)
 let EDSTG = '', EDGEN = false;
 const edLines = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
@@ -660,10 +677,11 @@ const edLock = on => '<label style="display:block;margin:12px 0"><input type="ch
 const edBtns = () => '<div style="margin-top:10px"><button class="pri" id="ed_save">Lưu</button> <button class="sec" id="ed_cancel">Huỷ</button> <span class="muted" id="ed_msg"></span></div>';
 function stEditHtml(g){
   const P = g.phan_tich || {};
-  return '<div class="card" id="stgdetail" style="border-top:5px solid ' + (SC_COL[g.key] || '#666') + '"><h2>Sửa: ' + esc((g.so ? g.so + '. ' : '') + g.ten) + '</h2><div class="muted">Mỗi dòng là một ý. Để trống một ô thì mục đó bị ẩn.</div>' +
+  return '<div class="card" id="stgdetail" style="border-top:5px solid ' + (SC_COL[g.key] || '#666') + '"><h2>Sửa: ' + esc((g.so ? g.so + '. ' : '') + g.ten) + '</h2><div class="muted">Mỗi dòng là một ý. Để trống một ô thì mục đó bị ẩn. Nguồn video ghi dạng {{mã video@phút:giây}}, trang tự đổi thành nút ▶.</div>' +
     edIn('ed_ten', 'Tên giai đoạn', g.ten) + (g.so ? edIn('ed_ch', 'Câu hỏi của giai đoạn', g.cau_hoi) : '') +
     edTa('ed_tt', 'Tóm tắt', g.tom_tat, 8) + edTa('ed_yc', 'Ý chính', P.y_chinh, 3) +
     edTa('ed_nl', 'Nguyên lý cần nắm', edRows(P.nguyen_ly, ['ten', 'y']), 5, 'mỗi dòng: Tên | giải thích') +
+    (((P.ket_qua || KQ_OUT[g.key] || {}).ket_qua || {}).nhom ? '' : edTa('ed_kq', 'Kết quả đầu ra', (((P.ket_qua || KQ_OUT[g.key] || {}).ket_qua || {}).muc || []).join('\n'), 5, 'mỗi dòng một thứ phải có khi xong giai đoạn')) +
     edTa('ed_cl', 'Cách làm, theo thứ tự', (P.cach_lam || []).join('\n'), 6, 'mỗi dòng một bước') +
     edTa('ed_sl', 'Sai lầm hay gặp', (P.sai_lam || []).join('\n'), 4) + edTa('ed_cb', 'Chỉ số cần theo dõi', (P.chi_bao || []).join('\n'), 3) +
     edTa('ed_ls', 'Áp dụng cho LIGHTSOUL', (P.lightsoul || []).join('\n'), 4) + edTa('ed_ly', 'Lưu ý, cần kiểm chứng', (P.luu_y || []).join('\n'), 3) +
@@ -714,6 +732,7 @@ function bindEdit(){
     const P = g.phan_tich = g.phan_tich || {}, setL = (k, id) => { const a = edLines(val(id)); if (a.length) P[k] = a; else delete P[k]; };
     P.y_chinh = val('ed_yc'); if (!P.y_chinh) delete P.y_chinh;
     const nl = edParse(val('ed_nl'), ['ten', 'y']); if (nl.length) P.nguyen_ly = nl; else delete P.nguyen_ly;
+    if ($('ed_kq')){ const kq = edLines(val('ed_kq')), KB = JSON.parse(JSON.stringify(P.ket_qua || KQ_OUT[EDSTG] || {})); if (kq.length || KB.ket_qua){ KB.ket_qua = Object.assign({mo_dau: 'Xong giai đoạn này phải có:'}, KB.ket_qua, {muc: kq}); if (!kq.length) delete KB.ket_qua; P.ket_qua = KB; } }
     setL('cach_lam', 'ed_cl'); setL('sai_lam', 'ed_sl'); setL('chi_bao', 'ed_cb'); setL('lightsoul', 'ed_ls'); setL('luu_y', 'ed_ly');
     g.lockAuto = lock; g.editedAt = Date.now(); g.editedBy = NAME;
   });
@@ -780,10 +799,10 @@ function renderBody(){
     const S = D.system;
     if (!S){ v.innerHTML = '<div class="card"><p class="muted">Chưa có bản đồ hệ thống. Nhắn Claude "dựng bản đồ hệ thống".</p></div>'; }
     else {
-      const G = S.giai_doan || [], LN = S.lop_nen || [], vl = videoList(), li = a => (a && a.length) ? '<ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
-      const yc = t => '<div class="apply" style="background:#1E1E1E;border-left:4px solid #6b4fb3"><b>Ý chính:</b> ' + esc(t || '') + '</div>';
+      const G = S.giai_doan || [], LN = S.lop_nen || [], vl = videoList(), li = a => (a && a.length) ? '<ul>' + a.map(x => '<li>' + rich(x) + '</li>').join('') + '</ul>' : '';
+      const yc = t => '<div class="apply" style="background:#1E1E1E;border-left:4px solid #6b4fb3"><b>Ý chính:</b> ' + rich(t || '') + '</div>';
       const kqBlock = (title, K) => !K ? '' : '<h3>' + esc(title) + '</h3>' + (K.mo_dau ? '<p>' + esc(K.mo_dau) + '</p>' : '') +
-        (K.muc ? '<ol>' + K.muc.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '') +
+        (K.muc ? '<ol>' + K.muc.map(x => '<li>' + rich(x) + '</li>').join('') + '</ol>' : '') +
         (K.nhom ? K.nhom.map(g => '<p style="margin:10px 0 4px"><b>' + esc(g.ten) + '</b></p><ol start="' + (g.bat_dau || 1) + '">' + g.cau.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>').join('') : '') +
         (K.y_chinh ? yc(K.y_chinh) : '') +
         (K.tieu_chi ? '<p style="margin:10px 0 4px"><b>Tiêu chí xong</b></p><ul style="list-style:none;padding-left:4px">' + K.tieu_chi.map(x => '<li>☐ ' + esc(x) + '</li>').join('') + '</ul>' : '') +
@@ -791,9 +810,9 @@ function renderBody(){
         (K.link ? '<p><a class="btn" href="' + esc(K.link.url || '#') + '" target="_blank" rel="noopener" style="display:inline-block;padding:8px 16px;border-radius:999px;background:#C6F432;color:#0E0E0E;font-weight:600;text-decoration:none">' + esc(K.link.text) + '</a></p>' : '');
       const kqOf = (P, key) => P.ket_qua || KQ_OUT[key] || {};
       const pa = (P, key) => !P ? '' : yc(P.y_chinh) +
-        (P.nguyen_ly && P.nguyen_ly.length ? '<h3>Nguyên lý cần nắm</h3><ul>' + P.nguyen_ly.map(x => '<li><b>' + esc(x.ten) + '.</b> ' + esc(x.y) + '</li>').join('') + '</ul>' : '') +
+        (P.nguyen_ly && P.nguyen_ly.length ? '<h3>Nguyên lý cần nắm</h3><ul>' + P.nguyen_ly.map(x => '<li><b>' + esc(x.ten) + '.</b> ' + rich(x.y) + '</li>').join('') + '</ul>' : '') +
         kqBlock('Kết quả đầu ra', kqOf(P, key).ket_qua) +
-        (P.cach_lam ? '<h3>Cách làm, theo thứ tự</h3><ol>' + P.cach_lam.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '') +
+        (P.cach_lam ? '<h3>Cách làm, theo thứ tự</h3><ol>' + P.cach_lam.map(x => '<li>' + rich(x) + '</li>').join('') + '</ol>' : '') +
         kqBlock('Gom nghiên cứu vào file mẫu', kqOf(P, key).thuc_hien) +
         (P.sai_lam ? '<h3>Sai lầm hay gặp</h3>' + li(P.sai_lam) : '') +
         (P.chi_bao ? '<h3>Chỉ số cần theo dõi</h3>' + li(P.chi_bao) : '') +
@@ -811,9 +830,9 @@ function renderBody(){
       if (cur && EDSTG === cur.key) detail = stEditHtml(cur);
       else if (cur){
         const its = stI(cur.key), vs = stV(cur.key), nx = (S.noi || []).find(e => e.tu === cur.key);
-        detail = '<div class="card" id="stgdetail" style="border-top:5px solid ' + SC_COL[cur.key] + '"><h2 style="display:flex;justify-content:space-between;gap:10px;align-items:center">' + esc((cur.so ? cur.so + '. ' : '') + cur.ten) + ' <button class="sec" data-edstg="' + esc(cur.key) + '">Sửa giai đoạn này</button></h2>' + (cur.editedAt ? '<div class="muted" style="margin-bottom:6px">Sửa tay ' + dmy(cur.editedAt) + (cur.editedBy ? ' bởi ' + esc(cur.editedBy) : '') + (cur.lockAuto !== false ? ' · không tự cập nhật đè' : '') + '</div>' : '') + (cur.cau_hoi ? '<div class="muted" style="margin-bottom:6px">Câu hỏi của giai đoạn: <b>' + esc(cur.cau_hoi) + '</b></div>' : '') + '<p style="font-size:14.5px">' + esc(cur.tom_tat) + '</p>' +
+        detail = '<div class="card" id="stgdetail" style="border-top:5px solid ' + SC_COL[cur.key] + '"><h2 style="display:flex;justify-content:space-between;gap:10px;align-items:center">' + esc((cur.so ? cur.so + '. ' : '') + cur.ten) + ' <button class="sec" data-edstg="' + esc(cur.key) + '">Sửa giai đoạn này</button></h2>' + (cur.editedAt ? '<div class="muted" style="margin-bottom:6px">Sửa tay ' + dmy(cur.editedAt) + (cur.editedBy ? ' bởi ' + esc(cur.editedBy) : '') + (cur.lockAuto !== false ? ' · không tự cập nhật đè' : '') + '</div>' : '') + (cur.cau_hoi ? '<div class="muted" style="margin-bottom:6px">Câu hỏi của giai đoạn: <b>' + esc(cur.cau_hoi) + '</b></div>' : '') + ttHtml(cur.tom_tat) +
           pa(cur.phan_tich, cur.key) + qtHtml(cur) +
-          (cur.dau_ra ? '<div class="apply"><b>Đầu ra của giai đoạn:</b> ' + esc(cur.dau_ra) + '</div>' : '') +
+          (cur.dau_ra ? '<div class="apply"><b>Đầu ra của giai đoạn:</b> ' + rich(cur.dau_ra) + '</div>' : '') +
           (nx ? '<div class="muted" style="margin:8px 0">Nối tới bước tiếp: <b>' + esc(nm(nx.den)) + '</b> (' + esc(nx.nhan) + ')</div>' : '') +
           (cur.skills ? '<div style="margin:8px 0"><b>Skill hiện có liên quan:</b> ' + cur.skills.map(s => '<span class="chip">' + esc(s) + '</span>').join('') + '</div>' : '') +
           '<h3>Video nói về giai đoạn này (' + vs.length + ')</h3><ul>' + vs.map(x => { const V = (D.deep || {})[x.id] || {}; return '<li><a href="#" data-vid="' + esc(x.id) + '">' + esc(x.src.title || x.id) + '</a> <span class="muted">· ' + esc(x.src.channel || '') + (V.giai_doan === cur.key ? ' · trọng tâm' : '') + '</span></li>'; }).join('') + '</ul>' +
@@ -827,7 +846,7 @@ function renderBody(){
       const sgCard = pend.length ? '<div class="card" style="border:2px solid var(--acc2)"><h2>Đề xuất bổ sung từ video vừa học (' + pend.length + ')</h2><div class="muted" style="margin-bottom:8px">Claude gợi ý thêm vào phân tích giai đoạn hoặc báo mâu thuẫn mới. Duyệt thì ý được ghi thẳng vào bản đồ; bỏ thì không đổi gì.</div>' + pend.map(x => '<div class="ph"><span class="chip">' + esc(SGL[x.loai] || x.loai) + '</span>' + (x.stage ? stgChip(x.stage) : '') + '<b> ' + esc(x.ten || '') + '</b><div>' + esc(x.loai === 'mau_thuan' ? 'A: ' + x.ben_a + ' | B: ' + x.ben_b + ' | Gợi ý: ' + x.goi_y : x.y) + '</div><div class="muted">Từ video: ' + esc(x.video || '') + '</div><div style="margin-top:6px"><button class="pri" data-sg="' + esc(x.id) + '" data-d="approve">Duyệt, ghi vào bản đồ</button> <button data-sg="' + esc(x.id) + '" data-d="reject">Bỏ</button></div></div>').join('') + '</div>' : '';
       v.innerHTML = sgCard + (EDGEN ? genEditHtml(S) : '') + '<div class="card"><h2 style="display:flex;justify-content:space-between;gap:10px;align-items:center">' + esc(S.tieu_de) + (EDGEN ? '' : ' <button class="sec" id="edgen">Sửa phần chung</button>') + '</h2><p style="font-size:14.5px">' + esc(S.mo_ta) + '</p><div class="apply"><b>Công thức của một ad:</b> ' + esc(S.cong_thuc) + '<div class="muted" style="margin-top:4px">' + esc(S.cong_thuc_giai_thich) + '</div></div></div>' +
         '<div class="card"><h2>Vòng lặp 6 giai đoạn</h2><div class="muted">Bấm vào một giai đoạn để xem tóm tắt, video và các ý thuộc về nó. Mũi tên là hướng đi của kiến thức; giai đoạn 6 quay về giai đoạn 1.</div>' + (Object.keys(D.proc || {}).length ? '' : '<div class="note" style="margin:8px 0">Chưa có Quy trình làm chi tiết cho các giai đoạn. <button class="pri" data-pb="">Soạn quy trình cho tất cả giai đoạn</button> <span class="muted" data-pbm></span></div>') + (Object.keys(D.procDraft || {}).length ? '<div class="note" style="margin:8px 0;border-color:var(--acc2)">Có ' + Object.keys(D.procDraft).length + ' bản quy trình mới đề xuất, mở giai đoạn tương ứng để duyệt.</div>' : '') + diagram +
-        LN.map(l => '<div class="layer" data-stg="' + l.key + '" style="border-left:6px solid ' + SC_COL[l.key] + '"><b>' + esc(l.ten) + '</b> <span class="muted">· ' + stV(l.key).length + ' video · ' + stI(l.key).length + ' ý</span><div class="muted">' + esc(l.tom_tat) + '</div></div>').join('') +
+        LN.map(l => '<div class="layer" data-stg="' + l.key + '" style="border-left:6px solid ' + SC_COL[l.key] + '"><b>' + esc(l.ten) + '</b> <span class="muted">· ' + stV(l.key).length + ' video · ' + stI(l.key).length + ' ý</span><div class="muted">' + esc(noTok(l.tom_tat).replace(/\n+/g, ' ')) + '</div></div>').join('') +
         '<h3>Cách các bước nối nhau</h3><ol>' + (S.noi || []).map(e => '<li><b>' + esc(nm(e.tu)) + ' → ' + esc(nm(e.den)) + ':</b> ' + esc(e.nhan) + '</li>').join('') + '</ol>' + (un ? '<div class="muted">' + un + ' ý chưa được gán giai đoạn (ý mới thêm).</div>' : '') + '</div>' + (detail ? '<div class="stgm" id="stgm"><div class="stgmb"><div class="stgmh"><button class="sec" id="stgx" title="Đóng (Esc)">✕ Đóng</button></div>' + detail + '</div></div>' : '') +
         (EDGEN ? '' : '<div class="card"><h2>Mỗi video đứng ở đâu trong hệ thống</h2><div class="muted" style="margin-bottom:6px"><span class="p" style="color:var(--acc);font-weight:700">●</span> trọng tâm · <span style="color:#9A93C4">○</span> có đề cập. Cột 1-6 là các giai đoạn; Nền = Andromeda; Offer = offer và landing.</div>' + mx + '</div>' +
         '<div class="card"><h2>Nguyên lý xuyên suốt (lặp lại ở nhiều video)</h2>' + (S.nguyen_ly || []).map((p, n) => '<div class="ph"><b>' + (n + 1) + '. ' + esc(p.ten) + '</b><div>' + esc(p.y) + '</div><div class="muted">Xuất hiện ở: ' + (p.video || []).map(id => '<a href="#" data-vid="' + esc(id) + '">' + esc(vidTitle(id).slice(0, 48)) + '</a>').join(' · ') + '</div></div>').join('') + '</div>' +
@@ -908,7 +927,7 @@ function searchAll(){
   (D.items || []).forEach(i => { const s = i.source || {}, txt = [i.title, i.summary, flat(i.points), i.matchNote, i.applyForLightsoul].join(' '); if (ok(txt, s.channel || '', i.stage)) out.push({t: 'Ý', stage: i.stage, ch: s.channel || '', title: i.title, body: i.summary, vid: vidOf(s.url) || '', st: i.status}); });
   Object.values(D.deep || {}).forEach(v => { const txt = [v.tieu_de, v.tom_tat, flat(v.bai_hoc), flat(v.sai_lam), flat(v.ap_dung), flat(v.thuat_ngu)].join(' '); if (ok(txt, v.kenh || '', v.giai_doan)) out.push({t: 'Video', stage: v.giai_doan, ch: v.kenh || '', title: v.tieu_de, body: v.tom_tat, vid: v.id}); });
   const S = D.system; if (S) (S.giai_doan || []).concat(S.lop_nen || []).forEach(g => { const P = g.phan_tich || {}, pcs = [].concat((P.nguyen_ly || []).map(x => x.ten + ': ' + x.y), P.cach_lam || [], P.sai_lam || [], P.chi_bao || [], P.lightsoul || [], P.luu_y || []), txt = [g.ten, g.tom_tat, pcs.join(' ')].join(' ');
-    if (ok(txt, '', g.key)){ const m = q ? pcs.filter(x => x.toLowerCase().includes(q)) : pcs; out.push({t: 'Giai đoạn', stage: g.key, ch: '', title: (g.so ? g.so + '. ' : '') + g.ten, body: (m.length ? m : [g.tom_tat]).slice(0, 3).join(' · '), key: g.key}); } });
+    if (ok(txt, '', g.key)){ const m = q ? pcs.filter(x => x.toLowerCase().includes(q)) : pcs; out.push({t: 'Giai đoạn', stage: g.key, ch: '', title: (g.so ? g.so + '. ' : '') + g.ten, body: (m.length ? m : [g.tom_tat]).slice(0, 3).map(noTok).join(' · '), key: g.key}); } });
   return out;
 }
 function searchHtml(){

@@ -947,7 +947,7 @@ export default async (req) => {
       }
       if (b.action === "playbook_system_put") {
         const t = JSON.stringify(b.system || {});
-        if (t.length > 60000) return json({ error: "Bản đồ quá dài" }, 400);
+        if (t.length > 150000) return json({ error: "Bản đồ quá dài" }, 400);
         await pb.setJSON("system", Object.assign({}, b.system, { updatedAt: now }));
         return json({ ok: true });
       }
@@ -1024,6 +1024,16 @@ export default async (req) => {
           if (!(r.status === 202 || r.ok)) return json({ error: "Không gọi được hàm soạn quy trình (mã " + r.status + ")" }, 500);
         } catch (e) { return json({ error: e.message }, 500); }
         return json({ ok: true, started: true });
+      }
+      if (b.action === "playbook_process_put") {
+        // sửa tay quy trình một giai đoạn; bản cũ lưu ở proc_prev/<key> để khôi phục
+        const key = S(b.key, 20).replace(/[^a-z_]/g, "");
+        if (!key || !b.proc || typeof b.proc !== "object" || !Array.isArray(b.proc.buoc)) return json({ error: "Thiếu key hoặc quy trình" }, 400);
+        if (JSON.stringify(b.proc).length > 60000) return json({ error: "Quy trình quá dài" }, 400);
+        const old = await pb.get("proc/" + key, { type: "json" });
+        if (old) await pb.setJSON("proc_prev/" + key, old);
+        await pb.setJSON("proc/" + key, Object.assign({}, b.proc, { suaTay: S(b.by, 40), suaLuc: now }));
+        return json({ ok: true });
       }
       if (b.action === "playbook_process_decide") {
         const key = S(b.key, 20).replace(/[^a-z_]/g, "");
