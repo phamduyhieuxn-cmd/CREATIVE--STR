@@ -679,10 +679,10 @@ export async function rebuildSystem(stamp) {
   const ok = (s, old) => typeof s === "string" && s.trim().length > 20 && s.length < 2500 && s.length < (String(old || "").length || 400) * 2.5 + 200;
   const next = JSON.parse(JSON.stringify(sys));
   let changed = 0;
-  for (const k of ["tieu_de", "mo_ta", "cong_thuc_giai_thich"]) if (ok(d[k], sys[k]) && d[k].trim() !== String(sys[k] || "").trim()) { next[k] = d[k].trim(); changed++; }
+  if (!sys.lockAuto) for (const k of ["tieu_de", "mo_ta", "cong_thuc_giai_thich"]) if (ok(d[k], sys[k]) && d[k].trim() !== String(sys[k] || "").trim()) { next[k] = d[k].trim(); changed++; }
   for (const lst of ["giai_doan", "lop_nen"]) for (const g of (d[lst] || [])) {
     const n = (next[lst] || []).find((x) => x.key === g.key);
-    if (n && ok(g.tom_tat, n.tom_tat) && g.tom_tat.trim() !== String(n.tom_tat || "").trim()) { n.tom_tat = g.tom_tat.trim(); changed++; }
+    if (n && !n.lockAuto && ok(g.tom_tat, n.tom_tat) && g.tom_tat.trim() !== String(n.tom_tat || "").trim()) { n.tom_tat = g.tom_tat.trim(); changed++; }
   }
   if (!changed) { await pb.setJSON("sys/last", { at: Date.now(), ok: true, changed: 0 }); return { ok: true, changed: 0 }; }
   await pb.setJSON("system_prev", sys); // bản trước, để khôi phục được
