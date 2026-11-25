@@ -818,11 +818,11 @@ function renderBody(){
         (K.ket ? '<p>' + esc(K.ket) + '</p>' : '') +
         (K.link ? '<p><a class="btn" href="' + esc(K.link.url || '#') + '" target="_blank" rel="noopener" style="display:inline-block;padding:8px 16px;border-radius:999px;background:#C6F432;color:#0E0E0E;font-weight:600;text-decoration:none">' + esc(K.link.text) + '</a></p>' : '');
       const kqOf = (P, key) => P.ket_qua || KQ_OUT[key] || {};
-      const pa = (P, key) => !P ? '' : kqBlock('Kết quả đầu ra', kqOf(P, key).ket_qua) +
+      const pa = (P, key, mid) => !P ? (mid || '') : kqBlock('Kết quả đầu ra', kqOf(P, key).ket_qua) +
         (P.cach_lam ? '<h3>Cách làm, theo thứ tự</h3><ol>' + P.cach_lam.map(x => '<li>' + rich(x) + '</li>').join('') + '</ol>' : '') +
-        yc(P.y_chinh) +
+        yc(P.y_chinh) + (mid || '') +
         kqBlock('Gom nghiên cứu vào file mẫu', kqOf(P, key).thuc_hien) +
-        (P.nguyen_ly && P.nguyen_ly.length ? '<h3>Nguyên lý cần nắm</h3><ul>' + P.nguyen_ly.map(x => '<li><b>' + esc(x.ten) + '.</b> ' + rich(x.y) + '</li>').join('') + '</ul>' : '') +
+        (P.nguyen_ly && P.nguyen_ly.length ? '<details class="dp"><summary>Nguyên lý cần nắm (' + P.nguyen_ly.length + ')</summary><div class="dpb"><ul>' + P.nguyen_ly.map(x => '<li><b>' + esc(x.ten) + '.</b> ' + rich(x.y) + '</li>').join('') + '</ul></div></details>' : '') +
         (P.sai_lam ? '<h3>Sai lầm hay gặp</h3>' + li(P.sai_lam) : '') +
         (P.chi_bao ? '<h3>Chỉ số cần theo dõi</h3>' + li(P.chi_bao) : '') +
         (P.lightsoul ? '<h3>Áp dụng cho LIGHTSOUL</h3>' + li(P.lightsoul) : '') +
@@ -840,7 +840,7 @@ function renderBody(){
       else if (cur){
         const its = stI(cur.key), vs = stV(cur.key), nx = (S.noi || []).find(e => e.tu === cur.key);
         detail = '<div class="card" id="stgdetail" style="border-top:5px solid ' + SC_COL[cur.key] + '"><h2 style="display:flex;justify-content:space-between;gap:10px;align-items:center">' + esc((cur.so ? cur.so + '. ' : '') + cur.ten) + ' <button class="sec" data-edstg="' + esc(cur.key) + '">Sửa giai đoạn này</button></h2>' + (cur.editedAt ? '<div class="muted" style="margin-bottom:6px">Sửa tay ' + dmy(cur.editedAt) + (cur.editedBy ? ' bởi ' + esc(cur.editedBy) : '') + (cur.lockAuto !== false ? ' · không tự cập nhật đè' : '') + '</div>' : '') + (cur.cau_hoi ? '<div class="muted" style="margin-bottom:6px">Câu hỏi của giai đoạn: <b>' + esc(cur.cau_hoi) + '</b></div>' : '') + ttHtml(cur.tom_tat) +
-          pa(cur.phan_tich, cur.key) + qtHtml(cur) +
+          pa(cur.phan_tich, cur.key, qtHtml(cur)) +
           (cur.dau_ra ? '<div class="apply"><b>Đầu ra của giai đoạn:</b> ' + rich(cur.dau_ra) + '</div>' : '') +
           (nx ? '<div class="muted" style="margin:8px 0">Nối tới bước tiếp: <b>' + esc(nm(nx.den)) + '</b> (' + esc(nx.nhan) + ')</div>' : '') +
           (cur.skills ? '<div style="margin:8px 0"><b>Skill hiện có liên quan:</b> ' + cur.skills.map(s => '<span class="chip">' + esc(s) + '</span>').join('') + '</div>' : '') +
