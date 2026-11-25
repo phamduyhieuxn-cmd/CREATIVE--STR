@@ -193,6 +193,22 @@ button,.btn{color:#F2F2F2}button.pri{color:#0E0E0E!important}
 @keyframes stgIn{from{opacity:0}to{opacity:1}}
 .vsrc{display:inline-block;font-size:11.5px;line-height:1.5;padding:0 8px;margin:1px 2px;border-radius:99px;background:#1E1E1E;border:1px solid #333;color:#C6F432!important;text-decoration:none!important;white-space:nowrap;font-weight:600}.vsrc:hover{border-color:#C6F432}
 .ttl{margin:6px 0 12px;padding-left:20px}.ttl li{margin:5px 0;font-size:14.5px;line-height:1.55}
+.loop{margin:18px 0 22px}
+.lp-row{display:flex;align-items:stretch}
+.lp-nd{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px;border-top:4px solid var(--c)!important;border-radius:14px!important;padding:14px 14px 12px!important}
+.lp-top{display:flex;align-items:center;gap:8px}
+.lp-nd .no{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;margin:0;padding:0}
+.lp-k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8A8A8A;font-weight:700}
+.lp-t{font-size:15px;line-height:1.35;color:#F2F2F2}
+.lp-q{font-size:12.5px;line-height:1.5;color:#A8A8A8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lp-c{margin-top:auto;padding-top:4px}
+.lp-ar{flex:0 0 28px;position:relative}
+.lp-ar::before{content:'';position:absolute;left:4px;right:8px;top:50%;height:2px;background:#C6F432;opacity:.6}
+.lp-ar::after{content:'';position:absolute;right:5px;top:50%;width:8px;height:8px;border-top:2px solid #C6F432;border-right:2px solid #C6F432;transform:translateY(-50%) rotate(45deg)}
+.lp-back{position:relative;height:30px;margin:0 calc((100% - (var(--n) - 1) * 28px) / (2 * var(--n)));border:2px dashed rgba(198,244,50,.45);border-top:0;border-radius:0 0 18px 18px}
+.lp-back::before{content:'';position:absolute;left:-8px;top:-11px;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:10px solid #C6F432}
+.lp-back span{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);background:#171717;padding:0 12px;font-size:12.5px;font-weight:700;color:#C6F432;white-space:nowrap}
+@media(max-width:900px){.lp-row{flex-direction:column}.lp-ar{flex-basis:26px}.lp-ar::before{left:50%;right:auto;top:3px;bottom:8px;width:2px;height:auto}.lp-ar::after{left:50%;right:auto;top:auto;bottom:5px;transform:translateX(-50%) rotate(135deg)}.lp-back{height:auto;margin:12px 0 0;border:0}.lp-back::before{display:none}.lp-back span{position:static;transform:none;display:block;text-align:center;background:none;white-space:normal}}
 </style>
 </head>
 <body>
@@ -860,7 +876,8 @@ function renderBody(){
       const stI = k => { const ks = gKeys(k); return D.items.filter(i => ks.includes(i.stage)); };
       const node = g => '<div class="nd' + (STG === g.key ? ' on' : '') + '" data-stg="' + g.key + '" style="border-top:5px solid ' + SC_COL[g.key] + '"><div class="no">' + g.so + '</div> <b>' + esc(g.ten) + '</b><div class="muted">' + esc(g.cau_hoi) + '</div><div style="margin-top:6px"><span class="chip">' + stV(g.key).length + ' video</span><span class="chip">' + stI(g.key).length + ' ý</span></div></div>';
       const ar = t => '<div class="ar">' + t + '</div>';
-      const diagram = G.length === 6 ? '<div class="flow">' + node(G[0]) + ar('→') + node(G[1]) + ar('→') + node(G[2]) + '<div class="ar" title="Bài học quay về bước 1">↑</div><div></div><div></div><div></div><div class="ar">↓</div>' + node(G[5]) + ar('←') + node(G[4]) + ar('←') + node(G[3]) + '</div>' : G.length === 5 ? '<div class="flow">' + node(G[0]) + ar('→') + node(G[1]) + ar('→') + node(G[2]) + '<div class="ar" title="Bài học quay về bước 1">↑</div><div></div><div></div><div></div><div class="ar">↓</div><div class="ar" style="font-size:13px;font-weight:600">về bước 1</div>' + ar('←') + node(G[4]) + ar('←') + node(G[3]) + '</div>' : '';
+      const lnode = g => '<div class="nd lp-nd' + (STG === g.key ? ' on' : '') + '" data-stg="' + g.key + '" style="--c:' + (SC_COL[g.key] || '#666') + '"><div class="lp-top"><span class="no">' + g.so + '</span><span class="lp-k">Giai đoạn ' + g.so + '</span></div><b class="lp-t">' + esc(g.ten) + '</b><div class="lp-q" title="' + esc(g.cau_hoi || '') + '">' + esc(g.cau_hoi || '') + '</div><div class="lp-c"><span class="chip">' + stV(g.key).length + ' video</span><span class="chip">' + stI(g.key).length + ' ý</span></div></div>';
+      const diagram = G.length ? '<div class="loop" style="--n:' + G.length + '"><div class="lp-row">' + G.map(lnode).join('<div class="lp-ar" aria-hidden="true"></div>') + '</div><div class="lp-back"><span>↺ Bài học và ô trống quay về bước 1</span></div></div>' : '';
       const nm = k => { const g = G.find(x => x.key === k); return g ? g.so + '. ' + g.ten : k; };
       const cur = STG ? (G.find(x => x.key === STG) || LN.find(x => x.key === STG)) : null;
       let detail = '';
@@ -886,7 +903,7 @@ function renderBody(){
         '<div class="card"><h2>Vòng lặp ' + G.length + ' giai đoạn</h2><div class="muted">Bấm vào một giai đoạn để xem tóm tắt, video và các ý thuộc về nó. Mũi tên là hướng đi của kiến thức; giai đoạn ' + G.length + ' quay về giai đoạn 1.</div>' + (Object.keys(D.proc || {}).length ? '' : '<div class="note" style="margin:8px 0">Chưa có Quy trình làm chi tiết cho các giai đoạn. <button class="pri" data-pb="">Soạn quy trình cho tất cả giai đoạn</button> <span class="muted" data-pbm></span></div>') + (Object.keys(D.procDraft || {}).length ? '<div class="note" style="margin:8px 0;border-color:var(--acc2)">Có ' + Object.keys(D.procDraft).length + ' bản quy trình mới đề xuất, mở giai đoạn tương ứng để duyệt.</div>' : '') + diagram +
         LN.map(l => '<div class="layer" data-stg="' + l.key + '" style="border-left:6px solid ' + SC_COL[l.key] + '"><b>' + esc(l.ten) + '</b> <span class="muted">· ' + stV(l.key).length + ' video · ' + stI(l.key).length + ' ý</span><div class="muted">' + esc(noTok(l.tom_tat).replace(/\n+/g, ' ')) + '</div></div>').join('') +
         '<h3>Cách các bước nối nhau</h3><ol>' + (S.noi || []).map(e => '<li><b>' + esc(nm(e.tu)) + ' → ' + esc(nm(e.den)) + ':</b> ' + esc(e.nhan) + '</li>').join('') + '</ol>' + (un ? '<div class="muted">' + un + ' ý chưa được gán giai đoạn (ý mới thêm).</div>' : '') + '</div>' + (detail ? '<div class="stgm" id="stgm"><div class="stgmb"><div class="stgmh"><button class="sec" id="stgx" title="Đóng (Esc)">✕ Đóng</button></div>' + detail + '</div></div>' : '') +
-        (EDGEN ? '' : '<div class="card"><h2>Mỗi video đứng ở đâu trong hệ thống</h2><div class="muted" style="margin-bottom:6px"><span class="p" style="color:var(--acc);font-weight:700">●</span> trọng tâm · <span style="color:#9A93C4">○</span> có đề cập. Cột 1-6 là các giai đoạn; Nền = Andromeda; Offer = offer và landing.</div>' + mx + '</div>' +
+        (EDGEN ? '' : '<div class="card"><h2>Mỗi video đứng ở đâu trong hệ thống</h2><div class="muted" style="margin-bottom:6px"><span class="p" style="color:var(--acc);font-weight:700">●</span> trọng tâm · <span style="color:#9A93C4">○</span> có đề cập. Cột 1-' + G.length + ' là các giai đoạn; Nền = Andromeda; Offer = offer và landing.</div>' + mx + '</div>' +
         '<div class="card"><h2>Nguyên lý xuyên suốt (lặp lại ở nhiều video)</h2>' + (S.nguyen_ly || []).map((p, n) => '<div class="ph"><b>' + (n + 1) + '. ' + esc(p.ten) + '</b><div>' + esc(p.y) + '</div><div class="muted">Xuất hiện ở: ' + (p.video || []).map(id => '<a href="#" data-vid="' + esc(id) + '">' + esc(vidTitle(id).slice(0, 48)) + '</a>').join(' · ') + '</div></div>').join('') + '</div>' +
         '<div class="card"><h2>Cây chẩn đoán khi một ad chết</h2><ol>' + (S.cay_chan_doan || []).map(s => '<li style="margin-bottom:6px"><b>' + esc(s.hoi) + '</b><div class="muted">Có: ' + esc(s.neu_co) + ' · Không: ' + esc(s.neu_khong) + '</div></li>').join('') + '</ol></div>' +
         ruleCard() +
