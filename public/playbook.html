@@ -818,11 +818,11 @@ function renderBody(){
         (K.ket ? '<p>' + esc(K.ket) + '</p>' : '') +
         (K.link ? '<p><a class="btn" href="' + esc(K.link.url || '#') + '" target="_blank" rel="noopener" style="display:inline-block;padding:8px 16px;border-radius:999px;background:#C6F432;color:#0E0E0E;font-weight:600;text-decoration:none">' + esc(K.link.text) + '</a></p>' : '');
       const kqOf = (P, key) => P.ket_qua || KQ_OUT[key] || {};
-      const pa = (P, key) => !P ? '' : yc(P.y_chinh) +
-        (P.nguyen_ly && P.nguyen_ly.length ? '<h3>Nguyên lý cần nắm</h3><ul>' + P.nguyen_ly.map(x => '<li><b>' + esc(x.ten) + '.</b> ' + rich(x.y) + '</li>').join('') + '</ul>' : '') +
-        kqBlock('Kết quả đầu ra', kqOf(P, key).ket_qua) +
+      const pa = (P, key) => !P ? '' : kqBlock('Kết quả đầu ra', kqOf(P, key).ket_qua) +
         (P.cach_lam ? '<h3>Cách làm, theo thứ tự</h3><ol>' + P.cach_lam.map(x => '<li>' + rich(x) + '</li>').join('') + '</ol>' : '') +
+        yc(P.y_chinh) +
         kqBlock('Gom nghiên cứu vào file mẫu', kqOf(P, key).thuc_hien) +
+        (P.nguyen_ly && P.nguyen_ly.length ? '<h3>Nguyên lý cần nắm</h3><ul>' + P.nguyen_ly.map(x => '<li><b>' + esc(x.ten) + '.</b> ' + rich(x.y) + '</li>').join('') + '</ul>' : '') +
         (P.sai_lam ? '<h3>Sai lầm hay gặp</h3>' + li(P.sai_lam) : '') +
         (P.chi_bao ? '<h3>Chỉ số cần theo dõi</h3>' + li(P.chi_bao) : '') +
         (P.lightsoul ? '<h3>Áp dụng cho LIGHTSOUL</h3>' + li(P.lightsoul) : '') +
