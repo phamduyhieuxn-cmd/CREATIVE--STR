@@ -749,11 +749,12 @@ export async function buildDigest(opt) {
     const pick = pool.slice(0, 3);
     const dots = gd.map((x, n) => (n < idx ? "●" : n === idx ? "◉" : "○")).join(" ");
     const P = g.phan_tich || {};
-    const sec = (icon, title, arr, n, len, ord) => (arr && arr.length ? "\n\n" + icon + " <b>" + title + "</b>\n" + arr.slice(0, n).map((x, k) => (ord ? (k + 1) + ". " : "• ") + esc(S(x, len))).join("\n") : "");
+    const noTok = (t) => String(t || "").replace(/\{\{[\w-]{11}(?:@[\d:]+)?\}\}/g, "").replace(/[ \t]+(\n|$)/g, "$1").trim();
+    const sec = (icon, title, arr, n, len, ord) => (arr && arr.length ? "\n\n" + icon + " <b>" + title + "</b>\n" + arr.slice(0, n).map((x, k) => (ord ? (k + 1) + ". " : "• ") + esc(S(noTok(x), len))).join("\n") : "");
     const vids = []; for (const id of (g.video || []).slice(0, 3)) vids.push({ id, t: (await vidTitle(pb, id)) || "Video " + id });
     // Nội dung giống mục giai đoạn trong Bản đồ hệ thống: ý chính, nguyên lý, cách làm, sai lầm, chỉ số, áp dụng
-    body = "☀️ <b>" + DAYS[dow] + " · Giai đoạn " + (g.so || idx + 1) + "/6: " + esc(g.ten) + "</b>\n" + dots + "\n<i>Câu hỏi cốt lõi: " + esc(S(g.cau_hoi, 200)) + "</i>\n\n" + esc(S(g.tom_tat, 600));
-    if (P.y_chinh) body += "\n\n💡 <b>Ý chính:</b> " + esc(S(P.y_chinh, 500));
+    body = "☀️ <b>" + DAYS[dow] + " · Giai đoạn " + (g.so || idx + 1) + "/" + gd.length + ": " + esc(g.ten) + "</b>\n" + dots + "\n<i>Câu hỏi cốt lõi: " + esc(S(g.cau_hoi, 200)) + "</i>\n\n" + esc(S(noTok(g.tom_tat).split("\n").map((x) => "• " + x).join("\n"), 700));
+    if (P.y_chinh) body += "\n\n💡 <b>Ý chính:</b> " + esc(S(noTok(P.y_chinh), 500));
     body += sec("🧭", "Nguyên lý cần nắm", (P.nguyen_ly || []).map((x) => x.ten + ". " + x.y), 5, 320, false);
     body += sec("🛠", "Cách làm, theo thứ tự", P.cach_lam, 7, 260, true);
     body += sec("⚠️", "Sai lầm hay gặp", P.sai_lam, 5, 220, false);

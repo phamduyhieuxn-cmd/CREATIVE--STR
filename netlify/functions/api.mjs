@@ -1035,6 +1035,48 @@ export default async (req) => {
         await pb.setJSON("proc/" + key, Object.assign({}, b.proc, { suaTay: S(b.by, 40), suaLuc: now }));
         return json({ ok: true });
       }
+      // Các bản bản đồ để xem thử trước khi chọn: sysvar/<id> = {id, label, note, at, system, proc}
+      if (b.action === "playbook_variant_put") {
+        const id = S(b.id, 30).replace(/[^a-z0-9_]/g, "");
+        if (!id || !b.system || !Array.isArray(b.system.giai_doan)) return json({ error: "Thiếu id hoặc bản đồ" }, 400);
+        const v = { id, label: S(b.label, 80), note: S(b.note, 600), at: now, by: S(b.by, 40), system: b.system, proc: b.proc && typeof b.proc === "object" ? b.proc : {} };
+        if (JSON.stringify(v).length > 400000) return json({ error: "Bản quá dài" }, 400);
+        await pb.setJSON("sysvar/" + id, v);
+        return json({ ok: true, id });
+      }
+      if (b.action === "playbook_variant_list") {
+        const { blobs } = await pb.list({ prefix: "sysvar/" });
+        const list = [];
+        for (const x of blobs) { const v = await pb.get(x.key, { type: "json" }); if (v) list.push({ id: v.id, label: v.label, note: v.note, at: v.at }); }
+        list.sort((a, c) => String(a.id).localeCompare(String(c.id)));
+        return json({ ok: true, list });
+      }
+      if (b.action === "playbook_variant_get") {
+        const v = await pb.get("sysvar/" + S(b.id, 30).replace(/[^a-z0-9_]/g, ""), { type: "json" });
+        if (!v) return json({ error: "Không có bản này" }, 404);
+        return json({ ok: true, variant: v });
+      }
+      if (b.action === "playbook_variant_apply") {
+        const id = S(b.id, 30).replace(/[^a-z0-9_]/g, "");
+        const v = await pb.get("sysvar/" + id, { type: "json" });
+        if (!v) return json({ error: "Không có bản này" }, 404);
+        const cur = await pb.get("system", { type: "json" });
+        if (cur) await pb.setJSON("system_prev", cur);
+        await pb.setJSON("system", Object.assign({}, v.system, { updatedAt: now, appliedVariant: id, appliedBy: S(b.by, 40) }));
+        for (const [k0, q] of Object.entries(v.proc || {})) {
+          const k = S(k0, 20).replace(/[^a-z_]/g, "");
+          if (!k || !q || !Array.isArray(q.buoc)) continue;
+          const old = await pb.get("proc/" + k, { type: "json" });
+          if (old) await pb.setJSON("proc_prev/" + k, old);
+          await pb.setJSON("proc/" + k, Object.assign({}, q, { suaTay: S(b.by, 40) || "variant", suaLuc: now }));
+          await pb.delete("proc_draft/" + k);
+        }
+        return json({ ok: true });
+      }
+      if (b.action === "playbook_variant_del") {
+        await pb.delete("sysvar/" + S(b.id, 30).replace(/[^a-z0-9_]/g, ""));
+        return json({ ok: true });
+      }
       if (b.action === "playbook_process_decide") {
         const key = S(b.key, 20).replace(/[^a-z_]/g, "");
         const draft = await pb.get("proc_draft/" + key, { type: "json" });
