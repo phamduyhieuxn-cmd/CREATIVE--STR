@@ -5,7 +5,9 @@
 const BASE = "https://api.scrapecreators.com";
 export const TARGET = { threads: 15, tiktok: 10, instagram: 10 };
 export const USD_PER_CREDIT = 47 / 25000; // gói Freelance: $47 / 25.000 credit (giá công bố 10/2026)
-const MAX_CREDITS = 15; // trần mỗi lượt quét
+const MAX_CREDITS = 35; // trần mỗi lượt quét (khoảng 12 cho bài + tối đa 20 cho bình luận)
+const COMMENT_POSTS = { tiktok: 10, threads: 5, instagram: 5 }; // số bài lấy bình luận mỗi nền tảng
+const COMMENTS_PER_POST = 15;
 
 const VI = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/gi;
 export const isVietnamese = (s) => ((s || "").match(VI) || []).length >= 2;
@@ -143,6 +145,35 @@ function threadsPairs(keyword, items, limit = 2) {
   return [...m.values()].filter((e) => e.n >= 2).sort((a, b) => b.n - a.n).slice(0, limit).map((e) => e.pair);
 }
 
+// ---------- tách lời người bán khỏi lời khách ----------
+// Người bán: chủ bài trả lời, hoặc chữ có dấu hiệu bán hàng (inbox, order, link sàn, giá kiểu 199k, zalo, số điện thoại...).
+const SELLER_TEXT = /(inbox|\bib\b|\bdm\b|direct|order|oder|đặt hàng|dat hang|chốt đơn|chot don|s\.shopee|shopee\.vn|shope\.ee|lazada|tiktok ?shop|link (ở|o|trong|tại) bio|link bio|freeship|free ship|ship (cod|toàn quốc|toan quoc|tận nơi)|#sponsoredcontent|zalo|hotline|sđt|\b0\d{2}[ .]?\d{3}[ .]?\d{3,4}\b|\b\d{2,4} ?k\b|\d{2,3}\.000|giá (chỉ|sỉ|lẻ|tận xưởng)|sỉ lẻ|nhận sỉ|xưởng sản xuất)/i;
+const SELLER_HANDLE = /(shop|store|decor|official|offical|order|house|mall|xuong|xưởng|giadung|kho|sale)/i;
+export function sellerReason(text, handle) {
+  const m = String(text || "").match(SELLER_TEXT);
+  if (m) return "chữ bán hàng: " + m[0].trim();
+  if (SELLER_HANDLE.test(handle || "")) return "tên tài khoản giống shop";
+  return null;
+}
+
+// ---------- bình luận ----------
+// Bình luận chặt hơn bài: khách hay viết "ib mình giá", "giá bao nhiêu" khi muốn mua, đó là lời khách, không phải người bán.
+const COMMENT_SELLER = /(s\.shopee|shopee\.vn|shope\.ee|lazada|https?:\/\/|zalo|hotline|\b0\d{2}[ .]?\d{3}[ .]?\d{3,4}\b|shop mình|bên mình (có|bán|nhận)|ghé shop|inbox shop|ib shop|nhận sỉ|giá sỉ|#sponsoredcontent)/i;
+const onlyMentions = (t) => !String(t || "").replace(/@[\w.]+/g, "").replace(/[\p{P}\p{S}\s]/gu, "").length;
+function commentItems(src, j, post) {
+  let raw = [];
+  if (src === "tiktok") raw = (j.comments || []).map((c) => ({ text: c.text, likes: c.digg_count, author: (c.user || {}).unique_id, date: toDate(c.create_time), replies: c.reply_comment_total }));
+  if (src === "threads") raw = (j.comments || []).map((c) => ({ text: (c.caption && c.caption.text) || c.text, likes: c.like_count, author: (c.user || {}).username, date: toDate(c.taken_at), replies: (c.text_post_app_info || {}).direct_reply_count }));
+  if (src === "instagram") raw = (j.comments || j.data || []).map((c) => ({ text: c.text, likes: c.comment_like_count ?? c.like_count, author: (c.user || {}).username, date: toDate(c.created_at), replies: c.child_comment_count }));
+  return raw.filter((c) => c.text && !onlyMentions(c.text)).map((c) => {
+    const owner = c.author && post.author && c.author.toLowerCase() === post.author.toLowerCase();
+    const m = owner ? null : String(c.text).match(COMMENT_SELLER);
+    const why = owner ? "chủ bài trả lời" : m ? "chữ bán hàng: " + m[0].trim() : null;
+    return { text: String(c.text).replace(/\s+/g, " ").slice(0, 300), likes: Number(c.likes) || 0, replies: Number(c.replies) || 0, author: c.author || "", date: c.date, seller: !!why, why: why || undefined };
+  }).sort((a, b) => b.likes - a.likes).slice(0, COMMENTS_PER_POST);
+}
+const COMMENT_PATH = { tiktok: "/v1/tiktok/video/comments", threads: "/v1/threads/post", instagram: "/v2/instagram/post/comments" };
+
 // ---------- một lượt quét ----------
 const DATE_POSTED = { 30: "this-month", 90: "last-3-months", 180: "last-6-months" };
 
@@ -194,7 +225,37 @@ export async function runScan({ key, keyword, days = 90, onProgress = () => {} }
   if (r3.length) { onProgress("Lấy thêm trang 2..."); await Promise.all(r3); }
 
   const top = (src) => [...pool[src].values()].sort((a, b) => b.eng - a.eng || (b.views || 0) - (a.views || 0)).slice(0, TARGET[src])
-    .map(({ tags, region, ...it }) => ({ ...it, text: it.text.replace(/\s+/g, " ").slice(0, 280) }));
+    .map(({ tags, region, ...it }) => {
+      const why = sellerReason(it.text, it.author);
+      return { ...it, text: it.text.replace(/\s+/g, " ").slice(0, 280), seller: !!why, why: why || undefined, cmts: [] };
+    });
+  const out = { threads: top("threads"), tiktok: top("tiktok"), instagram: top("instagram") };
+
+  // Vòng 4: lấy bình luận của các bài nhiều bình luận nhất (lời khách nằm ở đây)
+  onProgress("Đang lấy bình luận...");
+  const jobs = [];
+  for (const src of ["tiktok", "threads", "instagram"]) {
+    const picks = [...out[src]].filter((p) => p.comments >= 2 && p.url).sort((a, b) => b.comments - a.comments).slice(0, COMMENT_POSTS[src]);
+    for (const p of picks) jobs.push([src, p]);
+  }
+  let i = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (i < jobs.length) {
+      const [src, p] = jobs[i++];
+      const params = { url: p.url }; if (src === "tiktok") params.trim = "true";
+      const r = await sc(src, COMMENT_PATH[src], params);
+      if (r) { r.entry.kind = "bình luận"; p.cmts = commentItems(src, r.j, p); }
+    }
+  }));
+  // Lời khách nổi bật: bình luận (và bài) không phải của người bán, nhiều tim nhất
+  // Chỉ giữ câu có ít nhất 4 chữ thật (bỏ hashtag, @, emoji). Bài đăng chỉ lấy từ Threads: caption TikTok/Instagram thường là của người làm nội dung.
+  const realWords = (t) => words(String(t || "").replace(/[#@][\p{L}\p{N}_.]+/gu, " ")).filter((w) => !/^\d+$/.test(w)).length;
+  const voices = [];
+  for (const src of ["threads", "tiktok", "instagram"]) for (const p of out[src]) {
+    if (src === "threads" && !p.seller && realWords(p.text) >= 4) voices.push({ src, kind: "bài", text: p.text, likes: p.likes, author: p.author, url: p.url });
+    for (const c of p.cmts) if (!c.seller && realWords(c.text) >= 4) voices.push({ src, kind: "bình luận", text: c.text, likes: c.likes, author: c.author, url: p.url, on: p.text.slice(0, 80) });
+  }
+  voices.sort((a, b) => b.likes - a.likes);
   const bySrc = (src) => log.filter((l) => l.src === src);
   const cost = {
     credits: budget.used, usd: +(budget.used * USD_PER_CREDIT).toFixed(4), remaining: budget.remaining,
@@ -202,7 +263,10 @@ export async function runScan({ key, keyword, days = 90, onProgress = () => {} }
     seconds: Math.round((Date.now() - started) / 1000), calls: log.length,
     per_source: Object.fromEntries(["threads", "tiktok", "instagram"].map((s) => [s, {
       calls: bySrc(s).length, credits: bySrc(s).reduce((a, l) => a + (l.charged || 0), 0), fetched: seen[s], kept_vn: pool[s].size,
+      comment_calls: bySrc(s).filter((l) => l.kind).length, comment_credits: bySrc(s).filter((l) => l.kind).reduce((a, l) => a + (l.charged || 0), 0),
+      comments: out[s].reduce((a, p) => a + p.cmts.length, 0), customer_comments: out[s].reduce((a, p) => a + p.cmts.filter((c) => !c.seller).length, 0),
+      seller_posts: out[s].filter((p) => p.seller).length,
     }])),
   };
-  return { keyword, days, related, threads: top("threads"), tiktok: top("tiktok"), instagram: top("instagram"), cost, log };
+  return { keyword, days, related, ...out, voices: voices.slice(0, 40), cost, log };
 }

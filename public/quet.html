@@ -273,6 +273,9 @@ tbody tr:hover td{background:#1C1C1C!important}
 .hk-t{width:100%;border-collapse:collapse;font-size:13px}.hk-t th{text-align:left;color:#9A9A9A;font-weight:600;padding:8px 8px;border-bottom:1px solid #2A2A2A;white-space:nowrap}.hk-t td{padding:9px 8px;border-bottom:1px solid #222;vertical-align:top}.hk-t td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.hk-t td.e{color:#C6F432;font-weight:700}.hk-t td:last-child{white-space:nowrap}
 .hk-txt{max-width:560px;line-height:1.45}.hk-q{color:#8E8E8E;font-size:11.5px;margin-top:3px}
 .hk-job{padding:9px 10px;border:1px solid #2A2A2A;border-radius:10px;margin-bottom:8px;cursor:pointer}.hk-job:hover,.hk-job.on{border-color:#C6F432}.hk-job b{display:block}
+.hk-shop{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:#2E2416;color:#FFB27A;border:1px solid #5A4024;white-space:nowrap}
+tr.hk-sel td,.hk-c.hk-sel{opacity:.55}
+.hk-cm summary{cursor:pointer;color:#C6F432;font-size:12.5px;padding:2px 0}.hk-c{padding:6px 0;border-bottom:1px dashed #262626;font-size:12.5px;line-height:1.45}.hk-c b{color:#F2F2F2;font-weight:700;margin-right:4px}
 .hk-cost{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.hk-cost div{background:#141414;border:1px solid #2A2A2A;border-radius:12px;padding:10px 12px}.hk-cost b{display:block;font-size:18px;color:#F2F2F2}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></head>
@@ -352,7 +355,7 @@ tbody tr:hover td{background:#1C1C1C!important}
    <select id="hkdays" style="width:auto"><option value="30">30 ngày</option><option value="90" selected>90 ngày</option><option value="180">6 tháng</option><option value="0">Mọi lúc</option></select>
    <button class="pri" id="hkgo">Quét</button></div>
   <p class="muted" style="margin:8px 0 0"><span id="hkmsg"></span> <span id="hkbal"></span></p>
-  <p class="muted" style="margin:4px 0 0">Mỗi lượt khoảng 6-12 credit ScrapeCreators (tối đa 15), 20-60 giây. Threads chỉ nhận từ khóa 1-2 chữ.</p>
+  <p class="muted" style="margin:4px 0 0">Mỗi lượt khoảng 20-30 credit ScrapeCreators (tối đa 35, ~$0,05), 40-90 giây: khoảng 10 credit cho bài, còn lại để lấy bình luận. Threads chỉ nhận từ khóa 1-2 chữ.</p>
  </div>
  <div class="layout"><div><div class="card"><h2 style="margin:0 0 10px">Lượt quét gần đây</h2><div id="hklist"><p class="muted">Đang tải...</p></div></div></div>
   <div id="hkres"><div class="card"><p class="muted">Chọn một lượt quét bên trái, hoặc nhập từ khóa để quét.</p></div></div></div>
@@ -1235,9 +1238,14 @@ function hkTable(src, list, days){
   const [name, target] = HK_SRC[src];
   const extra = src === 'threads' ? [] : src === 'tiktok' ? [['views','Xem'], ['shares','Chia sẻ']] : [['views','Xem']];
   const head = '<tr><th>#</th><th>Nội dung</th><th>Tác giả</th><th>Ngày</th><th>Tim</th><th>Bình luận</th>' + extra.map(e => '<th>' + e[1] + '</th>').join('') + '<th>Tương tác</th><th></th></tr>';
-  const rows = list.map((it, i) => '<tr><td class="n">' + (i + 1) + '</td><td><div class="hk-txt">' + esc(it.text || '(không có chữ)') + '</div><div class="hk-q">từ khóa: ' + esc(it.q) + '</div></td><td>@' + esc(it.author) +
+  const cols = 8 + extra.length;
+  const rows = list.map((it, i) => '<tr' + (it.seller ? ' class="hk-sel"' : '') + '><td class="n">' + (i + 1) + '</td><td><div class="hk-txt">' + esc(it.text || '(không có chữ)') + '</div><div class="hk-q">từ khóa: ' + esc(it.q) + '</div></td><td>@' + esc(it.author) +
+    (it.seller ? '<br><span class="hk-shop" title="' + esc(it.why) + '">người bán</span>' : '') +
     '</td><td class="n">' + esc(it.date ? it.date.split('-').reverse().join('/') : '') + '</td><td class="n">' + hkN(it.likes) + '</td><td class="n">' + hkN(it.comments) + '</td>' +
-    extra.map(e => '<td class="n">' + hkN(it[e[0]]) + '</td>').join('') + '<td class="n e">' + hkN(it.eng) + '</td><td><a href="' + esc(it.url) + '" target="_blank" rel="noopener">Mở ↗</a></td></tr>').join('');
+    extra.map(e => '<td class="n">' + hkN(it[e[0]]) + '</td>').join('') + '<td class="n e">' + hkN(it.eng) + '</td><td><a href="' + esc(it.url) + '" target="_blank" rel="noopener">Mở ↗</a></td></tr>' +
+    ((it.cmts || []).length ? '<tr><td></td><td colspan="' + (cols - 1) + '"><details class="hk-cm"><summary>Xem ' + it.cmts.length + ' bình luận (' + it.cmts.filter(c => !c.seller).length + ' của khách)</summary>' +
+      it.cmts.map(c => '<div class="hk-c' + (c.seller ? ' hk-sel' : '') + '"><b>' + hkN(c.likes) + ' ♥</b> ' + esc(c.text) + ' <span class="hk-q">@' + esc(c.author) + '</span>' +
+        (c.seller ? ' <span class="hk-shop" title="' + esc(c.why) + '">người bán</span>' : '') + '</div>').join('') + '</details></td></tr>' : '')).join('');
   const short = list.length < target ? '<p class="muted" style="margin:6px 0 0">Chỉ có ' + list.length + '/' + target + ' bài tiếng Việt nhắc đúng từ khóa trong ' + (HK_DAYS[days] || '') + '.' +
     (src === 'threads' ? ' Threads chỉ trả khoảng 10 bài mỗi lần tìm và không có trang 2.' : '') + ' Thử khoảng thời gian dài hơn hoặc từ khóa liên quan.</p>' : '';
   return '<div class="card"><h2 style="margin:0 0 8px">' + name + ' · top ' + list.length + '/' + target + ' theo tương tác</h2>' +
@@ -1253,25 +1261,34 @@ function hkRender(j){
   if (j.status !== 'done') { box.innerHTML = head; return; }
   const rel = (j.related || []).length ? '<div class="card"><h2 style="margin:0 0 8px">Từ khóa liên quan</h2><p class="muted" style="margin:0 0 8px">Lấy từ cụm từ và hashtag hay đi cùng từ khóa trong các bài vừa quét (số = số bài). Bấm để quét từ khóa đó.</p>' +
     j.related.map(r => '<span class="hk-chip" data-hkq="' + esc(r.keyword.replace(/^#/, '')) + '">' + esc(r.keyword) + '<small>' + r.posts + '</small></span>').join('') + '</div>' : '';
+  const V = j.voices || [];
+  const voices = V.length ? '<div class="card"><h2 style="margin:0 0 4px">Lời khách nổi bật (' + V.length + ')</h2><p class="muted" style="margin:0 0 8px">Bình luận và bài Threads của người dùng, đã bỏ lời người bán (link, Zalo, "ghé shop", chủ bài trả lời) và câu dưới 4 chữ. Xếp theo tim. Đây là nguyên liệu cho 8 câu hỏi giai đoạn 1.</p>' +
+    '<div style="overflow-x:auto"><table class="hk-t"><tr><th>Tim</th><th>Lời khách</th><th>Nguồn</th><th></th></tr>' +
+    V.map(v => '<tr><td class="n e">' + hkN(v.likes) + '</td><td><div class="hk-txt">' + esc(v.text) + '</div>' + (v.on ? '<div class="hk-q">dưới bài: ' + esc(v.on) + '</div>' : '') + '</td><td>' + HK_SRC[v.src][0] + ' · ' + esc(v.kind) + '<br><span class="hk-q">@' + esc(v.author) + '</span></td><td><a href="' + esc(v.url) + '" target="_blank" rel="noopener">Mở ↗</a></td></tr>').join('') +
+    '</table></div></div>' : '';
   const c = j.cost || {}, ps = c.per_source || {};
   const cost = '<div class="card"><h2 style="margin:0 0 8px">Đo lường lượt quét</h2><div class="hk-cost">' +
     '<div><span class="muted">Credit đã dùng</span><b>' + hkN(c.credits) + '</b></div>' +
     '<div><span class="muted">Chi phí ước tính</span><b>$' + (c.usd != null ? c.usd.toFixed(3) : '–') + '</b><span class="muted">giá gói $47/25.000 credit</span></div>' +
     '<div><span class="muted">Thời gian</span><b>' + hkN(c.seconds) + ' giây</b></div>' +
     '<div><span class="muted">Credit còn lại</span><b>' + hkN(c.remaining) + '</b><span class="muted">' + (c.scans_left != null ? '≈ ' + hkN(c.scans_left) + ' lượt như thế này' : '') + '</span></div></div>' +
-    '<table class="hk-t" style="margin-top:10px"><tr><th>Nền tảng</th><th>Lượt gọi</th><th>Credit</th><th>Bài lấy về</th><th>Bài giữ lại (VN, đúng từ khóa, đúng thời gian)</th></tr>' +
-    Object.keys(HK_SRC).map(s => '<tr><td>' + HK_SRC[s][0] + '</td><td class="n">' + hkN((ps[s] || {}).calls) + '</td><td class="n">' + hkN((ps[s] || {}).credits) + '</td><td class="n">' + hkN((ps[s] || {}).fetched) + '</td><td class="n">' + hkN((ps[s] || {}).kept_vn) + '</td></tr>').join('') +
+    '<table class="hk-t" style="margin-top:10px"><tr><th>Nền tảng</th><th>Lượt gọi</th><th>Credit</th><th>trong đó bình luận</th><th>Bài lấy về</th><th>Bài giữ lại (VN, đúng từ khóa, đúng thời gian)</th><th>Bài của người bán</th><th>Bình luận lấy về / của khách</th></tr>' +
+    Object.keys(HK_SRC).map(s => { const p = ps[s] || {}; return '<tr><td>' + HK_SRC[s][0] + '</td><td class="n">' + hkN(p.calls) + '</td><td class="n">' + hkN(p.credits) + '</td><td class="n">' + hkN(p.comment_credits) + '</td><td class="n">' + hkN(p.fetched) + '</td><td class="n">' + hkN(p.kept_vn) + '</td><td class="n">' + hkN(p.seller_posts) + '</td><td class="n">' + hkN(p.comments) + ' / ' + hkN(p.customer_comments) + '</td></tr>'; }).join('') +
     '</table><details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Chi tiết từng lượt gọi</summary><table class="hk-t">' +
     (j.log || []).map(l => '<tr><td>' + esc(l.src) + '</td><td>' + esc(l.q) + (l.page && l.page !== 1 ? ' (trang ' + esc(l.page) + ')' : '') + '</td><td class="n">' + (l.charged != null ? l.charged + ' credit' : '') + '</td><td class="n">' + (l.ms ? (l.ms / 1000).toFixed(1) + 's' : '') + '</td><td>' + esc(l.err || l.skipped || '') + '</td></tr>').join('') +
     '</table></details></div>';
-  box.innerHTML = head + rel + hkTable('threads', j.threads || [], j.days) + hkTable('tiktok', j.tiktok || [], j.days) + hkTable('instagram', j.instagram || [], j.days) + cost;
+  box.innerHTML = head + rel + voices + hkTable('threads', j.threads || [], j.days) + hkTable('tiktok', j.tiktok || [], j.days) + hkTable('instagram', j.instagram || [], j.days) + cost;
 }
 function hkMarkdown(j){
+  const cm = it => (it.cmts || []).filter(c => !c.seller).map(c => '   - "' + c.text + '" (' + c.likes + ' tim)').join('\n');
   const sec = s => '## ' + HK_SRC[s][0] + ' (top ' + (j[s] || []).length + ' theo tim + bình luận)\n' + (j[s] || []).map((it, i) =>
-    (i + 1) + '. "' + it.text + '" — @' + it.author + ', ' + it.date + ', ' + it.likes + ' tim, ' + it.comments + ' bình luận' + (it.views ? ', ' + it.views + ' xem' : '') + ' — ' + it.url).join('\n');
+    (i + 1) + '. ' + (it.seller ? '[NGƯỜI BÁN] ' : '') + '"' + it.text + '" — @' + it.author + ', ' + it.date + ', ' + it.likes + ' tim, ' + it.comments + ' bình luận' + (it.views ? ', ' + it.views + ' xem' : '') + ' — ' + it.url +
+    (cm(it) ? '\n   Bình luận của khách:\n' + cm(it) : '')).join('\n');
   return '# Nghiên cứu thị trường & hiểu khách: "' + j.keyword + '" (' + (HK_DAYS[j.days] || '') + ', thị trường VN, quét ' + new Date(j.finished).toLocaleDateString('vi-VN') + ')\n\n' +
-    'Từ khóa liên quan: ' + (j.related || []).map(r => r.keyword + ' (' + r.posts + ')').join(', ') + '\n\n' + ['threads', 'tiktok', 'instagram'].map(sec).join('\n\n') +
-    '\n\nNguồn: ScrapeCreators. Bài đã lọc: tiếng Việt / tác giả VN, nhắc đúng từ khóa. Dùng cho giai đoạn 1 (1-khach-hang.md): đọc lời khách nguyên văn, mở link để đọc bình luận.';
+    'Từ khóa liên quan: ' + (j.related || []).map(r => r.keyword + ' (' + r.posts + ')').join(', ') + '\n\n' +
+    '## Lời khách nổi bật (đã bỏ lời người bán, xếp theo tim)\n' + (j.voices || []).map(v => '- "' + v.text + '" — ' + v.likes + ' tim, ' + HK_SRC[v.src][0] + ' ' + v.kind + ', @' + v.author + ' — ' + v.url).join('\n') + '\n\n' +
+    ['threads', 'tiktok', 'instagram'].map(sec).join('\n\n') +
+    '\n\nNguồn: ScrapeCreators. Bài đã lọc: tiếng Việt / tác giả VN, nhắc đúng từ khóa; [NGƯỜI BÁN] = bài có dấu hiệu bán hàng. Dùng cho giai đoạn 1 (1-khach-hang.md): trả lời 8 câu hỏi bằng lời khách nguyên văn ở trên, mỗi câu kèm bằng chứng.';
 }
 $('hkgo').onclick = () => hkGo();
 $('hkkw').onkeydown = e => { if (e.key === 'Enter') hkGo(); };
