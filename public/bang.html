@@ -89,6 +89,15 @@ body.dark .tool.on{background:#7c3aed;color:#fff}
 .tool.on{background:#ede9fe;color:#7c3aed}
 #ed.plain{text-transform:none!important}
 @media(max-width:800px){#title{width:100px}#hint{display:none}}
+#trbar{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);z-index:9998;max-width:calc(100vw - 24px);font:14px Inter,"Segoe UI",system-ui,sans-serif;color:#F2F2F2}
+#trbar form{display:flex;flex-wrap:wrap;gap:8px;width:440px;max-width:100%;padding:14px;background:#171717;border:1px solid #2A2A2A;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.4);box-sizing:border-box}
+#trbar [hidden]{display:none!important}
+#trbar p{flex:1 0 100%;margin:0;color:#CFCFCF;font-size:13px;line-height:1.5}
+#trbar input{flex:1 0 100%;min-width:0;box-sizing:border-box;height:40px;padding:0 12px;border:1px solid #737373;border-radius:10px;background:#0E0E0E;color:#F2F2F2;font:16px Inter,"Segoe UI",system-ui,sans-serif}
+#trbar button{min-height:40px;padding:0 16px;border:1px solid #737373;border-radius:99px;background:#1E1E1E;color:#F2F2F2;font:600 14px Inter,"Segoe UI",system-ui,sans-serif;cursor:pointer}
+#trbar button.go{background:#C6F432;border-color:#C6F432;color:#0E0E0E}
+#trbar button:disabled{opacity:.6;cursor:progress}
+#trbar :focus-visible{outline:2px solid #C6F432;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -338,10 +347,18 @@ function saveWarn(on){
 function persist(){
   clearTimeout(pT);if(stale)return;
   try{if(autoBoardName())setTimeout(renderTabs,0)}catch(e){}
-  try{syncBoard();localStorage.setItem(KEY,JSON.stringify({title:S.title,cur:DB.cur,boards:cleanBoards()}));if(saveFail){saveFail=false;saveWarn(false)};trelloSyncSoon()}
-  catch(e){if(!saveFail){saveFail=true;saveWarn(true)}}
+  if(saveLocal())trelloSyncSoon();
+  trelloBar();
 }
-/* ---------- Trello: mỗi lô (bảng) = 1 danh sách, mỗi biến thể (1.V1, 1.V2...) = 1 thẻ. Tạo ngay, rồi cập nhật khi nội dung đổi ---------- */
+/* chỉ lưu, không hẹn đẩy Trello (dùng sau khi đẩy xong để không tự gọi lặp) */
+function saveLocal(){
+  if(stale)return false;
+  try{syncBoard();localStorage.setItem(KEY,JSON.stringify({title:S.title,cur:DB.cur,boards:cleanBoards()}));if(saveFail){saveFail=false;saveWarn(false)}return true}
+  catch(e){if(!saveFail){saveFail=true;saveWarn(true)}return false}
+}
+/* ---------- Trello: mỗi lô (bảng) = 1 danh sách, mỗi biến thể (1.V1, 1.V2...) = 1 thẻ.
+   Người dùng tự đặt tên danh sách (ô nhỏ cuối màn hình); công cụ không bao giờ đổi tên danh sách.
+   Thẻ do công cụ tạo được cập nhật khi nội dung đổi. Thẻ làm tay hoặc đội đã sửa thì giữ nguyên. ---------- */
 function bangVariants(nodes,edges){
   const by=i=>nodes.find(n=>n.id===i),kids=n=>edges.filter(e=>e.from===n.id&&!e.rel).map(e=>by(e.to)).filter(Boolean);
   const clean=t=>String(t||'').replace(/\s+/g,' ').trim(),real=t=>clean(t).replace(/[.…⇒=>\s]+/g,'').length>0;
@@ -361,26 +378,101 @@ function bangVariants(nodes,edges){
   return out;
 }
 const autoName=n=>/^(Bảng( \d+)?|Ý chính của bạn|Ý tưởng mới|Lắp ghép từ Kho ad)$/i.test(String(n||'').trim());
+const VCODE=/^\s*(?:\d+\.)?V\d+\b/i;
 let tkT=0,tkBusy=false;
-function trelloSyncSoon(){clearTimeout(tkT);tkT=setTimeout(trelloSync,4000)}
-async function trelloSync(){
-  if(tkBusy){trelloSyncSoon();return}
+function trelloOn(){try{return EMB&&!stale&&window.parent!==window&&typeof window.parent.api==='function'}catch(e){return false}}
+function trelloState(b){const t=b.trello||(b.trello={});['cards','sig','base','hold'].forEach(k=>{if(!t[k])t[k]={}});t.listId=t.listId||'';t.list=t.list||'';return t}
+/* hai biến thể trùng mã thì chỉ lấy ô đầu tiên, để không ghi đè qua lại */
+function trelloItems(b){const seen=new Set();return bangVariants(b.nodes||[],b.edges||[]).filter(i=>!seen.has(i.code)&&seen.add(i.code))}
+const trelloSig=i=>i.name+'|'+i.desc;
+/* hold: thẻ công cụ không đụng tới nữa (manual = làm tay, kept = đội đã sửa, gone = đã xoá) */
+function trelloTodo(b,t){return trelloItems(b).filter(i=>!t.hold[i.code]&&t.sig[i.code]!==trelloSig(i)&&(t.arch||{})[i.code]!==trelloSig(i))}
+function trelloSyncSoon(){clearTimeout(tkT);tkT=setTimeout(()=>trelloSync(),4000)}
+/* newName: tên danh sách người dùng vừa đặt. Trả về câu báo lỗi, hoặc '' nếu ổn. */
+async function trelloSync(newName){
+  if(!trelloOn())return newName?'Hãy tải lại trang rồi thử lại.':'';
+  if(tkBusy){if(!newName)trelloSyncSoon();return newName?'Đang đẩy dữ liệu, hãy thử lại sau vài giây.':''}
+  clearTimeout(tkT);syncBoard();
+  const b=DB.boards[DB.cur];if(!b)return '';
+  const t=trelloState(b);
+  if(!newName&&(!t.listId||t.blocked))return '';
+  const todo=newName?trelloItems(b):trelloTodo(b,t),batch=todo.slice(0,10);
+  if(!newName&&!batch.length)return '';
+  tkBusy=true;
   try{
-    if(!EMB||!window.parent||window.parent===window||typeof window.parent.api!=='function')return;
-    const b=DB.boards[DB.cur];if(!b||!b.name||autoName(b.name))return;
-    const tr=b.trello||(b.trello={listId:'',cards:{},sig:{},list:''});
-    const items=bangVariants(b.nodes||[],b.edges||[]);
-    const sig=i=>i.name+'|'+i.desc;
-    const todo=items.filter(i=>!tr.cards[i.code]||tr.sig[i.code]!==sig(i));
-    if(tr.listId&&tr.list===b.name&&!todo.length)return;
-    tkBusy=true;
-    const r=await window.parent.api('trello_sync',{list:b.name,listId:tr.listId||'',items:todo.map(i=>({code:i.code,name:i.name,desc:i.desc,cardId:tr.cards[i.code]||''}))});
-    const isNew=!tr.listId,newCards=todo.filter(i=>!tr.cards[i.code]&&r.cards&&r.cards[i.code]).map(i=>i.code);
-    tr.listId=r.listId;tr.list=b.name;todo.forEach(i=>{if(r.cards&&r.cards[i.code]){tr.cards[i.code]=r.cards[i.code];tr.sig[i.code]=sig(i)}});
-    tkBusy=false;persist();
-    if(isNew)trelloToast('Đã tạo danh sách Trello: '+b.name);
-    if(newCards.length)trelloToast('Đã thêm '+newCards.length+' thẻ Trello: '+newCards.join(', '));
-  }catch(e){tkBusy=false;trelloToast('Chưa đưa lên Trello được: '+(e&&e.message||e),true)}
+    const r=await window.parent.api('trello_sync',{v:2,list:newName||'',listId:newName?'':t.listId,items:batch.map(i=>newName?i:{...i,cardId:t.cards[i.code]||'',base:t.base[i.code]||null,baseSig:t.base[i.code]?'':(t.sig[i.code]||'')})});
+    if(r.ok===false){
+      if(!newName){t.blocked=r.reason;t.why=r.message;saveLocal();trelloBar()}
+      return r.message||'Trello chưa nhận.';
+    }
+    if(newName){t.cards={};t.sig={};t.base={};t.hold={};delete t.arch}
+    t.listId=r.listId;t.list=r.list;delete t.blocked;delete t.why;
+    const made=[],kept=[],manual=[];
+    batch.forEach(i=>{
+      const x=(r.info||{})[i.code];if(!x)return;
+      if(x.status==='manual'||x.status==='kept'||x.status==='gone'){t.hold[i.code]=x.status;if(x.status==='kept')kept.push(i.code);if(x.status==='manual')manual.push(i.code);return}
+      /* thẻ đang lưu trữ: không sửa. Dữ liệu kiểu cũ chưa có base thì giữ nguyên sig để còn so sánh sau này */
+      if(x.status==='archived'){t.arch=t.arch||{};t.arch[i.code]=trelloSig(i);return}
+      t.sig[i.code]=trelloSig(i);if(t.arch)delete t.arch[i.code];
+      t.cards[i.code]=x.id;t.base[i.code]={name:x.name,desc:x.desc};
+      if(x.status==='created')made.push(i.code);
+    });
+    saveLocal();trelloBar();
+    const msg=[];
+    if(newName)msg.push('Đã liên kết danh sách Trello: '+r.list);
+    if(made.length)msg.push('Đã thêm thẻ '+made.join(', '));
+    if(manual.length)msg.push('Đã có sẵn trên Trello nên giữ nguyên: '+manual.join(', '));
+    if(kept.length)msg.push('Đội đã sửa trên Trello nên giữ nguyên: '+kept.join(', '));
+    if(r.error)trelloToast('Một số thẻ chưa lên Trello: '+r.error,true);
+    else if(msg.length)trelloToast(msg.join('. '));
+    /* còn thẻ thì đẩy tiếp, nhưng chỉ khi lượt này có tiến triển và không lỗi (tránh gọi lặp vô tận) */
+    if(!r.error&&Object.keys(r.info||{}).length&&trelloTodo(b,t).length)trelloSyncSoon();
+    return '';
+  }catch(e){
+    const m='Chưa đưa lên Trello được: '+(e&&e.message||e);
+    if(!newName)trelloToast(m,true);
+    return m;
+  }finally{tkBusy=false}
+}
+/* ô đặt tên danh sách: chỉ hiện khi bảng có biến thể mà chưa liên kết, hoặc danh sách đã bị đóng/xoá */
+function trelloBar(){
+  let w=document.getElementById('trbar');
+  const b=DB.boards[DB.cur],t=b&&b.trello,need=b&&trelloOn()&&(!t||!t.listId||t.blocked)&&trelloItems(b).length>0;
+  if(!need){if(w)w.remove();return}
+  const key=b.id+'|'+((t&&t.blocked)||'');
+  if(w&&w.dataset.key===key)return; /* đang hiện đúng bảng này: giữ nguyên chữ đang gõ */
+  if(w)w.remove();
+  w=document.createElement('div');w.id='trbar';w.dataset.key=key;
+  const open=document.createElement('button');open.type='button';open.className='go';
+  open.textContent=t&&t.blocked?'Trello đang dừng: xem cách xử lý':'Đặt tên danh sách Trello';
+  const form=document.createElement('form');form.hidden=true;
+  const note=document.createElement('p');note.id='trnote';note.setAttribute('role','status');
+  note.textContent=(t&&t.why)||'Đặt tên tuỳ ý. Sau này bạn đổi tên trên Trello, công cụ sẽ không đổi lại.';
+  const inp=document.createElement('input');inp.maxLength=300;inp.setAttribute('aria-label','Tên danh sách Trello');inp.setAttribute('aria-describedby','trnote');inp.placeholder='Tên danh sách Trello';inp.autocomplete='off';
+  if(!(t&&t.blocked)&&!autoName(b.name)&&!VCODE.test(b.name))inp.value=b.name;
+  const mk=(txt,cls,type)=>{const x=document.createElement('button');x.type=type||'button';x.textContent=txt;if(cls)x.className=cls;return x};
+  const go=mk(t&&t.blocked?'Tạo danh sách mới':'Dùng tên này','go','submit'),later=mk('Để sau');
+  form.append(note,inp,go);
+  if(t&&t.blocked==='closed'){const again=mk('Tôi đã mở lại trên Trello');again.onclick=()=>{delete t.blocked;delete t.why;saveLocal();trelloBar();trelloSyncSoon()};form.append(again)}
+  form.append(later);w.append(open,form);
+  const show=on=>{form.hidden=!on;open.hidden=on;if(on){inp.focus();inp.select()}else open.focus()};
+  open.onclick=()=>show(true);later.onclick=()=>show(false);
+  form.addEventListener('keydown',e=>{
+    /* Enter khi bộ gõ tiếng Việt đang ghép chữ thì không gửi */
+    if(e.key==='Enter'&&(e.isComposing||e.keyCode===229))e.preventDefault();
+    if(e.key==='Escape'){e.preventDefault();show(false)}
+  });
+  ['keydown','keyup','paste','copy','cut','pointerdown','wheel'].forEach(k=>w.addEventListener(k,e=>e.stopPropagation()));
+  form.onsubmit=async e=>{
+    e.preventDefault();if(go.disabled)return;
+    const name=inp.value.replace(/\s+/g,' ').trim();
+    if(!name){note.textContent='Hãy nhập tên danh sách.';inp.focus();return}
+    if(DB.boards[DB.cur]!==b){trelloBar();return}
+    go.disabled=true;note.textContent='Đang tạo trên Trello…';
+    const err=await trelloSync(name);
+    go.disabled=false;if(err)note.textContent=err;
+  };
+  document.body.appendChild(w);
 }
 function trelloToast(t,err){
   let w=document.getElementById('trtoast');if(!w){w=document.createElement('div');w.id='trtoast';document.body.appendChild(w)}
@@ -390,7 +482,8 @@ function trelloToast(t,err){
 /* ---------- tên bảng tự theo ý gốc (dòng chữ to nhất ở giữa), trừ khi bạn tự đặt tên ---------- */
 function autoBoardName(){
   const b=DB.boards[DB.cur];if(!b||b.manualName)return false;
-  const roots=S.nodes.filter(n=>n.type!=='brace'&&!parentEdge(n)&&String(n.text||'').trim());if(!roots.length)return false;
+  /* bỏ ô biến thể (1.V1...): ô này đứng riêng và chữ to nên từng bị lấy nhầm làm tên bảng */
+  const roots=S.nodes.filter(n=>n.type!=='brace'&&!parentEdge(n)&&String(n.text||'').trim()&&!VCODE.test(n.text));if(!roots.length)return false;
   const withKids=roots.filter(n=>S.edges.some(e=>e.from===n.id&&!e.rel));
   const pick=(withKids.length?withKids:roots).slice().sort((a,c)=>(c.fs||16)-(a.fs||16))[0];
   const nm=String(pick.text).replace(/\s+/g,' ').trim().slice(0,120);
@@ -1314,7 +1407,7 @@ function importText(txt){try{
     const list=o.boards||[{name:'Bảng 1',nodes:o.nodes||[],edges:o.edges||[]}];
     if(editing)endEdit(false);
     if(o.append){
-      syncBoard();const nb=prepBoards(list);DB.boards=DB.boards.concat(nb);DB.cur=DB.boards.length-nb.length;
+      syncBoard();const nb=prepBoards(list);nb.forEach(x=>{x.trello=null});DB.boards=DB.boards.concat(nb);DB.cur=DB.boards.length-nb.length;
     }else{
       if(DB.boards.some(b=>b.nodes.length)&&!confirm('Mở file sẽ thay thế tất cả các bảng đang có. Tiếp tục?'))return false;
       DB.boards=prepBoards(list);DB.cur=0;
@@ -1489,10 +1582,10 @@ if(!DB.boards.length){
 }
 {const c=DB.boards[DB.cur];S.nodes=c.nodes;S.edges=c.edges;S.view=c.view;hist=c.hist;hi=c.hi}
 $('#title').value=S.title;document.title=S.title+' – Ghi Chú';
-healMap();buildSide();renderTabs();render();ui();
+healMap();buildSide();renderTabs();render();ui();trelloBar();
 try{fit()}catch(e){}
 try{document.fonts&&document.fonts.ready.then(()=>{healMap();fit()})}catch(e){}
-window.__app={S,fit,DB,bangVariants,makeVariant,persist,get sel(){return sel},get selE(){return selE}};
+window.__app={S,fit,DB,bangVariants,makeVariant,persist,trelloSync,autoBoardName,get sel(){return sel},get selE(){return selE}};
 })();
 </script>
 </body>

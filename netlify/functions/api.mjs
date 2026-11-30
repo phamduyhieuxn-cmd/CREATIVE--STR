@@ -163,46 +163,81 @@ export default async (req) => {
   const store = getStore("ads");
 
   try {
-    // ===== Đẩy biến thể từ Bảng ý tưởng lên Trello: mỗi biến thể = 1 thẻ trong danh sách trùng tên bảng =====
-    // Chỉ TẠO thẻ mới (thẻ đã có mã biến thể trong danh sách thì bỏ qua, không sửa). Cần biến môi trường TRELLO_KEY, TRELLO_TOKEN, TRELLO_BOARD_ID.
+    // ===== Đẩy biến thể từ Bảng ý tưởng lên Trello: mỗi lô = 1 danh sách, mỗi biến thể = 1 thẻ =====
+    // - Tên danh sách do người dùng tự đặt lúc tạo. KHÔNG BAO GIỜ đổi tên danh sách trên Trello.
+    // - Chỉ cập nhật thẻ do công cụ tạo, và chỉ khi tên + mô tả trên Trello vẫn đúng như lần đẩy trước (đội chưa sửa).
+    // - Không sửa thẻ làm tay, không chuyển thẻ sang danh sách khác, không tạo lại thẻ đã xoá.
+    // Cần biến môi trường TRELLO_KEY, TRELLO_TOKEN, TRELLO_BOARD_ID.
     if (b.action === "trello_sync" || b.action === "trello_push") {
       const K = String(process.env.TRELLO_KEY || "").trim(), T = String(process.env.TRELLO_TOKEN || "").trim(); let BD = String(process.env.TRELLO_BOARD_ID || "").trim();
       // lọc mã bảng: chấp nhận cả link bảng, "b/xxxx/ten-bang", dấu cách thừa
       { const raw = BD, mm = /(?:^|\/)b\/([A-Za-z0-9]+)/.exec(raw) || /\b([a-f0-9]{24})\b/.exec(raw) || /\b([A-Za-z0-9]{8})\b/.exec(raw); BD = mm ? mm[1] : raw; }
       if (!K || !T || !BD) return json({ error: "Chưa kết nối Trello: cần cài TRELLO_KEY, TRELLO_TOKEN, TRELLO_BOARD_ID trên Netlify" }, 500);
-      const listName = String(b.list || "").trim().slice(0, 300), items = Array.isArray(b.items) ? b.items.slice(0, 30) : [];
-      if (!listName && !b.check) return json({ error: "Thiếu tên lô" }, 400);
+      // tab cũ còn mở sẽ gửi kiểu cũ (tự đổi tên danh sách): từ chối và yêu cầu tải lại
+      if (!b.check && b.v !== 2) return json({ error: "Bảng ý tưởng có bản mới, hãy tải lại trang (F5)" }, 409);
+      const t0 = Date.now(), listName = String(b.list || "").replace(/\s+/g, " ").trim().slice(0, 300), listId = String(b.listId || "");
+      const items = Array.isArray(b.items) ? b.items.slice(0, 10) : [];
+      if (!listName && !listId && !b.check) return json({ error: "Chưa đặt tên danh sách Trello" }, 400);
       const au = "key=" + encodeURIComponent(K) + "&token=" + encodeURIComponent(T);
+      // GET gửi tham số trên địa chỉ; POST/PUT gửi trong nội dung để mô tả dài không làm địa chỉ quá dài
       const tr = async (method, path, params) => {
-        const q = Object.entries(params || {}).map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
-        const r = await fetch("https://api.trello.com/1" + path + (path.includes("?") ? "&" : "?") + au + (q ? "&" + q : ""), { method, signal: AbortSignal.timeout(8000) });
+        const get = method === "GET", q = get ? Object.entries(params || {}).map(([k, v]) => "&" + encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("") : "";
+        const r = await fetch("https://api.trello.com/1" + path + "?" + au + q, {
+          method, signal: AbortSignal.timeout(5000),
+          ...(get ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(params || {}) }),
+        });
         if (!r.ok) { const e = new Error("Trello " + r.status + ": " + (await r.text()).slice(0, 120)); e.status = r.status; throw e; }
         return r.json();
       };
       // mã bảng có thể là mã ngắn trong link (vd hV9IJf3u): đổi sang mã đầy đủ để tạo danh sách và so khớp
       try { const bo = await tr("GET", "/boards/" + encodeURIComponent(BD), { fields: "id,name" }); BD = bo.id || BD; if (b.check) return json({ ok: true, board: bo.name }); } catch (e) { return json({ error: "Không mở được bảng Trello mã '" + BD + "' (kiểm tra TRELLO_BOARD_ID và quyền của token): " + String(e.message || e).slice(0, 160) }, 502); }
-      const nk = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "");
-      // danh sách của lô: theo mã đã lưu (đổi tên nếu tên lô đổi), không có thì tìm theo tên, không có nữa thì tạo
+      // Danh sách: đã liên kết thì dùng đúng mã đó. Bị đóng hoặc xoá thì dừng và hỏi người dùng, không tự tạo danh sách khác.
       let list = null;
-      if (b.listId) { try { list = await tr("GET", "/lists/" + encodeURIComponent(String(b.listId)), { fields: "name,closed,idBoard" }); if (list.closed || list.idBoard !== BD) list = null; } catch (e) { list = null; } }
-      if (!list) { const lists = await tr("GET", "/boards/" + BD + "/lists", { filter: "open", fields: "name" }); list = lists.find((l) => nk(l.name) === nk(listName)) || null; }
-      if (!list) list = await tr("POST", "/lists", { name: listName, idBoard: BD, pos: "bottom" });
-      else if (list.name !== listName) list = await tr("PUT", "/lists/" + list.id, { name: listName });
-      // thẻ biến thể: có mã thẻ thì cập nhật tên/mô tả, chưa có thì tìm thẻ cùng mã biến thể trong danh sách, không có thì tạo
-      const cards = items.length ? await tr("GET", "/lists/" + list.id + "/cards", { fields: "name" }) : [];
-      const out = {};
-      for (const it of items) {
-        const code = String(it.code || "").trim().toUpperCase(); if (!/^(\d+\.)?V\d+$/.test(code)) continue;
-        const name = String(it.name || code).slice(0, 500), desc = String(it.desc || "").slice(0, 16000);
-        let id = it.cardId ? String(it.cardId) : "";
-        if (id) { try { await tr("PUT", "/cards/" + encodeURIComponent(id), { name, desc, idList: list.id }); out[code] = id; continue; } catch (e) { if (e.status !== 404 && e.status !== 400) throw e; id = ""; } }
-        const re = new RegExp("(^|[^0-9A-Za-z.])" + code.replace(".", "\\.") + "(?![0-9])", "i");
-        const found = cards.find((c) => re.test(c.name));
-        if (found) { await tr("PUT", "/cards/" + found.id, { name, desc }); out[code] = found.id; continue; }
-        const c = await tr("POST", "/cards", { idList: list.id, name, desc, pos: "bottom" });
-        cards.push({ id: c.id, name: c.name }); out[code] = c.id;
+      if (listId) {
+        try { list = await tr("GET", "/lists/" + encodeURIComponent(listId), { fields: "name,closed,idBoard" }); }
+        catch (e) { if (e.status !== 404 && e.status !== 400) throw e; }
+        if (!list || list.idBoard !== BD) return json({ ok: false, reason: "gone", message: "Không tìm thấy danh sách này trên bảng Trello. Hãy đặt tên để tạo danh sách mới." });
+        if (list.closed) return json({ ok: false, reason: "closed", message: "Danh sách “" + list.name + "” đã được lưu trữ trên Trello." });
+      } else {
+        const norm = (x) => String(x || "").normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+        const hits = (await tr("GET", "/boards/" + BD + "/lists", { filter: "all", fields: "name,closed" })).filter((l) => norm(l.name) === norm(listName));
+        list = hits.find((l) => !l.closed) || null;
+        if (!list && hits.length) return json({ ok: false, reason: "name_archived", message: "Đã có danh sách cùng tên đang được lưu trữ. Hãy mở lại danh sách đó trên Trello, hoặc đặt tên khác." });
+        if (!list) list = await tr("POST", "/lists", { name: listName, idBoard: BD, pos: "bottom" });
       }
-      return json({ ok: true, listId: list.id, list: list.name, cards: out });
+      // Từng thẻ. Lỗi giữa chừng vẫn trả về các thẻ đã xong để trình duyệt ghi nhớ, tránh tạo trùng.
+      const info = {}, eq = (x, y) => String(x || "").replace(/\r\n/g, "\n").trim() === String(y || "").replace(/\r\n/g, "\n").trim();
+      let error = "", cards = null;
+      try {
+        for (const it of items) {
+          if (Date.now() - t0 > 6000) break; // chừa thời gian trả lời; phần còn lại trình duyệt gửi tiếp
+          const code = String(it.code || "").trim().toUpperCase(); if (!/^(\d+\.)?V\d+$/.test(code) || info[code]) continue;
+          const name = String(it.name || code).slice(0, 500), desc = String(it.desc || "").slice(0, 16000);
+          const done = (status, c) => { info[code] = { status, id: c.id, name: c.name, desc: c.desc || "" }; };
+          if (it.cardId) {
+            const path = "/cards/" + encodeURIComponent(String(it.cardId));
+            let c = null;
+            try { c = await tr("GET", path, { fields: "name,desc,closed" }); } catch (e) { if (e.status !== 404 && e.status !== 400) throw e; }
+            if (!c) { info[code] = { status: "gone" }; continue; }
+            if (c.closed) { info[code] = { status: "archived" }; continue; }
+            if (eq(c.name, name) && eq(c.desc, desc)) { done("same", c); continue; }
+            // base = đúng nội dung Trello trả về lần trước; baseSig = dữ liệu kiểu cũ ("tên|mô tả")
+            const mine = it.base ? eq(c.name, it.base.name) && eq(c.desc, it.base.desc) : !!it.baseSig && eq(c.name + "|" + (c.desc || ""), it.baseSig);
+            if (!mine) { info[code] = { status: "kept" }; continue; }
+            done("updated", await tr("PUT", path, { name, desc }));
+            continue;
+          }
+          if (!cards) cards = await tr("GET", "/lists/" + list.id + "/cards", { fields: "name,desc" });
+          const re = new RegExp("(^|[^0-9A-Za-z.])" + code.replace(".", "\\.") + "(?![0-9])", "i");
+          const found = cards.filter((c) => re.test(c.name));
+          const own = found.find((c) => eq(c.name, name) && eq(c.desc, desc)); // thẻ vừa tạo ở lần trước nhưng trình duyệt chưa kịp ghi nhớ
+          if (own) { done("same", own); continue; }
+          if (found.length) { info[code] = { status: "manual" }; continue; }
+          const c = await tr("POST", "/cards", { idList: list.id, name, desc, pos: "bottom" });
+          cards.push(c); done("created", c);
+        }
+      } catch (e) { error = String(e.message || e).slice(0, 160); }
+      return json({ ok: true, listId: list.id, list: list.name, info, error });
     }
     if (b.action === "init") {
       const { blobs } = await store.list();
@@ -224,7 +259,7 @@ export default async (req) => {
       const ads = got.filter(Boolean).map((a) => {
         if (b.full) return a;
         const { images, thumbs, frames, ...r } = a;
-        return { id: r.id, vid: r.vid, mechBy: r.mechBy, dupOf: r.dupOf, dupIds: r.dupIds, hasTranscript: !!(r.audio && r.audio.transcript && r.audio.transcript.length) };
+        return { id: r.id, vid: r.vid, mechBy: r.mechBy, dupOf: r.dupOf, dupIds: r.dupIds, hasTranscript: !!(r.audio && ((r.audio.transcript && r.audio.transcript.length) || (Array.isArray(r.audio.transcript) && r.audio.model && r.audio.at))) /* Gemini đã nghe xong mà video không có lời (chỉ nhạc) thì tính là ĐÃ chép, không hẹn chép lại */ };
       });
       // sib: lời đã chép của mục cùng video (cùng thương hiệu + 5 số cuối mã) để tiện ích sao chép, khỏi chép lại bằng Gemini
       let sibAudio;
