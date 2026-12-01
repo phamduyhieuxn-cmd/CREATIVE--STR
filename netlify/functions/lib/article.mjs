@@ -5,7 +5,7 @@
 import { pbStore, fcTranscript, warnCredit, sendTg, esc, BASE } from "./pb.mjs";
 
 const S = (v, n) => String(v == null ? "" : v).slice(0, n);
-const VER = 3;
+const VER = 4;
 const MAX_TR = 180000;
 const RUN_MS = 16 * 60000; // hàm nền tối đa 15 phút; quá mốc này coi như đã dừng
 const LANES = 3; // số video viết cùng lúc khi chạy hàng loạt
@@ -44,7 +44,7 @@ export const ARTICLE_SCHEMA = obj({
 });
 
 // lỗi phụ đề tự sinh hay gặp, dùng chung cho cả hai lượt (gặp khi viết thử 1/12: "for" thành "four", mất chữ ở đoạn nói về campaign)
-const EARS = "- Phụ đề tự sinh hay nghe nhầm từ đồng âm và làm mất chữ, nhất là: for/four, to/two, through/three, rows/ROAS, ABO/CBO và tên riêng. Trước khi dùng một con số hoặc một cách làm, đọc cả câu xem có hợp ngữ pháp và ngữ cảnh không. Nếu câu cụt hoặc có thể nghe nhầm thì không viết thành số liệu, bước làm hay việc trong checklist; chỉ ghi là phụ đề không rõ, kèm mốc. Không tự đoán rồi ghi là \"bài hiểu là\".\n" +
+const EARS = "- Phụ đề tự sinh hay nghe nhầm từ đồng âm và làm mất chữ, nhất là: for/four, to/two, through/three, rows/ROAS, ABO/CBO và tên riêng. Dịch thành ngữ theo nghĩa, ví dụ trả lời \"100%\" nghĩa là \"chắc chắn\", không phải số liệu. Trước khi dùng một con số hoặc một cách làm, đọc cả câu xem có hợp ngữ pháp và ngữ cảnh không. Nếu câu cụt hoặc có thể nghe nhầm thì không viết thành số liệu, bước làm hay việc trong checklist; chỉ ghi là phụ đề không rõ, kèm mốc. Không tự đoán rồi ghi là \"bài hiểu là\".\n" +
   "- Bạn không thấy hình. Không viết là video có hay không có dẫn chứng, dữ liệu, ảnh chụp. Chỉ viết: số liệu do người nói tự nêu, chưa kiểm chứng độc lập.\n";
 export function articlePrompt(v, text) {
   return "Bạn viết bài đọc chi tiết từ một video YouTube cho Playbook quảng cáo của LIGHTSOUL (đèn trang trí và quà tặng ở Việt Nam: Đèn Mây Xoay, Spacelamp). Người đọc là đội marketing, chưa xem video. Đọc xong bài, họ phải hiểu hết những gì video dạy và làm theo được mà không cần xem lại.\n\n" +
@@ -65,6 +65,13 @@ export function articlePrompt(v, text) {
 
 // ---------- lượt 2: đối chiếu ----------
 export const REVIEW_SCHEMA = obj({
+  so: arr(obj({
+    so: str("Cụm chữ ngắn có con số, chép NGUYÊN VĂN từ bài (không kèm mốc)"),
+    moc: str("Mốc mm:ss của câu gốc trong phụ đề"),
+    cau: str("Câu gốc trong phụ đề chứa con số đó, chép đúng từng chữ, 5-30 chữ"),
+    hieu_khac: str("Cách hiểu khác có thể đúng: từ đồng âm (for/four), thành ngữ (100% nghĩa là chắc chắn), tổng hay của mỗi cái, chi tiêu hay doanh thu, đơn vị, khoảng thời gian. Không có thì để rỗng"),
+    ket_luan: { type: "string", enum: ["ro", "mo_ho", "sai"], description: "ro: câu gốc chỉ có một cách hiểu và bài ghi đúng; mo_ho: còn cách hiểu khác; sai: bài ghi khác câu gốc" },
+  }), "Làm TRƯỚC các phần khác. Kê MỌI con số trong bài lấy từ video, kể cả số viết bằng chữ, trong bảng, ví dụ, so_lieu, checklist. Bỏ qua số thứ tự, nhãn bước, mốc thời gian và số trong ket_qua, lightsoul"),
   sua: arr(obj({
     cu: str("Đoạn chữ cần sửa, chép NGUYÊN VĂN từ một trường của bài, đủ dài để chỉ xuất hiện một lần trong cả bài"),
     moi: str("Đoạn chữ thay thế, ghép khớp với câu xung quanh"),
@@ -80,6 +87,7 @@ export const REVIEW_SCHEMA = obj({
 export function reviewPrompt(b, text) {
   const { kiem: _k, ...bai } = b;
   return "Bạn là người soát bài. Dưới đây là bài viết lại từ một video và PHỤ ĐỀ GỐC của video đó. Hãy so từng câu, từng ô bảng, từng con số của bài với phụ đề rồi trả về các chỗ cần sửa, cần thêm và cần lưu ý. Không viết lại cả bài. Chỉ sửa khi có căn cứ trong phụ đề, không sửa vì văn phong. Chỗ nào đúng rồi thì để yên; không có gì cần sửa thì trả mảng rỗng.\n\n" +
+    "Việc đầu tiên là điền danh sách so: với từng con số, tìm đúng câu gốc rồi đọc lại câu đó như chưa đọc bài, và tự hỏi còn cách hiểu nào khác không. Số nào mo_ho hoặc sai thì phải có mục tương ứng trong sua: bỏ con số hoặc viết rõ là không chắc, ở mọi chỗ con số đó xuất hiện. Không chọn một cách hiểu rồi ghi như chắc chắn.\n\n" +
     "Soi kỹ các lỗi hay gặp:\n" +
     "1. Viết chắc hơn người nói: bỏ mất \"có thể\", \"thường\", \"một vài tài khoản\"; biến một lựa chọn hoặc ví dụ thành quy tắc.\n" +
     "2. Gán sai: ví dụ hoặc câu nói của ý này đặt vào ý khác, hiểu sai mục đích của ví dụ, đặt trong ngoặc kép câu người nói không nói, nói họ bán thứ mà họ không nói là bán.\n" +
@@ -87,7 +95,7 @@ export function reviewPrompt(b, text) {
     "4. Sai chiều chỉ số: cái nào xấu đi là tăng, cái nào là giảm.\n" +
     "5. Nhầm dấu hiệu với nguyên nhân, sai điều kiện, sai thứ tự bước, định nghĩa khác cách người nói dùng.\n" +
     "6. Bỏ sót: cách làm, điều kiện, ngoại lệ (ví dụ \"có thể hiệu quả ở một vài tài khoản\"), yếu tố trong công thức, ngưỡng, case quan trọng, kể cả ở cuối video.\n" +
-    "7. Người nói tự mâu thuẫn: hãy tự tính lại các con số (tỉ lệ tăng, số tháng, phép chia) và so các phần của video với nhau, nhất là khi cùng một việc được nói ở hai chỗ: định nghĩa với cách chẩn đoán, quy trình đầy đủ với bản tóm tắt cuối video, điều kiện để kết luận. Chỉ ghi mâu thuẫn thật, làm người đọc làm khác đi. Đừng tự chọn một bên, hãy ghi vào ghi_chu loại mau_thuan.\n" +
+    "7. Người nói tự mâu thuẫn: hãy tự tính lại các con số (tỉ lệ tăng, số tháng, phép chia) và so các phần của video với nhau, nhất là khi cùng một việc được nói ở hai chỗ: định nghĩa với cách chẩn đoán, quy trình đầy đủ với bản tóm tắt cuối video, điều kiện để kết luận. Chỉ ghi mâu thuẫn thật, làm người đọc làm khác đi. Nếu người nói đã tự giải thích, hoặc hai ý cùng đúng được, thì không phải mâu thuẫn. Đừng tự chọn một bên, hãy ghi vào ghi_chu loại mau_thuan.\n" +
     "8. Phụ đề nghe sai hoặc người nói chỉ vào thứ trên màn hình: bài không được khẳng định là có hay không có dữ liệu. Ghi vào ghi_chu loại can_kiem_tra, chỉ khi việc đó ảnh hưởng đến cách hiểu hoặc cách làm. Nếu bài đã dùng đoạn nghe không rõ thành khẳng định thì PHẢI sửa cả câu đó và mọi chỗ dựa vào nó (bảng, checklist, số liệu), rồi mới thêm ghi_chu.\n" +
     "9. Bài tự mâu thuẫn: cùng một điều mà chỗ này ghi là không rõ, chỗ khác lại khẳng định. Sửa cho khớp.\n" +
     "10. Định nghĩa hoặc nhận xét tự thêm, ví dụ \"mức tệ nhất\" khi người nói không nói vậy; con số được gán là doanh thu hoặc chi tiêu khi người nói không nói rõ.\n" + EARS + "\n" +
@@ -146,6 +154,7 @@ const MOC = /\d{1,2}(?::\d{2}){1,2}/;
 const secOf = (x) => String(x).split(":").reduce((a, n) => a * 60 + Number(n), 0);
 const norm = (t) => String(t).replace(/\[\d{1,2}(?::\d{2}){1,2}\]/g, " ").toLowerCase().normalize("NFKC").replace(/['’]/g, "").replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim().split(" ").filter(Boolean);
 const grams = (w) => w.slice(2).map((_, i) => w[i] + " " + w[i + 1] + " " + w[i + 2]);
+const quoteIn = (text) => { const set = new Set(grams(norm(text))); return (q) => { const g = grams(norm(q)); return g.length > 0 && g.filter((x) => set.has(x)).length / g.length >= 0.7; }; };
 // đi qua mọi đoạn chữ sửa được của bài; fn trả về chữ mới
 const FIXED = new Set(["moc", "goc", "loai", "can_cu", "kiem", "id"]);
 function mapText(o, fn) {
@@ -160,10 +169,9 @@ const tidy = (t) => t.replace(/(^|[^\p{L}])(Ông|ông)(?! bà)(?![\p{L}])/gu, (m
   .replace(/[^.!?\n]*(?:ket_qua|tin_cay|giai_thich|muc_con|so_lieu|thuat_ngu|\blightsoul\b)[^.!?\n]*[.!?]?/g, "").trim();
 // Câu trích phải có thật trong phụ đề (≥70% cụm 3 chữ trùng, vì phụ đề tự sinh sai vài chữ); mốc phải nằm trong thời lượng video.
 export function checkArticle(b, text) {
-  const set = new Set(grams(norm(text))), old = b.kiem || {};
+  const real = quoteIn(text), old = b.kiem || {};
   const end = [...String(text).matchAll(/^\[(\d{1,2}(?::\d{2}){1,2})\]/gm)].reduce((m, x) => Math.max(m, secOf(x[1])), 0) + 60;
   const moc = (t) => { const m = MOC.exec(String(t || "")); return m && secOf(m[0]) <= end ? m[0] : ""; };
-  const real = (q) => { const g = grams(norm(q)); return g.length > 0 && g.filter((x) => set.has(x)).length / g.length >= 0.7; };
   let dropped = old.trich_bo || 0, kept = 0;
   for (const m of b.muc) {
     m.moc = moc(m.moc);
@@ -179,8 +187,8 @@ export function checkArticle(b, text) {
   return b;
 }
 // Ghi kết quả đối chiếu vào bài. Chỗ sửa không tìm thấy (hoặc trùng nhiều nơi) thì KHÔNG bỏ qua: thành lưu ý "cần kiểm tra".
-export function applyReview(b, r) {
-  const k = { sua: 0, them: 0, chua_ap: 0, nhat_ky: [] };
+export function applyReview(b, r, text = "") {
+  const k = { sua: 0, them: 0, chua_ap: 0, so: 0, so_ngo: 0, nhat_ky: [] };
   for (const x of r.sua) {
     if (!x.cu.trim() || x.cu === x.moi) continue;
     let n = 0;
@@ -188,8 +196,24 @@ export function applyReview(b, r) {
     if (n === 1) { mapText(b, (t) => t.split(x.cu).join(x.moi)); k.sua++; k.nhat_ky.push({ cu: S(x.cu, 300), moi: S(x.moi, 300), ly_do: S(x.ly_do, 300) }); }
     else { k.chua_ap++; b.ghi_chu.push({ loai: "can_kiem_tra", noi_dung: "Chỗ ghi \"" + S(x.cu, 160) + "\" có thể chưa đúng. " + S(x.ly_do, 400) }); }
   }
-  for (const x of r.them) { const m = b.muc[x.muc - 1] || b.muc[b.muc.length - 1]; if (x.noi_dung.trim()) { m.y.push(x.noi_dung); k.them++; } }
+  for (const x of r.them) { const m = b.muc[x.muc - 1] || b.muc[b.muc.length - 1]; const nd = x.noi_dung.trim().replace(/^[-•*]\s+/, ""); if (nd) { m.y.push(nd); k.them++; } }
   for (const x of r.ghi_chu) { if (x.noi_dung.trim()) ((b.muc[x.muc - 1] || b).ghi_chu).push({ loai: x.loai, noi_dung: x.noi_dung }); }
+  const real = quoteIn(text);
+  for (const x of r.so) {
+    const so = x.so.trim(), found = real(x.cau);
+    k.so++;
+    if (!so || (x.ket_luan === "ro" && !x.hieu_khac.trim() && found)) continue;
+    const has = (o) => { let ok = false; mapText(o, (t) => { if (t.includes(so)) ok = true; return t; }); return ok; };
+    // tìm trong từng mục trước, sau đó mới tới phần chung; không còn trong bài nghĩa là đã được sửa
+    const secs = b.muc.filter((m) => has({ ...m, ghi_chu: [], ket_qua: "", lightsoul: "" }));
+    const { muc: _m, ghi_chu: _g, ...rest } = b;
+    const at = secs.length ? secs : has(rest) ? [b] : [];
+    if (!at.length) continue;
+    k.so_ngo++;
+    const why = x.hieu_khac.trim() ? "có thể hiểu khác: " + S(x.hieu_khac, 300) : found ? "có thể chưa khớp câu gốc" : "chưa tìm thấy câu gốc trong phụ đề";
+    const t = MOC.exec(x.moc);
+    for (const o of at) o.ghi_chu.push({ loai: "can_kiem_tra", noi_dung: "Con số \"" + S(so, 100) + "\" " + why.replace(/[.\s]+$/, "") + ". Nghe lại đoạn này trước khi dùng" + (t ? " [" + t[0] + "]" : "") + "." });
+  }
   b.kiem = { ...b.kiem, ...k, doi_chieu: Date.now() };
   return b;
 }
@@ -230,7 +254,7 @@ async function step({ id: rawId, title, channel, force }) {
       return { next: true };
     }
     const c = await callClaude(reviewPrompt(draft, text), REVIEW_SCHEMA);
-    const b = checkArticle(applyReview(draft, c.data), text);
+    const b = checkArticle(applyReview(draft, c.data, text), text);
     b.kiem.vao += c.vao; b.kiem.ra += c.ra;
     b.at = Date.now();
     await pb.setJSON("bai/" + id, b);
