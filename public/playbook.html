@@ -346,28 +346,49 @@ const artAi = B => B.tom_tat ? 'Bản tóm tắt từ phần Playbook đã phân
 const artGc = a => (a || []).map(x => '<p class="agc ' + (x.loai === 'can_kiem_tra' ? '' : 'mt') + '"><b>' + (ART_GC[x.loai] || 'Lưu ý') + ':</b> ' + artB(x.noi_dung) + '</p>').join('');
 const artName = (B, n) => { const m = B.muc[n]; return typeof m.nhan === 'string' ? (m.nhan ? m.nhan + '. ' : '') + m.ten : (B.loai === 'quy_trinh' ? 'Bước ' : '') + (n + 1) + '. ' + m.ten; };
 const artCk = id => { try{ return JSON.parse(localStorage.getItem('pb_ck_' + id) || '{}') || {}; }catch(e){ return {}; } };
-function artSecs(id, B){
-  ARTV = id;
-  const out = [], add = (k, t, h) => { if (h) out.push([k, t, h]); }, ck = artCk(id);
-  add('ar-md', 'Giới thiệu', '<p class="aai">⚠️ ' + esc(artAi(B)) + '</p><div class="aco" id="ar-md"><span>💡</span><div>' + artP(B.mo_dau) + '<p class="muted">' + esc(ART_NOTE) + '</p>' + (B.cat ? '<p class="muted">Video quá dài: bài chỉ dựa trên phần đầu của phụ đề.</p>' : '') + '</div></div><!--muc-luc-->');
-  add('ar-mt', 'Mục tiêu', B.muc_tieu || B.y_chinh ? '<h2 id="ar-mt">Mục tiêu</h2>' + artP(B.muc_tieu) + (B.y_chinh ? '<p><b>Ý chính:</b> ' + artB(B.y_chinh) + '</p>' : '') : '');
-  add('ar-sl', 'Những sai lầm phổ biến', (B.sai_lam || []).length ? '<h2 id="ar-sl">Những sai lầm phổ biến</h2>' + artUl(B.sai_lam) : '');
-  B.muc.forEach((m, n) => add('ar-m' + n, artName(B, n), '<h2 id="ar-m' + n + '">' + esc(artName(B, n)) + ' ' + artMoc(id, m.moc) + '</h2>' + artP(m.giai_thich) + artUl(m.y) +
-    m.bang.map(t => (t.ten ? '<p class="atn"><b>' + artB(t.ten) + '</b></p>' : '') + artTbl(t.cot, t.hang.map(h => h.map(artB)))).join('') +
-    m.muc_con.map(x => '<h3>' + esc(x.ten) + '</h3>' + artP(x.noi_dung) + artUl(x.y)).join('') +
-    m.vi_du.map(x => '<p><b>Ví dụ trong video:</b> ' + String(x.noi_dung || '').split(/\n+/).filter(Boolean).map(artB).join('<br>') + (x.moc && !x.noi_dung.includes('[' + x.moc + ']') ? ' ' + artMoc(id, x.moc) : '') + '</p>').join('') +
-    m.trich.map(q => '<blockquote class="aq"><i>"' + esc(q.goc) + '"</i> ' + artMoc(id, q.moc) + '<br>' + esc(q.dich) + '</blockquote>').join('') + artGc(m.ghi_chu) +
-    (m.ket_qua ? '<p class="akq"><b>Kết quả cần ghi lại:</b> ' + artB(m.ket_qua) + '</p>' : '') +
-    (m.lightsoul ? '<div class="als"><b>Gợi ý cho LIGHTSOUL:</b> ' + artB(m.lightsoul) + '</div>' : '')));
-  add('ar-ck', 'Checklist áp dụng', (B.checklist || []).length ? '<h2 id="ar-ck">Checklist áp dụng</h2><div class="ack">' + B.checklist.map(x => '<label><input type="checkbox" data-ack="' + esc(x) + '"' + (ck[x] ? ' checked' : '') + '><span>' + artB(x) + '</span></label>').join('') + '</div><p class="muted">Dấu tích chỉ lưu trên trình duyệt này.</p>' : '');
-  add('ar-so', 'Các con số trong video', (B.so_lieu || []).length ? '<h2 id="ar-so">Các con số trong video</h2>' + artTbl(['Con số', 'Nói về điều gì', 'Căn cứ', 'Mốc'], B.so_lieu.map(x => [artB(x.so), artB(x.noi_dung), esc(ART_CC[x.can_cu] || ''), artMoc(id, x.moc)])) : '');
-  add('ar-tn', 'Thuật ngữ', (B.thuat_ngu || []).length ? '<h2 id="ar-tn">Thuật ngữ</h2><ul class="plain">' + B.thuat_ngu.map(x => '<li><b>' + esc(x.ten) + ':</b> ' + artB(x.nghia) + '</li>').join('') + '</ul>' : '');
-  add('ar-tc', 'Lưu ý về độ tin cậy', B.tin_cay || (B.ghi_chu || []).length ? '<h2 id="ar-tc">Lưu ý về độ tin cậy</h2>' + artP(B.tin_cay) + artGc(B.ghi_chu) : '');
-  // mục lục trong bài, đặt ngay dưới khung mở đầu như Notion
+// Bài gọn: một câu tóm tắt, các mục theo chủ đề đánh số liền nhau, không mốc giây (giống trang Notion "bản đọc dễ hiểu")
+const artGon = B => {
+  let n = B.muc.length;
+  const S = [], add = (k, ten, ok) => { if (ok) S.push({k, ten: ++n + '. ' + ten}); };
+  add('ck', 'Checklist áp dụng', (B.checklist || []).length); add('tc', 'Lưu ý về nguồn', B.tin_cay || (B.ghi_chu || []).length); add('tn', 'Thuật ngữ', (B.thuat_ngu || []).length);
+  return {muc: B.muc.map((m, i) => i + 1 + '. ' + m.ten), cuoi: S, nguon: String(B.tin_cay || '').split(/\n+/).map(x => x.trim()).filter(Boolean)};
+};
+const artCkHtml = (B, ck) => '<div class="ack">' + B.checklist.map(x => '<label><input type="checkbox" data-ack="' + esc(x) + '"' + (ck[x] ? ' checked' : '') + '><span>' + artB(x) + '</span></label>').join('') + '</div><p class="muted">Dấu tích chỉ lưu trên trình duyệt này.</p>';
+const artTnHtml = B => '<ul class="plain">' + B.thuat_ngu.map(x => '<li><b>' + esc(x.ten) + ':</b> ' + artB(x.nghia) + '</li>').join('') + '</ul>';
+const artMuc = m => artP(m.giai_thich) + artUl(m.y) +
+  m.bang.map(t => (t.ten ? '<p class="atn"><b>' + artB(t.ten) + '</b></p>' : '') + artTbl(t.cot, t.hang.map(h => h.map(artB)))).join('') +
+  m.muc_con.map(x => '<h3>' + esc(x.ten) + '</h3>' + artP(x.noi_dung) + artUl(x.y)).join('');
+function artToc(out, B){
   const toc = [];
   out.slice(1).forEach(x => { toc.push('<a data-toc="' + x[0] + '">' + esc(x[1]) + '</a>'); const m = /^ar-m(\d+)$/.exec(x[0]); if (m) B.muc[m[1]].muc_con.forEach(y => toc.push('<a class="s" data-toc="' + x[0] + '">' + esc(y.ten) + '</a>')); });
   out[0][2] = out[0][2].replace('<!--muc-luc-->', () => '<nav class="atoc">' + toc.join('') + '</nav>');
   return out;
+}
+function artSecsGon(id, B){
+  const G = artGon(B), h2 = (k, t) => '<h2 id="' + k + '">' + esc(t) + '</h2>';
+  const out = [['ar-md', 'Một câu tóm tắt', '<p class="aai">⚠️ ' + esc(artAi(B)) + '</p><div class="aco" id="ar-md"><span>🎯</span><div><p><b>Một câu tóm tắt:</b> ' + artB(B.y_chinh) + '</p></div></div><!--muc-luc-->']];
+  B.muc.forEach((m, n) => out.push(['ar-m' + n, G.muc[n], h2('ar-m' + n, G.muc[n]) + artMuc(m) + artGc(m.ghi_chu)]));
+  G.cuoi.forEach(x => out.push(['ar-' + x.k, x.ten, h2('ar-' + x.k, x.ten) + (x.k === 'ck' ? artCkHtml(B, artCk(id)) : x.k === 'tn' ? artTnHtml(B) : artUl(G.nguon) + artGc(B.ghi_chu))]));
+  return artToc(out, B);
+}
+function artSecs(id, B){
+  ARTV = id;
+  if (B.gon) return artSecsGon(id, B);
+  const out = [], add = (k, t, h) => { if (h) out.push([k, t, h]); }, ck = artCk(id);
+  add('ar-md', 'Giới thiệu', '<p class="aai">⚠️ ' + esc(artAi(B)) + '</p><div class="aco" id="ar-md"><span>💡</span><div>' + artP(B.mo_dau) + '<p class="muted">' + esc(ART_NOTE) + '</p>' + (B.cat ? '<p class="muted">Video quá dài: bài chỉ dựa trên phần đầu của phụ đề.</p>' : '') + '</div></div><!--muc-luc-->');
+  add('ar-mt', 'Mục tiêu', B.muc_tieu || B.y_chinh ? '<h2 id="ar-mt">Mục tiêu</h2>' + artP(B.muc_tieu) + (B.y_chinh ? '<p><b>Ý chính:</b> ' + artB(B.y_chinh) + '</p>' : '') : '');
+  add('ar-sl', 'Những sai lầm phổ biến', (B.sai_lam || []).length ? '<h2 id="ar-sl">Những sai lầm phổ biến</h2>' + artUl(B.sai_lam) : '');
+  B.muc.forEach((m, n) => add('ar-m' + n, artName(B, n), '<h2 id="ar-m' + n + '">' + esc(artName(B, n)) + ' ' + artMoc(id, m.moc) + '</h2>' + artMuc(m) +
+    m.vi_du.map(x => '<p><b>Ví dụ trong video:</b> ' + String(x.noi_dung || '').split(/\n+/).filter(Boolean).map(artB).join('<br>') + (x.moc && !x.noi_dung.includes('[' + x.moc + ']') ? ' ' + artMoc(id, x.moc) : '') + '</p>').join('') +
+    m.trich.map(q => '<blockquote class="aq"><i>"' + esc(q.goc) + '"</i> ' + artMoc(id, q.moc) + '<br>' + esc(q.dich) + '</blockquote>').join('') + artGc(m.ghi_chu) +
+    (m.ket_qua ? '<p class="akq"><b>Kết quả cần ghi lại:</b> ' + artB(m.ket_qua) + '</p>' : '') +
+    (m.lightsoul ? '<div class="als"><b>Gợi ý cho LIGHTSOUL:</b> ' + artB(m.lightsoul) + '</div>' : '')));
+  add('ar-ck', 'Checklist áp dụng', (B.checklist || []).length ? '<h2 id="ar-ck">Checklist áp dụng</h2>' + artCkHtml(B, ck) : '');
+  add('ar-so', 'Các con số trong video', (B.so_lieu || []).length ? '<h2 id="ar-so">Các con số trong video</h2>' + artTbl(['Con số', 'Nói về điều gì', 'Căn cứ', 'Mốc'], B.so_lieu.map(x => [artB(x.so), artB(x.noi_dung), esc(ART_CC[x.can_cu] || ''), artMoc(id, x.moc)])) : '');
+  add('ar-tn', 'Thuật ngữ', (B.thuat_ngu || []).length ? '<h2 id="ar-tn">Thuật ngữ</h2>' + artTnHtml(B) : '');
+  add('ar-tc', 'Lưu ý về độ tin cậy', B.tin_cay || (B.ghi_chu || []).length ? '<h2 id="ar-tc">Lưu ý về độ tin cậy</h2>' + artP(B.tin_cay) + artGc(B.ghi_chu) : '');
+  // mục lục trong bài, đặt ngay dưới khung mở đầu như Notion
+  return artToc(out, B);
 }
 // bản Markdown: dán vào Notion sẽ thành tiêu đề, bảng và ô tích
 function artMd(id, B){
@@ -375,15 +396,21 @@ function artMd(id, B){
   const url = 'https://www.youtube.com/watch?v=' + id, moc = t => t ? ' [▶ ' + t + '](' + url + '&t=' + artSec(t) + 's)' : '';
   const cell = x => String(x || '').replace(/\|/g, '\\|').replace(/\s*\n+\s*/g, ' '), tbl = (cot, hang) => p('| ' + cot.map(cell).join(' | ') + ' |', '|' + cot.map(() => ' --- |').join(''), ...hang.map(h => '| ' + h.map(cell).join(' | ') + ' |'));
   const tx = t => String(t || '').split(/\n+/).filter(x => x.trim()).forEach(x => p(x));
-  p('# ' + B.ten_bai); p('**⚠️ ' + artAi(B) + '**'); p('> 💡 ' + String(B.mo_dau || '').replace(/\n+/g, ' ') + ' ' + ART_NOTE); p('Video gốc: ' + url);
   const gc = a => (a || []).forEach(x => p('**' + (ART_GC[x.loai] || 'Lưu ý') + ':** ' + x.noi_dung.replace(/\n+/g, ' ')));
+  const mucMd = m => { tx(m.giai_thich); ul(m.y); m.bang.forEach(t => { if (t.ten) p('**' + t.ten + '**'); tbl(t.cot, t.hang); }); m.muc_con.forEach(x => { p('### ' + x.ten); tx(x.noi_dung); ul(x.y); }); };
+  if (B.gon){
+    const G = artGon(B);
+    p('# ' + B.ten_bai); p('**⚠️ ' + artAi(B) + '**'); p('> 🎯 Một câu tóm tắt: ' + String(B.y_chinh || '').replace(/\n+/g, ' ')); p('Video gốc: ' + url);
+    B.muc.forEach((m, n) => { p('## ' + G.muc[n]); mucMd(m); gc(m.ghi_chu); });
+    G.cuoi.forEach(x => { p('## ' + x.ten); if (x.k === 'ck') p(...B.checklist.map(y => '- [ ] ' + y)); else if (x.k === 'tn') ul(B.thuat_ngu.map(y => '**' + y.ten + ':** ' + y.nghia)); else { ul(G.nguon); gc(B.ghi_chu); } });
+    return L.join('\n').replace(/\[(\d{1,2}(?::\d{2}){1,2})\](?!\()/g, (m, x) => moc(x).trim()).trim() + '\n';
+  }
+  p('# ' + B.ten_bai); p('**⚠️ ' + artAi(B) + '**'); p('> 💡 ' + String(B.mo_dau || '').replace(/\n+/g, ' ') + ' ' + ART_NOTE); p('Video gốc: ' + url);
   if (B.cat) p('Video quá dài: bài chỉ dựa trên phần đầu của phụ đề.');
   if (B.muc_tieu || B.y_chinh){ p('## Mục tiêu'); tx(B.muc_tieu); if (B.y_chinh) p('**Ý chính:** ' + B.y_chinh); }
   if ((B.sai_lam || []).length){ p('## Những sai lầm phổ biến'); ul(B.sai_lam); }
   B.muc.forEach((m, n) => {
-    p('## ' + artName(B, n)); if (m.moc) p(moc(m.moc).trim()); tx(m.giai_thich); ul(m.y);
-    m.bang.forEach(t => { if (t.ten) p('**' + t.ten + '**'); tbl(t.cot, t.hang); });
-    m.muc_con.forEach(x => { p('### ' + x.ten); tx(x.noi_dung); ul(x.y); });
+    p('## ' + artName(B, n)); if (m.moc) p(moc(m.moc).trim()); mucMd(m);
     m.vi_du.forEach(x => p('**Ví dụ trong video:** ' + x.noi_dung.replace(/\n+/g, ' ') + (x.noi_dung.includes('[' + x.moc + ']') ? '' : moc(x.moc))));
     m.trich.forEach(q => p('> "' + q.goc + '"' + moc(q.moc) + ' ' + q.dich));
     gc(m.ghi_chu);

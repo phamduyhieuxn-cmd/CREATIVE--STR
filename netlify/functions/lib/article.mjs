@@ -360,13 +360,26 @@ function fit(sc, v, at) {
 }
 const NOTES = arr(obj({ loai: { type: "string", enum: ["mau_thuan", "can_kiem_tra"] }, noi_dung: str("") }), "");
 // dry: chỉ kiểm, không lưu. Trả về những gì máy đã bỏ để người viết sửa trước khi lưu.
+// gon: bài tóm tắt gọn theo chủ đề (mẫu Notion "bản đọc dễ hiểu"). Chỉ cần ten_bai, y_chinh, muc[{ten, giai_thich, y, bang, muc_con}],
+// checklist, thuat_ngu, tin_cay (lưu ý về nguồn, mỗi dòng một ý). Các trường khác và mốc phút:giây bị bỏ.
+const noMoc = (t) => t.replace(/[ \t]*\[\d{1,2}(?::\d{2}){1,2}\]/g, "");
+function slim(bai) {
+  const b = bai && typeof bai === "object" ? bai : {};
+  if (!String(b.y_chinh || "").trim()) throw new Error("Bài gọn cần y_chinh (một câu tóm tắt)");
+  return {
+    ten_bai: b.ten_bai, loai: b.loai || "nguyen_ly", mo_dau: "", muc_tieu: "", y_chinh: b.y_chinh, sai_lam: [], so_lieu: [],
+    muc: Array.isArray(b.muc) ? b.muc.map((m) => ({ nhan: "", ten: m && m.ten, moc: "", giai_thich: (m && m.giai_thich) || "", y: (m && m.y) || [], bang: (m && m.bang) || [], muc_con: (m && m.muc_con) || [], vi_du: [], trich: [], ket_qua: "", lightsoul: "" })) : b.muc,
+    checklist: b.checklist || [], thuat_ngu: b.thuat_ngu || [], tin_cay: b.tin_cay || "",
+  };
+}
 // tom_tat: bài tóm tắt từ phần đã phân tích trong Playbook (video rất dài), không lấy phụ đề, không đối chiếu.
-export async function putArticle({ id: rawId, bai, dry, force, tom_tat }) {
+export async function putArticle({ id: rawId, bai: src, dry, force, tom_tat, gon }) {
   const id = articleId(rawId), pb = pbStore();
   if (!id) return { error: "Mã video không hợp lệ" };
   if (!force && !dry && (await pb.get("bai/" + id, { type: "json" }))) return { error: "Video này đã có bài (muốn thay thì gửi force)" };
   try {
-    const b = fit(ARTICLE_SCHEMA, bai, "bai");
+    const bai = gon ? slim(src) : src, b = fit(ARTICLE_SCHEMA, bai, "bai");
+    if (gon) mapText(b, noMoc);
     if (!b.muc.length) throw new Error("Bài chưa có mục nào");
     b.muc.forEach((m, i) => { m.ghi_chu = fit(NOTES, bai.muc[i].ghi_chu || [], "muc[" + i + "].ghi_chu"); });
     b.ghi_chu = fit(NOTES, bai.ghi_chu || [], "ghi_chu");
@@ -379,7 +392,7 @@ export async function putArticle({ id: rawId, bai, dry, force, tom_tat }) {
     const check = { trich_bo: quotes.filter((q) => !left.has(q)), moc_bo: before.filter((x) => !after.includes(x)), muc: b.muc.length, ghi_chu: b.muc.reduce((n, m) => n + m.ghi_chu.length, b.ghi_chu.length), ky_tu: JSON.stringify(b).length };
     if (check.ky_tu > 200000) throw new Error("Bài quá dài");
     if (dry) return { ok: true, dry: true, check };
-    Object.assign(b, { id, v: VER, by: "Claude Code", at: Date.now(), cat: false, tom_tat: !!tom_tat });
+    Object.assign(b, { id, v: VER, by: "Claude Code", at: Date.now(), cat: false, tom_tat: !!tom_tat, gon: !!gon });
     if (!tom_tat) b.kiem.doi_chieu = b.at;
     await pb.setJSON("bai/" + id, b);
     await Promise.all([pb.delete("baist/" + id), pb.delete("bainhap/" + id)]);
