@@ -8,6 +8,10 @@ const S = (v, n) => String(v == null ? "" : v).slice(0, n);
 const VER = 5;
 const MAX_TR = 180000;
 const RUN_MS = 16 * 60000; // hàm nền tối đa 15 phút; quá mốc này coi như đã dừng
+// Viết bài bằng Claude API đã TẮT (1/12/2026, người dùng chọn để Claude Code viết). Bật lại: đặt biến ARTICLE_API=1 trên Netlify
+// và đổi ART_API trong playbook.html.
+const apiOn = () => process.env.ARTICLE_API === "1";
+const API_OFF = "Đã tắt viết bài bằng Claude API. Hãy nhờ Claude Code viết bài này.";
 const BATCH = 10; // mỗi đợt tối đa 10 video, để tính lại chi phí trước đợt sau (người dùng đặt trần 40 USD)
 const LANES = 3; // số video viết cùng lúc khi chạy hàng loạt
 const BUSY = ["cho", "dang_viet", "cho_doi_chieu", "doi_chieu"];
@@ -150,6 +154,7 @@ export async function readSse(body) {
   return { text, stop, vao: start.input_tokens || 0, ra: usage.output_tokens || 0 };
 }
 async function callClaude(prompt, schema) {
+  if (!apiOn()) throw new Error(API_OFF);
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("Máy chủ chưa có ANTHROPIC_API_KEY");
   const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -315,6 +320,7 @@ export async function makeArticle(b) {
 
 // Bắt đầu một video, trả lời ngay
 export async function startArticle(v) {
+  if (!apiOn()) return { error: API_OFF };
   const id = articleId(v && v.id);
   if (!id) return { error: "Mã video không hợp lệ" };
   const pb = pbStore(), old = await pb.get("baist/" + id, { type: "json" });
@@ -326,6 +332,59 @@ export async function startArticle(v) {
   if (!why) return { ok: true, st, started: true };
   await pb.setJSON("baist/" + id, { state: "loi", at: Date.now(), why });
   return { error: why };
+}
+
+// ---------- Claude Code viết bài (không gọi Claude API) ----------
+export async function getTranscript(rawId) {
+  const id = articleId(rawId), pb = pbStore();
+  if (!id) return { error: "Mã video không hợp lệ" };
+  const cached = !!((await pb.get("tr/" + id, { type: "json" })) || {}).text;
+  try {
+    const text = await transcript(pb, id);
+    return { ok: true, id, cached, text, nghe: homophones(text) };
+  } catch (e) { return { error: S(e.message, 200) }; }
+}
+// chỉ giữ đúng các trường trong schema; sai kiểu hoặc thiếu trường thì báo rõ ở đâu
+function fit(sc, v, at) {
+  if (sc.type === "string") {
+    if (typeof v !== "string") throw new Error(at + " phải là chữ");
+    if (sc.enum && !sc.enum.includes(v)) throw new Error(at + " phải là một trong: " + sc.enum.join(", "));
+    return v.slice(0, 8000);
+  }
+  if (sc.type === "array") {
+    if (!Array.isArray(v)) throw new Error(at + " phải là danh sách");
+    return v.slice(0, 80).map((x, i) => fit(sc.items, x, at + "[" + i + "]"));
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error(at + " phải là một nhóm trường");
+  return Object.fromEntries(Object.entries(sc.properties).map(([k, s]) => [k, fit(s, v[k], at + "." + k)]));
+}
+const NOTES = arr(obj({ loai: { type: "string", enum: ["mau_thuan", "can_kiem_tra"] }, noi_dung: str("") }), "");
+// dry: chỉ kiểm, không lưu. Trả về những gì máy đã bỏ để người viết sửa trước khi lưu.
+// tom_tat: bài tóm tắt từ phần đã phân tích trong Playbook (video rất dài), không lấy phụ đề, không đối chiếu.
+export async function putArticle({ id: rawId, bai, dry, force, tom_tat }) {
+  const id = articleId(rawId), pb = pbStore();
+  if (!id) return { error: "Mã video không hợp lệ" };
+  if (!force && !dry && (await pb.get("bai/" + id, { type: "json" }))) return { error: "Video này đã có bài (muốn thay thì gửi force)" };
+  try {
+    const b = fit(ARTICLE_SCHEMA, bai, "bai");
+    if (!b.muc.length) throw new Error("Bài chưa có mục nào");
+    b.muc.forEach((m, i) => { m.ghi_chu = fit(NOTES, bai.muc[i].ghi_chu || [], "muc[" + i + "].ghi_chu"); });
+    b.ghi_chu = fit(NOTES, bai.ghi_chu || [], "ghi_chu");
+    if (tom_tat) b.muc.forEach((m) => { m.trich = []; });
+    const full = tom_tat ? "" : await transcript(pb, id), quotes = b.muc.flatMap((m) => m.trich.map((q) => q.goc));
+    const mocs = (o) => [...JSON.stringify(o).matchAll(/\[(\d{1,2}(?::\d{2}){1,2})\]/g)].map((x) => x[1]);
+    const before = mocs(b);
+    if (tom_tat) { mapText(b, tidy); b.kiem = {}; } else checkArticle(b, full);
+    const left = new Set(b.muc.flatMap((m) => m.trich.map((q) => q.goc))), after = mocs(b);
+    const check = { trich_bo: quotes.filter((q) => !left.has(q)), moc_bo: before.filter((x) => !after.includes(x)), muc: b.muc.length, ghi_chu: b.muc.reduce((n, m) => n + m.ghi_chu.length, b.ghi_chu.length), ky_tu: JSON.stringify(b).length };
+    if (check.ky_tu > 200000) throw new Error("Bài quá dài");
+    if (dry) return { ok: true, dry: true, check };
+    Object.assign(b, { id, v: VER, by: "Claude Code", at: Date.now(), cat: false, tom_tat: !!tom_tat });
+    if (!tom_tat) b.kiem.doi_chieu = b.at;
+    await pb.setJSON("bai/" + id, b);
+    await Promise.all([pb.delete("baist/" + id), pb.delete("bainhap/" + id)]);
+    return { ok: true, check };
+  } catch (e) { return { error: S(e.message, 300) }; }
 }
 
 // Người soát thêm ghi chú vào bài có sẵn: notes [{o: cụm chữ trong bài (để trống = lưu ý chung), noi_dung}]. Viết lại bài thì ghi chú mất.
@@ -371,6 +430,7 @@ async function nextInRun(b, r) {
   await sendTg("📚 <b>Đã viết xong một đợt bài chi tiết</b> (AI viết, chưa có người soát): " + ok + "/" + R.ids.length + " video" + (ok < R.ids.length ? ", " + (R.ids.length - ok) + " video chưa được (xem lý do ở Playbook, mục Theo video)" : "") + ".\n" + BASE() + "/playbook.html#tab=videos").catch(() => {});
 }
 export async function startRun(videos) {
+  if (!apiOn()) return { error: API_OFF };
   const pb = pbStore(), cur = await pb.get("bairun", { type: "json" });
   if (cur && cur.on) return { error: "Đang chạy một loạt khác, hãy bấm Dừng trước" };
   const have = new Set((await pb.list({ prefix: "bai/" })).blobs.map((x) => x.key.slice(4))), seen = new Set(), ids = [];

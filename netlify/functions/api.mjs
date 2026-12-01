@@ -1,6 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem, backfillEvidence, decideCandidate, fcTranscript, tg, chatId } from "./lib/pb.mjs";
-import { startArticle, articleId, startRun, stopRun, runStatus, addNotes } from "./lib/article.mjs";
+import { startArticle, articleId, startRun, stopRun, runStatus, addNotes, getTranscript, putArticle } from "./lib/article.mjs";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
@@ -871,6 +871,9 @@ export default async (req) => {
       }
       // viết hàng loạt: trang gửi danh sách video, máy chủ tự chạy hết dù đóng trang
       if (b.action === "playbook_article_status") return json(await runStatus());
+      // Claude Code viết bài trong phiên làm việc, không gọi Claude API
+      if (b.action === "playbook_article_tr") { const r = await getTranscript(b.id); return json(r, r.error ? 502 : 200); }
+      if (b.action === "playbook_article_put") { const r = await putArticle(b); return json(r, r.error ? 400 : 200); }
       if (b.action === "playbook_article_note") { const r = await addNotes(b.id, Array.isArray(b.notes) ? b.notes : []); return json(r, r.error ? 404 : 200); }
       if (b.action === "playbook_article_stop") return json(await stopRun());
       if (b.action === "playbook_article_run") { const r = await startRun(Array.isArray(b.videos) ? b.videos : []); return json(r, r.error ? 400 : 200); }

@@ -342,13 +342,14 @@ const ART_CC = {tu_noi: 'Tự nói, chưa kiểm chứng', co_dan_chung: 'Có n�
 const ART_GC = {mau_thuan: 'Video tự mâu thuẫn', can_kiem_tra: 'Cần kiểm tra', da_soat: 'Lỗi đã phát hiện khi soát'};
 const ART_AI = 'AI viết, chưa có người soát. Xem lại video trước khi dùng số liệu hoặc quy tắc trong bài.';
 const ART_NOTE = 'Các dòng "Kết quả cần ghi lại" và "Gợi ý cho LIGHTSOUL" là phần người viết thêm, không phải lời người nói. Chỗ ghi "Cần kiểm tra" là chỗ phải xem hình hoặc nghe lại video.';
+const artAi = B => B.tom_tat ? 'Bản tóm tắt từ phần Playbook đã phân tích, chưa đối chiếu với phụ đề. ' + ART_AI : ART_AI;
 const artGc = a => (a || []).map(x => '<p class="agc ' + (x.loai === 'can_kiem_tra' ? '' : 'mt') + '"><b>' + (ART_GC[x.loai] || 'Lưu ý') + ':</b> ' + artB(x.noi_dung) + '</p>').join('');
 const artName = (B, n) => { const m = B.muc[n]; return typeof m.nhan === 'string' ? (m.nhan ? m.nhan + '. ' : '') + m.ten : (B.loai === 'quy_trinh' ? 'Bước ' : '') + (n + 1) + '. ' + m.ten; };
 const artCk = id => { try{ return JSON.parse(localStorage.getItem('pb_ck_' + id) || '{}') || {}; }catch(e){ return {}; } };
 function artSecs(id, B){
   ARTV = id;
   const out = [], add = (k, t, h) => { if (h) out.push([k, t, h]); }, ck = artCk(id);
-  add('ar-md', 'Giới thiệu', '<p class="aai">⚠️ ' + esc(ART_AI) + '</p><div class="aco" id="ar-md"><span>💡</span><div>' + artP(B.mo_dau) + '<p class="muted">' + esc(ART_NOTE) + '</p>' + (B.cat ? '<p class="muted">Video quá dài: bài chỉ dựa trên phần đầu của phụ đề.</p>' : '') + '</div></div><!--muc-luc-->');
+  add('ar-md', 'Giới thiệu', '<p class="aai">⚠️ ' + esc(artAi(B)) + '</p><div class="aco" id="ar-md"><span>💡</span><div>' + artP(B.mo_dau) + '<p class="muted">' + esc(ART_NOTE) + '</p>' + (B.cat ? '<p class="muted">Video quá dài: bài chỉ dựa trên phần đầu của phụ đề.</p>' : '') + '</div></div><!--muc-luc-->');
   add('ar-mt', 'Mục tiêu', B.muc_tieu || B.y_chinh ? '<h2 id="ar-mt">Mục tiêu</h2>' + artP(B.muc_tieu) + (B.y_chinh ? '<p><b>Ý chính:</b> ' + artB(B.y_chinh) + '</p>' : '') : '');
   add('ar-sl', 'Những sai lầm phổ biến', (B.sai_lam || []).length ? '<h2 id="ar-sl">Những sai lầm phổ biến</h2>' + artUl(B.sai_lam) : '');
   B.muc.forEach((m, n) => add('ar-m' + n, artName(B, n), '<h2 id="ar-m' + n + '">' + esc(artName(B, n)) + ' ' + artMoc(id, m.moc) + '</h2>' + artP(m.giai_thich) + artUl(m.y) +
@@ -374,7 +375,7 @@ function artMd(id, B){
   const url = 'https://www.youtube.com/watch?v=' + id, moc = t => t ? ' [▶ ' + t + '](' + url + '&t=' + artSec(t) + 's)' : '';
   const cell = x => String(x || '').replace(/\|/g, '\\|').replace(/\s*\n+\s*/g, ' '), tbl = (cot, hang) => p('| ' + cot.map(cell).join(' | ') + ' |', '|' + cot.map(() => ' --- |').join(''), ...hang.map(h => '| ' + h.map(cell).join(' | ') + ' |'));
   const tx = t => String(t || '').split(/\n+/).filter(x => x.trim()).forEach(x => p(x));
-  p('# ' + B.ten_bai); p('**⚠️ ' + ART_AI + '**'); p('> 💡 ' + String(B.mo_dau || '').replace(/\n+/g, ' ') + ' ' + ART_NOTE); p('Video gốc: ' + url);
+  p('# ' + B.ten_bai); p('**⚠️ ' + artAi(B) + '**'); p('> 💡 ' + String(B.mo_dau || '').replace(/\n+/g, ' ') + ' ' + ART_NOTE); p('Video gốc: ' + url);
   const gc = a => (a || []).forEach(x => p('**' + (ART_GC[x.loai] || 'Lưu ý') + ':** ' + x.noi_dung.replace(/\n+/g, ' ')));
   if (B.cat) p('Video quá dài: bài chỉ dựa trên phần đầu của phụ đề.');
   if (B.muc_tieu || B.y_chinh){ p('## Mục tiêu'); tx(B.muc_tieu); if (B.y_chinh) p('**Ý chính:** ' + B.y_chinh); }
@@ -403,11 +404,12 @@ function artBar(id){
   const B = a.bai, st = a.st, busy = artBusy(a);
   const run = busy ? '<span class="muted">' + (/doi_chieu/.test(st.state) ? 'Bước 2/2: Claude đang đối chiếu bài với phụ đề' : 'Bước 1/2: Claude đang ' + (B ? 'viết lại' : 'viết') + ' bài từ phụ đề gốc') + ', thường mất vài phút. Bạn có thể rời trang, bài vẫn được viết tiếp.</span>' : '';
   const bad = !busy && st ? '<span class="aerr">Lần viết gần nhất chưa xong: ' + esc(st.why || 'quá thời gian cho phép') + '</span>' : '';
-  if (B) return w('<button class="pri" id="artcp">Copy để dán vào Notion</button>' + (busy ? run : '<button class="sec" id="artmk">Viết lại bài</button>') + bad + '<span class="muted" id="artmsg">Claude viết và đối chiếu ' + when(B.at) + (B.kiem ? ' · đã sửa ' + (B.kiem.sua || 0) + ' chỗ, bổ sung ' + (B.kiem.them || 0) + ' ý' : '') + '</span>');
-  return w(run || '<button class="pri" id="artmk">Viết bài chi tiết</button>' + (bad || '<span class="muted">Claude đọc lại toàn bộ phụ đề, viết từng bước, rồi đối chiếu lại với phụ đề trước khi hiện bài.</span>'));
+  if (B) return w('<button class="pri" id="artcp">Copy để dán vào Notion</button>' + (busy ? run : ART_API ? '<button class="sec" id="artmk">Viết lại bài</button>' : '') + bad + '<span class="muted" id="artmsg">' + (B.by || 'Claude') + (B.tom_tat ? ' tóm tắt ' : ' viết và đối chiếu ') + when(B.at) + (B.kiem && !B.by ? ' · đã sửa ' + (B.kiem.sua || 0) + ' chỗ, bổ sung ' + (B.kiem.them || 0) + ' ý' : '') + '</span>');
+  return w(run || !ART_API && '<span class="muted">Chưa có bài chi tiết. Nhờ Claude Code viết bài này (không tốn tiền Claude API).</span>' || '<button class="pri" id="artmk">Viết bài chi tiết</button>' + (bad || '<span class="muted">Claude đọc lại toàn bộ phụ đề, viết từng bước, rồi đối chiếu lại với phụ đề trước khi hiện bài.</span>'));
 }
 // ----- viết hàng loạt (mục Theo video) -----
 let RUN = null, RUNT = 0, RUNL = 0;
+const ART_API = false; // viết bài bằng Claude API đang tắt, máy chủ cũng chặn (article.mjs: apiOn)
 const RUN_N = 10, runVids = () => videoList().filter(g => isYt(g.id)), runOk = g => g.list.filter(i => i.status === 'approved').length;
 const runNext = () => { const has = new Set(D.bai || []); return runVids().filter(g => !has.has(g.id)).sort((a, b) => runOk(b) - runOk(a)).slice(0, RUN_N); };
 function runHtml(){
@@ -415,7 +417,7 @@ function runHtml(){
   if (!RUN) return '<span class="muted">Đang kiểm tra bài chi tiết...</span>';
   if (RUN.err) return '<span class="aerr">Chưa xem được tiến độ: ' + esc(RUN.err) + '</span>';
   const busy = all.filter(g => (st[g.id] || {}).busy), bad = all.filter(g => !has.has(g.id) && st[g.id] && !st[g.id].busy);
-  return '<div class="arh"><b>Bài chi tiết: ' + done + '/' + all.length + ' video</b>' + (R && R.on ? '<button class="sec" id="runstop">Dừng</button>' : left ? '<button class="pri" id="rungo">' + 'Viết ' + Math.min(RUN_N, left) + ' video tiếp theo</button>' : '') + '</div>' +
+  return '<div class="arh"><b>Bài chi tiết: ' + done + '/' + all.length + ' video</b>' + (R && R.on ? '<button class="sec" id="runstop">Dừng</button>' : !ART_API ? '<span class="muted">Claude Code viết, không tốn tiền Claude API</span>' : left ? '<button class="pri" id="rungo">' + 'Viết ' + Math.min(RUN_N, left) + ' video tiếp theo</button>' : '') + '</div>' +
     '<div class="pb2"><i style="width:' + (all.length ? Math.round(100 * done / all.length) : 0) + '%"></i></div>' +
     (R && R.on ? '<p class="muted">Đang chạy trên máy chủ, bạn có thể đóng trang. Xong sẽ báo qua Telegram. Đang làm: ' + (busy.map(g => esc(g.src.title || g.id)).join('; ') || 'chuẩn bị video tiếp theo') + '</p>' : R && R.why ? '<p class="aerr">Đã dừng: ' + esc(R.why) + '.' + (busy.length ? ' Còn ' + busy.length + ' video đang làm dở sẽ làm nốt.' : '') + '</p>' : '') +
     (bad.length ? '<details class="dp"><summary>' + bad.length + ' video chưa viết được</summary><div class="dpb"><ul class="plain">' + bad.map(g => '<li><a data-nbv="' + esc(g.id) + '">' + esc(g.src.title || g.id) + '</a>: ' + esc(st[g.id].why || 'quá thời gian cho phép') + '</li>').join('') + '</ul></div></details>' : '');
