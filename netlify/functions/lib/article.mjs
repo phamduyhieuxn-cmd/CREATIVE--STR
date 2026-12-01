@@ -8,6 +8,7 @@ const S = (v, n) => String(v == null ? "" : v).slice(0, n);
 const VER = 5;
 const MAX_TR = 180000;
 const RUN_MS = 16 * 60000; // hàm nền tối đa 15 phút; quá mốc này coi như đã dừng
+const BATCH = 10; // mỗi đợt tối đa 10 video, để tính lại chi phí trước đợt sau (người dùng đặt trần 40 USD)
 const LANES = 3; // số video viết cùng lúc khi chạy hàng loạt
 const BUSY = ["cho", "dang_viet", "cho_doi_chieu", "doi_chieu"];
 export const articleId = (v) => { const id = String(v || ""); return /^[\w-]{11}$/.test(id) ? id : ""; };
@@ -327,6 +328,27 @@ export async function startArticle(v) {
   return { error: why };
 }
 
+// Người soát thêm ghi chú vào bài có sẵn: notes [{o: cụm chữ trong bài (để trống = lưu ý chung), noi_dung}]. Viết lại bài thì ghi chú mất.
+export async function addNotes(rawId, notes) {
+  const id = articleId(rawId), pb = pbStore(), b = id && (await pb.get("bai/" + id, { type: "json" }));
+  if (!b) return { error: "Video này chưa có bài" };
+  let added = 0;
+  const miss = [];
+  for (const x of notes.slice(0, 20)) {
+    const o = S(x && x.o, 200).trim(), nd = S(x && x.noi_dung, 600).trim();
+    if (!nd) continue;
+    const has = (m) => { let ok = false; mapText(m, (t) => { if (t.includes(o)) ok = true; return t; }); return ok; };
+    const at = o ? b.muc.find((m) => has({ ...m, ghi_chu: [] })) : null;
+    if (o && !at) miss.push(o);
+    const to = (at || b).ghi_chu;
+    if (to.some((g) => g.noi_dung === nd)) continue;
+    to.push({ loai: "da_soat", noi_dung: nd });
+    added++;
+  }
+  if (added) await pb.setJSON("bai/" + id, b);
+  return { ok: true, added, miss };
+}
+
 // ---------- chạy hàng loạt ----------
 // LANES làn chạy song song; làn k làm các video ở vị trí k, k+LANES, k+2*LANES... nên các làn không giành nhau một video.
 async function nextInRun(b, r) {
@@ -346,7 +368,7 @@ async function nextInRun(b, r) {
   if ((await pb.list({ prefix: "bairunlane/" + R.id + "/" })).blobs.length < R.lanes) return;
   await pb.setJSON("bairun", { ...R, on: false, doneAt: Date.now() });
   const have = new Set((await pb.list({ prefix: "bai/" })).blobs.map((x) => x.key.slice(4))), ok = R.ids.filter((x) => have.has(x.id)).length;
-  await sendTg("📚 <b>Đã viết xong bài chi tiết</b>: " + ok + "/" + R.ids.length + " video" + (ok < R.ids.length ? ", " + (R.ids.length - ok) + " video chưa được (xem lý do ở Playbook, mục Theo video)" : "") + ".\n" + BASE() + "/playbook.html#tab=videos").catch(() => {});
+  await sendTg("📚 <b>Đã viết xong một đợt bài chi tiết</b> (AI viết, chưa có người soát): " + ok + "/" + R.ids.length + " video" + (ok < R.ids.length ? ", " + (R.ids.length - ok) + " video chưa được (xem lý do ở Playbook, mục Theo video)" : "") + ".\n" + BASE() + "/playbook.html#tab=videos").catch(() => {});
 }
 export async function startRun(videos) {
   const pb = pbStore(), cur = await pb.get("bairun", { type: "json" });
@@ -358,7 +380,8 @@ export async function startRun(videos) {
     seen.add(id); ids.push({ id, title: S(v.title, 200), channel: S(v.channel, 80) });
   }
   if (!ids.length) return { error: "Không còn video nào thiếu bài" };
-  const R = { id: "r" + Date.now().toString(36), on: true, lanes: Math.min(LANES, ids.length), ids: ids.slice(0, 300), at: Date.now() };
+  ids.splice(BATCH);
+  const R = { id: "r" + Date.now().toString(36), on: true, lanes: Math.min(LANES, ids.length), ids, at: Date.now() };
   await pb.setJSON("bairun", R);
   for (let k = 0; k < R.lanes; k++) await nextInRun({ run: R.id, pos: k - R.lanes }, {});
   return { ok: true, total: R.ids.length };

@@ -193,6 +193,7 @@ button,.btn{color:#F2F2F2}button.pri{color:#0E0E0E!important}
 .nb .avt{color:var(--mu);font-size:14px;margin:0 0 8px!important}
 .nb .aco{display:flex;gap:12px;background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:16px 18px;scroll-margin-top:70px}.nb .aco>div{flex:1;min-width:0}.nb .aco p:last-child{margin-bottom:0}.nb .aco p.muted{font-size:14px}
 .nb .atoc{margin:18px 0 0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.nb .atoc a{color:var(--mu)!important;cursor:pointer;font-size:14.5px;text-decoration:underline;text-decoration-color:var(--ln);text-underline-offset:4px;padding:2px 0}.nb .atoc a:hover{color:#fff!important}.nb .atoc a.s{margin-left:22px}
+.nb .aai{color:#ffb36b;font-weight:600}
 .nb .agc{border-left:3px solid #ffb36b;padding:2px 0 2px 14px}.nb .agc b:first-child{color:#ffb36b}.nb .agc.mt{border-color:#FF8A5B}.nb .agc.mt b:first-child{color:#FF8A5B}
 .nb .arun{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:14px}.nb .arun .arh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.nb .arun p{margin:10px 0 0}.nb .arun .dp{margin:10px 0 0}
 .nb .acu{margin-top:34px;scroll-margin-top:70px}
@@ -273,7 +274,7 @@ function nbCard(g){
   const V = g.V || (D.deep || {})[g.id] || {}, ok = g.list.filter(i => i.status === 'approved').length, nw = g.list.filter(i => i.status === 'new').length;
   const yt = /^[\w-]{11}$/.test(g.id);
   return '<a class="vc" data-nbv="' + esc(g.id) + '">' + (yt ? '<div class="th"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + esc(g.id) + '/mqdefault.jpg">' + (V.do_dai ? '<span class="dur">' + esc(V.do_dai) + '</span>' : '') + '</div>' : '') +
-    '<div class="cb"><div class="row"><span class="tg">' + esc(g.src.channel || V.kenh || 'Video') + '</span>' + (V.giai_doan ? '<span class="tg">' + esc(nbStg(V.giai_doan)) + '</span>' : '') + ((D.bai || []).includes(g.id) ? '<span class="tg" style="color:#C6F432">Bài chi tiết</span>' : '') +
+    '<div class="cb"><div class="row"><span class="tg">' + esc(g.src.channel || V.kenh || 'Video') + '</span>' + (V.giai_doan ? '<span class="tg">' + esc(nbStg(V.giai_doan)) + '</span>' : '') + ((D.bai || []).includes(g.id) ? '<span class="tg" style="color:#ffb36b">Bài AI, chưa soát</span>' : '') +
     (nw ? '<span class="sx nw">' + nw + ' chờ duyệt</span>' : ok ? '<span class="sx ok">' + ok + ' ý đã duyệt</span>' : '<span class="sx">' + (V.tom_tat ? 'Đã phân tích' : 'Chưa phân tích sâu') + '</span>') + '</div>' +
     '<h3>' + esc(g.src.title || V.tieu_de || g.id) + '</h3>' + (V.tom_tat ? '<p>' + esc(V.tom_tat) + '</p>' : '') +
     ((V.ap_dung || [])[0] ? '<div class="rule"><b>Áp dụng:</b> ' + esc(V.ap_dung[0]) + '</div>' : '') + '</div></a>';
@@ -338,15 +339,16 @@ const artSec = t => String(t).split(':').reduce((a, n) => a * 60 + Number(n), 0)
 const artMoc = (id, t) => t ? '<a class="amoc" href="https://www.youtube.com/watch?v=' + esc(id) + '&amp;t=' + artSec(t) + 's" target="_blank" rel="noopener">▶ ' + esc(t) + '</a>' : '';
 const artTbl = (cot, hang) => '<div class="atbl"><table><thead><tr>' + cot.map(c => '<th>' + artB(c) + '</th>').join('') + '</tr></thead><tbody>' + hang.map(h => '<tr>' + h.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
 const ART_CC = {tu_noi: 'Tự nói, chưa kiểm chứng', co_dan_chung: 'Có nêu nguồn', vi_du: 'Số minh hoạ'};
-const ART_GC = {mau_thuan: 'Video tự mâu thuẫn', can_kiem_tra: 'Cần kiểm tra'};
+const ART_GC = {mau_thuan: 'Video tự mâu thuẫn', can_kiem_tra: 'Cần kiểm tra', da_soat: 'Lỗi đã phát hiện khi soát'};
+const ART_AI = 'AI viết, chưa có người soát. Xem lại video trước khi dùng số liệu hoặc quy tắc trong bài.';
 const ART_NOTE = 'Các dòng "Kết quả cần ghi lại" và "Gợi ý cho LIGHTSOUL" là phần người viết thêm, không phải lời người nói. Chỗ ghi "Cần kiểm tra" là chỗ phải xem hình hoặc nghe lại video.';
-const artGc = a => (a || []).map(x => '<p class="agc ' + (x.loai === 'mau_thuan' ? 'mt' : '') + '"><b>' + (ART_GC[x.loai] || 'Lưu ý') + ':</b> ' + artB(x.noi_dung) + '</p>').join('');
+const artGc = a => (a || []).map(x => '<p class="agc ' + (x.loai === 'can_kiem_tra' ? '' : 'mt') + '"><b>' + (ART_GC[x.loai] || 'Lưu ý') + ':</b> ' + artB(x.noi_dung) + '</p>').join('');
 const artName = (B, n) => { const m = B.muc[n]; return typeof m.nhan === 'string' ? (m.nhan ? m.nhan + '. ' : '') + m.ten : (B.loai === 'quy_trinh' ? 'Bước ' : '') + (n + 1) + '. ' + m.ten; };
 const artCk = id => { try{ return JSON.parse(localStorage.getItem('pb_ck_' + id) || '{}') || {}; }catch(e){ return {}; } };
 function artSecs(id, B){
   ARTV = id;
   const out = [], add = (k, t, h) => { if (h) out.push([k, t, h]); }, ck = artCk(id);
-  add('ar-md', 'Giới thiệu', '<div class="aco" id="ar-md"><span>💡</span><div>' + artP(B.mo_dau) + '<p class="muted">' + esc(ART_NOTE) + '</p>' + (B.cat ? '<p class="muted">Video quá dài: bài chỉ dựa trên phần đầu của phụ đề.</p>' : '') + '</div></div><!--muc-luc-->');
+  add('ar-md', 'Giới thiệu', '<p class="aai">⚠️ ' + esc(ART_AI) + '</p><div class="aco" id="ar-md"><span>💡</span><div>' + artP(B.mo_dau) + '<p class="muted">' + esc(ART_NOTE) + '</p>' + (B.cat ? '<p class="muted">Video quá dài: bài chỉ dựa trên phần đầu của phụ đề.</p>' : '') + '</div></div><!--muc-luc-->');
   add('ar-mt', 'Mục tiêu', B.muc_tieu || B.y_chinh ? '<h2 id="ar-mt">Mục tiêu</h2>' + artP(B.muc_tieu) + (B.y_chinh ? '<p><b>Ý chính:</b> ' + artB(B.y_chinh) + '</p>' : '') : '');
   add('ar-sl', 'Những sai lầm phổ biến', (B.sai_lam || []).length ? '<h2 id="ar-sl">Những sai lầm phổ biến</h2>' + artUl(B.sai_lam) : '');
   B.muc.forEach((m, n) => add('ar-m' + n, artName(B, n), '<h2 id="ar-m' + n + '">' + esc(artName(B, n)) + ' ' + artMoc(id, m.moc) + '</h2>' + artP(m.giai_thich) + artUl(m.y) +
@@ -372,7 +374,7 @@ function artMd(id, B){
   const url = 'https://www.youtube.com/watch?v=' + id, moc = t => t ? ' [▶ ' + t + '](' + url + '&t=' + artSec(t) + 's)' : '';
   const cell = x => String(x || '').replace(/\|/g, '\\|').replace(/\s*\n+\s*/g, ' '), tbl = (cot, hang) => p('| ' + cot.map(cell).join(' | ') + ' |', '|' + cot.map(() => ' --- |').join(''), ...hang.map(h => '| ' + h.map(cell).join(' | ') + ' |'));
   const tx = t => String(t || '').split(/\n+/).filter(x => x.trim()).forEach(x => p(x));
-  p('# ' + B.ten_bai); p('> 💡 ' + String(B.mo_dau || '').replace(/\n+/g, ' ') + ' ' + ART_NOTE); p('Video gốc: ' + url);
+  p('# ' + B.ten_bai); p('**⚠️ ' + ART_AI + '**'); p('> 💡 ' + String(B.mo_dau || '').replace(/\n+/g, ' ') + ' ' + ART_NOTE); p('Video gốc: ' + url);
   const gc = a => (a || []).forEach(x => p('**' + (ART_GC[x.loai] || 'Lưu ý') + ':** ' + x.noi_dung.replace(/\n+/g, ' ')));
   if (B.cat) p('Video quá dài: bài chỉ dựa trên phần đầu của phụ đề.');
   if (B.muc_tieu || B.y_chinh){ p('## Mục tiêu'); tx(B.muc_tieu); if (B.y_chinh) p('**Ý chính:** ' + B.y_chinh); }
@@ -406,13 +408,14 @@ function artBar(id){
 }
 // ----- viết hàng loạt (mục Theo video) -----
 let RUN = null, RUNT = 0, RUNL = 0;
-const runVids = () => videoList().filter(g => isYt(g.id));
+const RUN_N = 10, runVids = () => videoList().filter(g => isYt(g.id)), runOk = g => g.list.filter(i => i.status === 'approved').length;
+const runNext = () => { const has = new Set(D.bai || []); return runVids().filter(g => !has.has(g.id)).sort((a, b) => runOk(b) - runOk(a)).slice(0, RUN_N); };
 function runHtml(){
   const all = runVids(), has = new Set(D.bai || []), done = all.filter(g => has.has(g.id)).length, left = all.length - done, R = RUN && RUN.run, st = (RUN && RUN.st) || {};
   if (!RUN) return '<span class="muted">Đang kiểm tra bài chi tiết...</span>';
   if (RUN.err) return '<span class="aerr">Chưa xem được tiến độ: ' + esc(RUN.err) + '</span>';
   const busy = all.filter(g => (st[g.id] || {}).busy), bad = all.filter(g => !has.has(g.id) && st[g.id] && !st[g.id].busy);
-  return '<div class="arh"><b>Bài chi tiết: ' + done + '/' + all.length + ' video</b>' + (R && R.on ? '<button class="sec" id="runstop">Dừng</button>' : left ? '<button class="pri" id="rungo">' + (done || R ? 'Viết tiếp ' : 'Viết tất cả ') + left + ' video</button>' : '') + '</div>' +
+  return '<div class="arh"><b>Bài chi tiết: ' + done + '/' + all.length + ' video</b>' + (R && R.on ? '<button class="sec" id="runstop">Dừng</button>' : left ? '<button class="pri" id="rungo">' + 'Viết ' + Math.min(RUN_N, left) + ' video tiếp theo</button>' : '') + '</div>' +
     '<div class="pb2"><i style="width:' + (all.length ? Math.round(100 * done / all.length) : 0) + '%"></i></div>' +
     (R && R.on ? '<p class="muted">Đang chạy trên máy chủ, bạn có thể đóng trang. Xong sẽ báo qua Telegram. Đang làm: ' + (busy.map(g => esc(g.src.title || g.id)).join('; ') || 'chuẩn bị video tiếp theo') + '</p>' : R && R.why ? '<p class="aerr">Đã dừng: ' + esc(R.why) + '.' + (busy.length ? ' Còn ' + busy.length + ' video đang làm dở sẽ làm nốt.' : '') + '</p>' : '') +
     (bad.length ? '<details class="dp"><summary>' + bad.length + ' video chưa viết được</summary><div class="dpb"><ul class="plain">' + bad.map(g => '<li><a data-nbv="' + esc(g.id) + '">' + esc(g.src.title || g.id) + '</a>: ' + esc(st[g.id].why || 'quá thời gian cho phép') + '</li>').join('') + '</ul></div></details>' : '');
@@ -425,7 +428,7 @@ async function runLoad(){
   x.innerHTML = runHtml();
   x.querySelectorAll('[data-nbv]').forEach(a => a.onclick = () => { VID = a.dataset.nbv; render(); window.scrollTo(0, 0); });
   const act = async (name, body) => { x.querySelectorAll('button').forEach(b => b.disabled = true); try{ await api(name, body); }catch(e){ alert(e.message); } RUNL = 0; runLoad(); };
-  if ($('rungo')) $('rungo').onclick = () => { const has = new Set(D.bai || []), v = runVids().filter(g => !has.has(g.id)).map(g => ({id: g.id, title: g.src.title || g.V && g.V.tieu_de || '', channel: g.src.channel || ''})); if (confirm('Viết bài chi tiết cho ' + v.length + ' video? Mỗi video cần ít nhất hai lần gọi Claude API.')) act('playbook_article_run', {videos: v}); };
+  if ($('rungo')) $('rungo').onclick = () => { const v = runNext().map(g => ({id: g.id, title: g.src.title || g.V && g.V.tieu_de || '', channel: g.src.channel || ''})); if (confirm('Viết bài chi tiết cho ' + v.length + ' video? Mỗi video cần ít nhất hai lần gọi Claude API.')) act('playbook_article_run', {videos: v}); };
   if ($('runstop')) $('runstop').onclick = () => act('playbook_article_stop');
   if (RUN && (RUN.err || (RUN.run && RUN.run.on) || Object.values(RUN.st || {}).some(s => s.busy))) RUNT = setTimeout(runLoad, 20000);
 }

@@ -1,6 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem, backfillEvidence, decideCandidate, fcTranscript, tg, chatId } from "./lib/pb.mjs";
-import { startArticle, articleId, startRun, stopRun, runStatus } from "./lib/article.mjs";
+import { startArticle, articleId, startRun, stopRun, runStatus, addNotes } from "./lib/article.mjs";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
@@ -871,6 +871,7 @@ export default async (req) => {
       }
       // viết hàng loạt: trang gửi danh sách video, máy chủ tự chạy hết dù đóng trang
       if (b.action === "playbook_article_status") return json(await runStatus());
+      if (b.action === "playbook_article_note") { const r = await addNotes(b.id, Array.isArray(b.notes) ? b.notes : []); return json(r, r.error ? 404 : 200); }
       if (b.action === "playbook_article_stop") return json(await stopRun());
       if (b.action === "playbook_article_run") { const r = await startRun(Array.isArray(b.videos) ? b.videos : []); return json(r, r.error ? 400 : 200); }
       if (b.action === "playbook_article_make") { const r = await startArticle({ id: b.id, title: b.title, channel: b.channel, force: !!b.force }); return json(r, r.error ? 502 : 200); }
