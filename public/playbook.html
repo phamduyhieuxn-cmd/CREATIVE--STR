@@ -183,6 +183,19 @@ button,.btn{color:#F2F2F2}button.pri{color:#0E0E0E!important}
 .nb .pdx h5{margin:12px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#C6F432}.nb .pdx h5:first-child{margin-top:0}
 .nb .pdx p{margin:0 0 8px}.nb .pdx ul{margin:0;padding-left:20px}.nb .pdx li{margin-bottom:4px}
 .nb .pdx .q{border-left:2px solid var(--ln);padding:2px 0 2px 12px;margin:6px 0;color:var(--mu);font-size:14px}.nb .pdx .q i{color:#eaedf1}
+.nb .nbread article{min-width:0}.nb .atbl th:first-child,.nb .atbl td:first-child{min-width:0!important}.nb .abar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:14px}.nb .aerr{color:#FF8A5B}
+.nb article p{margin:0 0 12px}.nb article h3{font-size:17px;margin:22px 0 8px;color:#fff}.nb article ul.plain{margin-bottom:14px}.nb .bx p:last-child,.nb .ex p:last-child{margin-bottom:0}
+.nb .amoc{font-size:12.5px;font-weight:600;color:#C6F432;white-space:nowrap}
+.nb .ex p b{display:inline}.nb .atn{margin:16px 0 6px!important}.nb .atbl{overflow-x:auto;margin:0 0 16px;border:1px solid var(--ln);border-radius:10px}.nb .atbl table{width:100%;margin:0;border-collapse:collapse;font-size:15px}.nb .atbl th,.nb .atbl td{text-align:left;vertical-align:top;padding:9px 14px;border:0;border-bottom:1px solid var(--ln);min-width:90px}.nb .atbl th{background:var(--s2);color:#fff}.nb .atbl tr:last-child td{border-bottom:0}
+.nb .aq{margin:0 0 14px;border-left:2px solid var(--ln);padding:2px 0 2px 14px;color:var(--mu);font-size:15px}.nb .aq i{color:#eaedf1}
+.nb .akq b{color:#C6F432}.nb .als{background:var(--soft);border-radius:10px;padding:12px 16px;margin:0 0 14px}
+.nb .ack label{display:flex;gap:10px;align-items:flex-start;margin:0 0 8px;font-size:16px;color:#eaedf1;font-weight:400;cursor:pointer}.nb .ack input{width:17px;height:17px;flex:none;margin:5px 0 0;accent-color:#C6F432}.nb .ack input:checked+span{color:var(--mu);text-decoration:line-through}
+.nb .avt{color:var(--mu);font-size:14px;margin:0 0 8px!important}
+.nb .aco{display:flex;gap:12px;background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:16px 18px;scroll-margin-top:70px}.nb .aco>div{flex:1;min-width:0}.nb .aco p:last-child{margin-bottom:0}.nb .aco p.muted{font-size:14px}
+.nb .atoc{margin:18px 0 0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.nb .atoc a{color:var(--mu)!important;cursor:pointer;font-size:14.5px;text-decoration:underline;text-decoration-color:var(--ln);text-underline-offset:4px;padding:2px 0}.nb .atoc a:hover{color:#fff!important}.nb .atoc a.s{margin-left:22px}
+.nb .agc{border-left:3px solid #ffb36b;padding:2px 0 2px 14px}.nb .agc b:first-child{color:#ffb36b}.nb .agc.mt{border-color:#FF8A5B}.nb .agc.mt b:first-child{color:#FF8A5B}
+.nb .arun{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:14px}.nb .arun .arh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.nb .arun p{margin:10px 0 0}.nb .arun .dp{margin:10px 0 0}
+.nb .acu{margin-top:34px;scroll-margin-top:70px}
 @media(max-width:1100px){.nb .nbread{grid-template-columns:200px minmax(0,1fr)}.nb .toc{display:none}}
 @media(max-width:760px){.nb .nbread{grid-template-columns:1fr}.nb .rail{display:none}.nb article h1{font-size:23px}}
 .stgm{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:1000;overflow-y:auto;padding:4vh 16px;animation:stgIn .15s ease-out}
@@ -260,7 +273,7 @@ function nbCard(g){
   const V = g.V || (D.deep || {})[g.id] || {}, ok = g.list.filter(i => i.status === 'approved').length, nw = g.list.filter(i => i.status === 'new').length;
   const yt = /^[\w-]{11}$/.test(g.id);
   return '<a class="vc" data-nbv="' + esc(g.id) + '">' + (yt ? '<div class="th"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + esc(g.id) + '/mqdefault.jpg">' + (V.do_dai ? '<span class="dur">' + esc(V.do_dai) + '</span>' : '') + '</div>' : '') +
-    '<div class="cb"><div class="row"><span class="tg">' + esc(g.src.channel || V.kenh || 'Video') + '</span>' + (V.giai_doan ? '<span class="tg">' + esc(nbStg(V.giai_doan)) + '</span>' : '') +
+    '<div class="cb"><div class="row"><span class="tg">' + esc(g.src.channel || V.kenh || 'Video') + '</span>' + (V.giai_doan ? '<span class="tg">' + esc(nbStg(V.giai_doan)) + '</span>' : '') + ((D.bai || []).includes(g.id) ? '<span class="tg" style="color:#C6F432">Bài chi tiết</span>' : '') +
     (nw ? '<span class="sx nw">' + nw + ' chờ duyệt</span>' : ok ? '<span class="sx ok">' + ok + ' ý đã duyệt</span>' : '<span class="sx">' + (V.tom_tat ? 'Đã phân tích' : 'Chưa phân tích sâu') + '</span>') + '</div>' +
     '<h3>' + esc(g.src.title || V.tieu_de || g.id) + '</h3>' + (V.tom_tat ? '<p>' + esc(V.tom_tat) + '</p>' : '') +
     ((V.ap_dung || [])[0] ? '<div class="rule"><b>Áp dụng:</b> ' + esc(V.ap_dung[0]) + '</div>' : '') + '</div></a>';
@@ -283,7 +296,7 @@ function nbVideos(){
   const inS = (g, k) => g.V.giai_doan === k || (g.V.giai_doan_phu || []).includes(k);
   const L = all.filter(g => !NBS || inS(g, NBS));
   const ch = (k, l, n) => '<button class="f' + (NBS === k ? ' on' : '') + '" data-nbs="' + esc(k) + '">' + esc(l) + '<span class="n">' + n + '</span></button>';
-  return '<div class="nb"><div class="lh"><div><h1>Theo video</h1><p>Mỗi thẻ là một video đã học. Bấm vào để đọc: video đi qua những ý gì, dạy gì, áp dụng cho LIGHTSOUL ra sao, nối với video nào.</p></div><span class="tg">' + L.length + ' video</span></div>' +
+  return '<div class="nb"><div class="lh"><div><h1>Theo video</h1><p>Mỗi thẻ là một video đã học. Bấm vào để đọc: video đi qua những ý gì, dạy gì, áp dụng cho LIGHTSOUL ra sao, nối với video nào.</p></div><span class="tg">' + L.length + ' video</span></div><div class="arun" id="runbox">' + runHtml() + '</div>' +
     '<div class="filters">' + ch('', 'Tất cả', all.length) + st.map(g => [g.key, (g.so ? g.so + '. ' : '') + g.ten.split(':')[0], all.filter(x => inS(x, g.key)).length]).filter(x => x[2]).map(x => ch(x[0], x[1], x[2])).join('') + '</div>' +
     '<div class="grid">' + L.map(nbCard).join('') + '</div></div>';
 }
@@ -300,15 +313,143 @@ function nbRead(g){
   add('nb-sl', 'Sai lầm cần tránh', (V.sai_lam || []).length ? '<h2 id="nb-sl">Sai lầm video cảnh báo</h2><ul class="plain">' + V.sai_lam.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '');
   add('nb-ad', 'Áp dụng cho LIGHTSOUL', (V.ap_dung || []).length ? '<div class="bx" id="nb-ad"><b class="l">Áp dụng cho LIGHTSOUL</b><ul>' + V.ap_dung.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '');
   add('nb-dg', 'Đánh giá', V.danh_gia || V.nguoi_noi_ban_gi ? '<h2 id="nb-dg">Đánh giá cho LIGHTSOUL</h2>' + (V.danh_gia ? '<p>' + esc(V.danh_gia) + '</p>' : '') + (V.nguoi_noi_ban_gi ? '<p class="muted" style="font-size:14.5px"><b>Người nói bán gì:</b> ' + esc(V.nguoi_noi_ban_gi) + '</p>' : '') : '');
+  // đã có bài đọc chi tiết: bài lên đầu, bản phân tích ngắn gập lại ở cuối
+  const B = (ART[g.id] || {}).bai, cu = B ? sec.splice(0).map(x => x[2]).join('') : '';
+  if (B) artSecs(g.id, B).forEach(x => sec.push(x));
   add('nb-y', 'Ý rút ra', g.list.length ? '<h2 id="nb-y">Ý kiến thức rút ra từ video này (' + g.list.length + ')</h2>' + g.list.map(i => '<div class="yi"><span class="chip' + (i.status === 'approved' ? ' ok' : i.status === 'duplicate' ? ' dup' : '') + '">' + (SL[i.status] || i.status) + '</span>' + (i.stage ? stgChip(i.stage, true) : '') + '<b style="display:block;margin-top:6px">' + esc(i.title) + '</b><div>' + esc(i.summary || '') + '</div>' + (i.matchSkill ? '<div style="margin-top:4px">So với skill: ' + esc(i.matchSkill) + '</div>' : '') + '</div>').join('') + '<p class="muted">Duyệt các ý mới ở mục "Duyệt".</p>' : '');
   add('nb-lk', 'Video liên quan', (V.lien_ket || []).length ? '<h2 id="nb-lk">Liên kết với video khác</h2><div class="links">' + V.lien_ket.map(x => '<a data-nbv="' + esc(x.video) + '"><span>' + esc(vidTitle(x.video)) + '</span><small>' + esc(x.vi || '') + '</small></a>').join('') + '</div>' : '');
+  add('nb-cu', 'Bản phân tích ngắn', cu ? '<details class="dp acu" id="nb-cu"><summary>Bản phân tích ngắn (tóm tắt, bài học, việc áp dụng)</summary><div class="dpb">' + cu + '</div></details>' : '');
   return '<div class="nb"><div class="nbread"><nav class="rail"><h4>' + esc(CH ? chn : (V.giai_doan ? nbStg(V.giai_doan) : 'Video')) + '</h4>' + rail.map(x => '<a data-nbv="' + esc(x.id) + '"' + (x.id === g.id ? ' class="on"' : '') + '>' + esc(x.src.title || x.V.tieu_de || x.id) + '</a>').join('') + '</nav>' +
-    '<article><a class="back" id="vback">' + (CH ? '← Kênh ' + esc(CH) : '← Tất cả video') + '</a><h1>' + esc(g.src.title || V.tieu_de || g.id) + '</h1>' +
+    '<article><a class="back" id="vback">' + (CH ? '← Kênh ' + esc(CH) : '← Tất cả video') + '</a><h1>' + esc(B ? B.ten_bai : g.src.title || V.tieu_de || g.id) + '</h1>' + (B ? '<p class="avt">Video gốc: ' + esc(g.src.title || V.tieu_de || g.id) + '</p>' : '') +
     '<div class="meta">' + [chn, g.src.date || V.ngay, V.do_dai].filter(Boolean).map(esc).join(' · ') + (g.src.url ? ' · <a href="' + esc(g.src.url) + '" target="_blank" rel="noopener">Xem trên YouTube ↗</a>' : '') + '</div>' +
     '<div style="margin-top:10px">' + [V.giai_doan].concat(V.giai_doan_phu || []).filter(Boolean).map((k, n) => stgChip(k, n > 0)).join('') + '</div>' +
-    '<div style="margin-top:22px">' + sec.map(x => x[2]).join('') + '</div>' +
+    artBar(g.id) + '<div style="margin-top:22px">' + sec.map(x => x[2]).join('') + '</div>' +
     '<div class="pager">' + (prev ? '<a data-nbv="' + esc(prev.id) + '"><small>← Video trước</small>' + esc(prev.src.title || prev.id) + '</a>' : '<span></span>') + (next ? '<a data-nbv="' + esc(next.id) + '"><small>Video sau →</small>' + esc(next.src.title || next.id) + '</a>' : '<span></span>') + '</div></article>' +
-    '<nav class="rail toc">' + (/^[\w-]{11}$/.test(g.id) ? '<div class="vcr"><img alt="" src="https://i.ytimg.com/vi/' + esc(g.id) + '/hqdefault.jpg"><div class="vb"><div class="st3"><div><b>' + (V.bai_hoc || []).length + '</b><span>bài học</span></div><div><b>' + g.list.length + '</b><span>ý rút ra</span></div><div><b>' + esc(V.do_dai || '?') + '</b><span>độ dài</span></div></div>' + (g.src.url ? '<a class="yt" href="' + esc(g.src.url) + '" target="_blank" rel="noopener">▶ Xem video gốc</a>' : '') + '</div></div>' : '') + '<h4>Trong trang này</h4>' + sec.map(x => '<a data-toc="' + x[0] + '">' + esc(x[1]) + '</a>').join('') + '</nav></div></div>';
+    '<nav class="rail toc">' + (/^[\w-]{11}$/.test(g.id) ? '<div class="vcr"><img alt="" src="https://i.ytimg.com/vi/' + esc(g.id) + '/hqdefault.jpg"><div class="vb"><div class="st3"><div><b>' + (B ? B.muc.length : (V.bai_hoc || []).length) + '</b><span>' + (B ? (B.loai === 'quy_trinh' ? 'bước' : 'mục') : 'bài học') + '</span></div><div><b>' + g.list.length + '</b><span>ý rút ra</span></div><div><b>' + esc(V.do_dai || '?') + '</b><span>độ dài</span></div></div>' + (g.src.url ? '<a class="yt" href="' + esc(g.src.url) + '" target="_blank" rel="noopener">▶ Xem video gốc</a>' : '') + '</div></div>' : '') + '<h4>Trong trang này</h4>' + sec.map(x => '<a data-toc="' + x[0] + '">' + esc(x[1]) + '</a>').join('') + '</nav></div></div>';
+}
+// ===== Bài đọc chi tiết của video (máy chủ: lib/article.mjs). Chỉ tải khi mở video đó, không nằm trong playbook_list =====
+const ART = {}; let ARTT = 0, ARTV = '';
+const isYt = id => /^[\w-]{11}$/.test(String(id || ''));
+const artBusy = a => !!(a && a.st && ['cho', 'dang_viet', 'cho_doi_chieu', 'doi_chieu'].includes(a.st.state) && (a.now || 0) - (a.st.at || 0) < 16 * 60000);
+const artB = t => esc(t).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\[(\d{1,2}(?::\d{2}){1,2})\]/g, (m, x) => artMoc(ARTV, x));
+const artP = t => String(t || '').split(/\n+/).filter(x => x.trim()).map(x => '<p>' + artB(x) + '</p>').join('');
+const artUl = a => (a || []).length ? '<ul class="plain">' + a.map(x => '<li>' + artB(x) + '</li>').join('') + '</ul>' : '';
+const artSec = t => String(t).split(':').reduce((a, n) => a * 60 + Number(n), 0);
+const artMoc = (id, t) => t ? '<a class="amoc" href="https://www.youtube.com/watch?v=' + esc(id) + '&amp;t=' + artSec(t) + 's" target="_blank" rel="noopener">▶ ' + esc(t) + '</a>' : '';
+const artTbl = (cot, hang) => '<div class="atbl"><table><thead><tr>' + cot.map(c => '<th>' + artB(c) + '</th>').join('') + '</tr></thead><tbody>' + hang.map(h => '<tr>' + h.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+const ART_CC = {tu_noi: 'Tự nói, chưa kiểm chứng', co_dan_chung: 'Có nêu nguồn', vi_du: 'Số minh hoạ'};
+const ART_GC = {mau_thuan: 'Video tự mâu thuẫn', can_kiem_tra: 'Cần kiểm tra'};
+const ART_NOTE = 'Các dòng "Kết quả cần ghi lại" và "Gợi ý cho LIGHTSOUL" là phần người viết thêm, không phải lời người nói. Chỗ ghi "Cần kiểm tra" là chỗ phải xem hình hoặc nghe lại video.';
+const artGc = a => (a || []).map(x => '<p class="agc ' + (x.loai === 'mau_thuan' ? 'mt' : '') + '"><b>' + (ART_GC[x.loai] || 'Lưu ý') + ':</b> ' + artB(x.noi_dung) + '</p>').join('');
+const artName = (B, n) => (B.loai === 'quy_trinh' ? 'Bước ' : '') + (n + 1) + '. ' + B.muc[n].ten;
+const artCk = id => { try{ return JSON.parse(localStorage.getItem('pb_ck_' + id) || '{}') || {}; }catch(e){ return {}; } };
+function artSecs(id, B){
+  ARTV = id;
+  const out = [], add = (k, t, h) => { if (h) out.push([k, t, h]); }, ck = artCk(id);
+  add('ar-md', 'Giới thiệu', '<div class="aco" id="ar-md"><span>💡</span><div>' + artP(B.mo_dau) + '<p class="muted">' + esc(ART_NOTE) + '</p>' + (B.cat ? '<p class="muted">Video quá dài: bài chỉ dựa trên phần đầu của phụ đề.</p>' : '') + '</div></div><!--muc-luc-->');
+  add('ar-mt', 'Mục tiêu', B.muc_tieu || B.y_chinh ? '<h2 id="ar-mt">Mục tiêu</h2>' + artP(B.muc_tieu) + (B.y_chinh ? '<p><b>Ý chính:</b> ' + artB(B.y_chinh) + '</p>' : '') : '');
+  add('ar-sl', 'Những sai lầm phổ biến', (B.sai_lam || []).length ? '<h2 id="ar-sl">Những sai lầm phổ biến</h2>' + artUl(B.sai_lam) : '');
+  B.muc.forEach((m, n) => add('ar-m' + n, artName(B, n), '<h2 id="ar-m' + n + '">' + esc(artName(B, n)) + ' ' + artMoc(id, m.moc) + '</h2>' + artP(m.giai_thich) + artUl(m.y) +
+    m.bang.map(t => (t.ten ? '<p class="atn"><b>' + artB(t.ten) + '</b></p>' : '') + artTbl(t.cot, t.hang.map(h => h.map(artB)))).join('') +
+    m.muc_con.map(x => '<h3>' + esc(x.ten) + '</h3>' + artP(x.noi_dung) + artUl(x.y)).join('') +
+    m.vi_du.map(x => '<p><b>Ví dụ trong video:</b> ' + String(x.noi_dung || '').split(/\n+/).filter(Boolean).map(artB).join('<br>') + (x.moc && !x.noi_dung.includes('[' + x.moc + ']') ? ' ' + artMoc(id, x.moc) : '') + '</p>').join('') +
+    m.trich.map(q => '<blockquote class="aq"><i>"' + esc(q.goc) + '"</i> ' + artMoc(id, q.moc) + '<br>' + esc(q.dich) + '</blockquote>').join('') + artGc(m.ghi_chu) +
+    (m.ket_qua ? '<p class="akq"><b>Kết quả cần ghi lại:</b> ' + artB(m.ket_qua) + '</p>' : '') +
+    (m.lightsoul ? '<div class="als"><b>Gợi ý cho LIGHTSOUL:</b> ' + artB(m.lightsoul) + '</div>' : '')));
+  add('ar-ck', 'Checklist áp dụng', (B.checklist || []).length ? '<h2 id="ar-ck">Checklist áp dụng</h2><div class="ack">' + B.checklist.map(x => '<label><input type="checkbox" data-ack="' + esc(x) + '"' + (ck[x] ? ' checked' : '') + '><span>' + artB(x) + '</span></label>').join('') + '</div><p class="muted">Dấu tích chỉ lưu trên trình duyệt này.</p>' : '');
+  add('ar-so', 'Các con số trong video', (B.so_lieu || []).length ? '<h2 id="ar-so">Các con số trong video</h2>' + artTbl(['Con số', 'Nói về điều gì', 'Căn cứ', 'Mốc'], B.so_lieu.map(x => [artB(x.so), artB(x.noi_dung), esc(ART_CC[x.can_cu] || ''), artMoc(id, x.moc)])) : '');
+  add('ar-tn', 'Thuật ngữ', (B.thuat_ngu || []).length ? '<h2 id="ar-tn">Thuật ngữ</h2><ul class="plain">' + B.thuat_ngu.map(x => '<li><b>' + esc(x.ten) + ':</b> ' + artB(x.nghia) + '</li>').join('') + '</ul>' : '');
+  add('ar-tc', 'Lưu ý về độ tin cậy', B.tin_cay || (B.ghi_chu || []).length ? '<h2 id="ar-tc">Lưu ý về độ tin cậy</h2>' + artP(B.tin_cay) + artGc(B.ghi_chu) : '');
+  // mục lục trong bài, đặt ngay dưới khung mở đầu như Notion
+  const toc = [];
+  out.slice(1).forEach(x => { toc.push('<a data-toc="' + x[0] + '">' + esc(x[1]) + '</a>'); const m = /^ar-m(\d+)$/.exec(x[0]); if (m) B.muc[m[1]].muc_con.forEach(y => toc.push('<a class="s" data-toc="' + x[0] + '">' + esc(y.ten) + '</a>')); });
+  out[0][2] = out[0][2].replace('<!--muc-luc-->', () => '<nav class="atoc">' + toc.join('') + '</nav>');
+  return out;
+}
+// bản Markdown: dán vào Notion sẽ thành tiêu đề, bảng và ô tích
+function artMd(id, B){
+  const L = [], p = (...a) => L.push(...a, ''), ul = a => { if ((a || []).length) p(...a.map(x => '- ' + x)); };
+  const url = 'https://www.youtube.com/watch?v=' + id, moc = t => t ? ' [▶ ' + t + '](' + url + '&t=' + artSec(t) + 's)' : '';
+  const cell = x => String(x || '').replace(/\|/g, '\\|').replace(/\s*\n+\s*/g, ' '), tbl = (cot, hang) => p('| ' + cot.map(cell).join(' | ') + ' |', '|' + cot.map(() => ' --- |').join(''), ...hang.map(h => '| ' + h.map(cell).join(' | ') + ' |'));
+  const tx = t => String(t || '').split(/\n+/).filter(x => x.trim()).forEach(x => p(x));
+  p('# ' + B.ten_bai); p('> 💡 ' + String(B.mo_dau || '').replace(/\n+/g, ' ') + ' ' + ART_NOTE); p('Video gốc: ' + url);
+  const gc = a => (a || []).forEach(x => p('**' + (ART_GC[x.loai] || 'Lưu ý') + ':** ' + x.noi_dung.replace(/\n+/g, ' ')));
+  if (B.cat) p('Video quá dài: bài chỉ dựa trên phần đầu của phụ đề.');
+  if (B.muc_tieu || B.y_chinh){ p('## Mục tiêu'); tx(B.muc_tieu); if (B.y_chinh) p('**Ý chính:** ' + B.y_chinh); }
+  if ((B.sai_lam || []).length){ p('## Những sai lầm phổ biến'); ul(B.sai_lam); }
+  B.muc.forEach((m, n) => {
+    p('## ' + artName(B, n)); if (m.moc) p(moc(m.moc).trim()); tx(m.giai_thich); ul(m.y);
+    m.bang.forEach(t => { if (t.ten) p('**' + t.ten + '**'); tbl(t.cot, t.hang); });
+    m.muc_con.forEach(x => { p('### ' + x.ten); tx(x.noi_dung); ul(x.y); });
+    m.vi_du.forEach(x => p('**Ví dụ trong video:** ' + x.noi_dung.replace(/\n+/g, ' ') + (x.noi_dung.includes('[' + x.moc + ']') ? '' : moc(x.moc))));
+    m.trich.forEach(q => p('> "' + q.goc + '"' + moc(q.moc) + ' ' + q.dich));
+    gc(m.ghi_chu);
+    if (m.ket_qua) p('**Kết quả cần ghi lại:** ' + m.ket_qua);
+    if (m.lightsoul) p('**Gợi ý cho LIGHTSOUL:** ' + m.lightsoul);
+  });
+  if ((B.checklist || []).length){ p('## Checklist áp dụng'); p(...B.checklist.map(x => '- [ ] ' + x)); }
+  if ((B.so_lieu || []).length){ p('## Các con số trong video'); tbl(['Con số', 'Nói về điều gì', 'Căn cứ', 'Mốc'], B.so_lieu.map(x => [x.so, x.noi_dung, ART_CC[x.can_cu], moc(x.moc).trim()])); }
+  if ((B.thuat_ngu || []).length){ p('## Thuật ngữ'); ul(B.thuat_ngu.map(x => '**' + x.ten + ':** ' + x.nghia)); }
+  if (B.tin_cay || (B.ghi_chu || []).length){ p('## Lưu ý về độ tin cậy'); tx(B.tin_cay); gc(B.ghi_chu); }
+  return L.join('\n').replace(/\[(\d{1,2}(?::\d{2}){1,2})\](?!\()/g, (m, x) => moc(x).trim()).trim() + '\n';
+}
+function artBar(id){
+  if (!isYt(id)) return '';
+  const a = ART[id], w = h => '<div class="abar">' + h + '</div>';
+  if (!a) return w('<span class="muted">Đang tải bài đọc chi tiết...</span>');
+  if (a.err) return w('<span class="aerr">Chưa tải được bài: ' + esc(a.err) + '</span><button class="sec" id="artre">Tải lại</button>');
+  const B = a.bai, st = a.st, busy = artBusy(a);
+  const run = busy ? '<span class="muted">' + (/doi_chieu/.test(st.state) ? 'Bước 2/2: Claude đang đối chiếu bài với phụ đề' : 'Bước 1/2: Claude đang ' + (B ? 'viết lại' : 'viết') + ' bài từ phụ đề gốc') + ', thường mất vài phút. Bạn có thể rời trang, bài vẫn được viết tiếp.</span>' : '';
+  const bad = !busy && st ? '<span class="aerr">Lần viết gần nhất chưa xong: ' + esc(st.why || 'quá thời gian cho phép') + '</span>' : '';
+  if (B) return w('<button class="pri" id="artcp">Copy để dán vào Notion</button>' + (busy ? run : '<button class="sec" id="artmk">Viết lại bài</button>') + bad + '<span class="muted" id="artmsg">Claude viết và đối chiếu ' + when(B.at) + (B.kiem ? ' · đã sửa ' + (B.kiem.sua || 0) + ' chỗ, bổ sung ' + (B.kiem.them || 0) + ' ý' : '') + '</span>');
+  return w(run || '<button class="pri" id="artmk">Viết bài chi tiết</button>' + (bad || '<span class="muted">Claude đọc lại toàn bộ phụ đề, viết từng bước, rồi đối chiếu lại với phụ đề trước khi hiện bài.</span>'));
+}
+// ----- viết hàng loạt (mục Theo video) -----
+let RUN = null, RUNT = 0, RUNL = 0;
+const runVids = () => videoList().filter(g => isYt(g.id));
+function runHtml(){
+  const all = runVids(), has = new Set(D.bai || []), done = all.filter(g => has.has(g.id)).length, left = all.length - done, R = RUN && RUN.run, st = (RUN && RUN.st) || {};
+  if (!RUN) return '<span class="muted">Đang kiểm tra bài chi tiết...</span>';
+  if (RUN.err) return '<span class="aerr">Chưa xem được tiến độ: ' + esc(RUN.err) + '</span>';
+  const busy = all.filter(g => (st[g.id] || {}).busy), bad = all.filter(g => !has.has(g.id) && st[g.id] && !st[g.id].busy);
+  return '<div class="arh"><b>Bài chi tiết: ' + done + '/' + all.length + ' video</b>' + (R && R.on ? '<button class="sec" id="runstop">Dừng</button>' : left ? '<button class="pri" id="rungo">' + (done || R ? 'Viết tiếp ' : 'Viết tất cả ') + left + ' video</button>' : '') + '</div>' +
+    '<div class="pb2"><i style="width:' + (all.length ? Math.round(100 * done / all.length) : 0) + '%"></i></div>' +
+    (R && R.on ? '<p class="muted">Đang chạy trên máy chủ, bạn có thể đóng trang. Xong sẽ báo qua Telegram. Đang làm: ' + (busy.map(g => esc(g.src.title || g.id)).join('; ') || 'chuẩn bị video tiếp theo') + '</p>' : R && R.why ? '<p class="aerr">Đã dừng: ' + esc(R.why) + '.' + (busy.length ? ' Còn ' + busy.length + ' video đang làm dở sẽ làm nốt.' : '') + '</p>' : '') +
+    (bad.length ? '<details class="dp"><summary>' + bad.length + ' video chưa viết được</summary><div class="dpb"><ul class="plain">' + bad.map(g => '<li><a data-nbv="' + esc(g.id) + '">' + esc(g.src.title || g.id) + '</a>: ' + esc(st[g.id].why || 'quá thời gian cho phép') + '</li>').join('') + '</ul></div></details>' : '');
+}
+async function runLoad(){
+  clearTimeout(RUNT);
+  if (TAB !== 'videos' || VID || !$('runbox')) return;
+  if (Date.now() - RUNL > 5000){ RUNL = Date.now(); try{ RUN = await api('playbook_article_status'); D.bai = RUN.bai; }catch(e){ if (!RUN || RUN.err) RUN = {err: e.message}; } }
+  const x = $('runbox'); if (!x) return;
+  x.innerHTML = runHtml();
+  x.querySelectorAll('[data-nbv]').forEach(a => a.onclick = () => { VID = a.dataset.nbv; render(); window.scrollTo(0, 0); });
+  const act = async (name, body) => { x.querySelectorAll('button').forEach(b => b.disabled = true); try{ await api(name, body); }catch(e){ alert(e.message); } RUNL = 0; runLoad(); };
+  if ($('rungo')) $('rungo').onclick = () => { const has = new Set(D.bai || []), v = runVids().filter(g => !has.has(g.id)).map(g => ({id: g.id, title: g.src.title || g.V && g.V.tieu_de || '', channel: g.src.channel || ''})); if (confirm('Viết bài chi tiết cho ' + v.length + ' video? Mỗi video cần ít nhất hai lần gọi Claude API.')) act('playbook_article_run', {videos: v}); };
+  if ($('runstop')) $('runstop').onclick = () => act('playbook_article_stop');
+  if (RUN && (RUN.err || (RUN.run && RUN.run.on) || Object.values(RUN.st || {}).some(s => s.busy))) RUNT = setTimeout(runLoad, 20000);
+}
+function artShow(id){ if (TAB !== 'videos' || VID !== id) return; const y = window.scrollY; render(); window.scrollTo(0, y); }
+async function artLoad(id){
+  const sig = a => a ? [a.err, a.bai && a.bai.at, a.st && a.st.state, artBusy(a)].join('|') : '-', old = sig(ART[id]);
+  try{ const r = await api('playbook_article_get', {id}); ART[id] = {bai: r.bai, st: r.st, now: r.now}; if (r.bai && !(D.bai || []).includes(id)) (D.bai = D.bai || []).push(id); }
+  catch(e){ if (!ART[id] || !artBusy(ART[id])) ART[id] = {err: e.message}; } // đang chờ bài mà mạng chập chờn thì giữ nguyên, lát hỏi lại
+  if (sig(ART[id]) !== old) artShow(id); else artWait();
+}
+function artWait(){ clearTimeout(ARTT); const id = VID; if (TAB === 'videos' && artBusy(ART[id])) ARTT = setTimeout(() => { if (TAB === 'videos' && VID === id) artLoad(id); }, 10000); }
+function artBind(){
+  const id = VID; if (TAB !== 'videos' || !isYt(id)) return;
+  if (!ART[id]) artLoad(id); else artWait();
+  if ($('artre')) $('artre').onclick = () => { delete ART[id]; artShow(id); };
+  if ($('artcp')) $('artcp').onclick = async () => { let ok = true; try{ await navigator.clipboard.writeText(artMd(id, ART[id].bai)); }catch(e){ ok = false; } $('artmsg').textContent = ok ? 'Đã copy. Mở một trang Notion trống rồi dán (Ctrl+V).' : 'Trình duyệt chặn copy, hãy bấm lại.'; };
+  if ($('artmk')) $('artmk').onclick = async () => {
+    const b = $('artmk'), force = !!(ART[id] || {}).bai, V = (D.deep || {})[id] || {}, g = videoList().find(x => x.id === id) || {src: {}};
+    if (force && !confirm('Viết lại sẽ thay bài hiện tại và tốn thêm hai lần gọi Claude. Tiếp tục?')) return;
+    b.disabled = true; b.textContent = 'Đang gửi...';
+    try{ await api('playbook_article_make', {id, force, title: V.tieu_de || g.src.title, channel: V.kenh || g.src.channel}); }catch(e){ alert(e.message); }
+    await artLoad(id); artShow(id);
+  };
+  document.querySelectorAll('[data-ack]').forEach(c => c.onchange = () => { const k = artCk(id); if (c.checked) k[c.dataset.ack] = 1; else delete k[c.dataset.ack]; try{ localStorage.setItem('pb_ck_' + id, JSON.stringify(k)); }catch(e){} });
 }
 // giải thích sâu từng phần (lưu tạm trong trang; máy chủ cũng lưu lại)
 const PDC = {};
@@ -333,7 +474,7 @@ function pdBind(){
   });
 }
 function nbBind(){
-  pdBind();
+  pdBind(); artBind(); runLoad();
   document.querySelectorAll('[data-nbv]').forEach(e => e.onclick = ev => { ev.preventDefault(); const id = e.dataset.nbv; if (!videoList().some(x => x.id === id) && !(D.deep || {})[id]) return; TAB = 'videos'; VID = id; render(); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-nbs]').forEach(e => e.onclick = () => { NBS = e.dataset.nbs; render(); });
   const toc = [...document.querySelectorAll('[data-toc]')];

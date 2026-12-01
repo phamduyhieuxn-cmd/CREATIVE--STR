@@ -1,5 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import { scanSources, sendDigest, sendTg, tgSetup, autoStatus, triggerSysRebuild, rebuildSystem, backfillEvidence, decideCandidate, fcTranscript, tg, chatId } from "./lib/pb.mjs";
+import { startArticle, articleId, startRun, stopRun, runStatus } from "./lib/article.mjs";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
@@ -861,6 +862,18 @@ export default async (req) => {
       if (b.action === "playbook_ads_test") { const { sendAdsReport } = await import("./lib/ads.mjs"); const r = await sendAdsReport({ test: true }); return json(r.ok ? { ok: true } : { error: r.error || "Không gửi được" }, r.ok ? 200 : 400); }
       if (b.action === "playbook_notify") { const r = await sendTg(String(b.text || "").slice(0, 3500)); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
       if (b.action === "playbook_tg_test") { const r = await sendTg("✅ Kết nối Telegram hoạt động. Bạn sẽ nhận kiến thức mới và bản tóm tắt tại đây."); return json(r && r.ok ? { ok: true } : { error: (r && r.description) || "Không gửi được" }, r && r.ok ? 200 : 400); }
+      // Bài đọc chi tiết của một video (lib/article.mjs): chỉ tải khi mở video đó
+      if (b.action === "playbook_article_get") {
+        const id = articleId(b.id);
+        if (!id) return json({ error: "Mã video không hợp lệ" }, 400);
+        const [bai, st] = await Promise.all([pb.get("bai/" + id, { type: "json" }), pb.get("baist/" + id, { type: "json" })]);
+        return json({ ok: true, bai, st, now });
+      }
+      // viết hàng loạt: trang gửi danh sách video, máy chủ tự chạy hết dù đóng trang
+      if (b.action === "playbook_article_status") return json(await runStatus());
+      if (b.action === "playbook_article_stop") return json(await stopRun());
+      if (b.action === "playbook_article_run") { const r = await startRun(Array.isArray(b.videos) ? b.videos : []); return json(r, r.error ? 400 : 200); }
+      if (b.action === "playbook_article_make") { const r = await startArticle({ id: b.id, title: b.title, channel: b.channel, force: !!b.force }); return json(r, r.error ? 502 : 200); }
       // Giải thích sâu một phần của video (bấm vào từng phần trong trang đọc): đọc lại đúng đoạn lời thoại gốc
       if (b.action === "playbook_part_deep") {
         const id = S(b.id, 20).replace(/[^\w-]/g, ""), ix = Math.max(0, Math.floor(Number(b.idx) || 0)), ck = "partdeep/" + id + "/" + ix;
@@ -909,6 +922,7 @@ export default async (req) => {
         const seen = (await pb.get("seen", { type: "json" })) || [];
         const deep = {};
         for (const v of await readAll("vid/")) if (v && v.id) deep[v.id] = v;
+        const bai = (await pb.list({ prefix: "bai/" })).blobs.map((x) => x.key.slice(4)); // chỉ mã video đã có bài đọc chi tiết
         const system = (await pb.get("system", { type: "json" })) || null;
         const suggest = ((await pb.get("suggest", { type: "json" })) || []).slice(-150);
         const proposeLast = (await pb.get("sys/lastpropose", { type: "json" })) || null;
@@ -920,7 +934,7 @@ export default async (req) => {
         const ready = (await readAll("week/ready/")).sort((a, c) => (a.at || 0) - (c.at || 0));
         const rereview = (await pb.get("sys/lastrereview", { type: "json" })) || null;
         const weekLog = { rereview, learn: (await pb.get("learn/log", { type: "json" })) || [], lastscan: (await pb.get("tg/lastscan", { type: "json" })) || null, morning: await readAll("week/morning/"), evening: await readAll("week/evening/"), ticks: (await pb.get("week/ticks", { type: "json" })) || {} };
-        return json({ items, sources, runs, seen, now, deep, system, suggest, proposeLast, proc, procDraft, procLast, cands, ready, weekLog });
+        return json({ items, sources, runs, seen, now, deep, bai, system, suggest, proposeLast, proc, procDraft, procLast, cands, ready, weekLog });
       }
       const WK = (v) => S(v, 12).replace(/[^0-9A-Za-z-]/g, "");
       if (b.action === "playbook_check_get") {

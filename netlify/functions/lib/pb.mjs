@@ -101,6 +101,17 @@ export async function fcTranscript(id) {
     return { ok: true, lang: d.language_code || "", kind: d.kind || "", title: d.title || "", text: stampText(segs), chars: S(d.full_text, 1e7).length, durMs: (last.start_ms || 0) + (last.duration_ms || 0) };
   } catch (e) { return { ok: false, why: S(e.message, 200) }; }
 }
+// tài khoản Claude API hết tiền: nhắn Telegram ngay (tối đa 1 tin / 12 giờ) để không bị hỏng âm thầm
+export async function warnCredit(why) {
+  if (!/credit balance|billing/i.test(why)) return;
+  try {
+    const st = pbStore(), a = (await st.get("alert/claude_credit", { type: "json" })) || {};
+    if (Date.now() - (a.at || 0) > 12 * 3600000) {
+      await st.setJSON("alert/claude_credit", { at: Date.now() });
+      await sendTg("⚠️ <b>Tài khoản Claude API đã hết tiền</b>: Playbook không phân tích video, không chấm kênh mới, không cập nhật hệ thống được.\nVào console.anthropic.com → Settings → Billing để nạp thêm (nên bật Auto-reload).");
+    }
+  } catch (_) { /* không chặn */ }
+}
 async function claudeCall(prompt, maxTokens) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return { ok: false, why: "Chưa có ANTHROPIC_API_KEY" };
@@ -114,16 +125,7 @@ async function claudeCall(prompt, maxTokens) {
     const j = await r.json();
     if (!r.ok) {
       const why = ((j.error && j.error.message) || "HTTP " + r.status).slice(0, 200);
-      // tài khoản Claude API hết tiền: nhắn Telegram ngay (tối đa 1 tin / 12 giờ) để không bị hỏng âm thầm
-      if (/credit balance|billing/i.test(why)) {
-        try {
-          const st = pbStore(), a = (await st.get("alert/claude_credit", { type: "json" })) || {};
-          if (Date.now() - (a.at || 0) > 12 * 3600000) {
-            await st.setJSON("alert/claude_credit", { at: Date.now() });
-            await sendTg("⚠️ <b>Tài khoản Claude API đã hết tiền</b>: Playbook không phân tích video, không chấm kênh mới, không cập nhật hệ thống được.\nVào console.anthropic.com → Settings → Billing để nạp thêm (nên bật Auto-reload).");
-          }
-        } catch (_) { /* không chặn */ }
-      }
+      await warnCredit(why);
       return { ok: false, why };
     }
     const txt = (j.content || []).map((c) => c.text || "").join("");
@@ -483,6 +485,13 @@ export async function learnVideos(videos) {
         const d = deepD;
         const { items: _omit, ...dd } = d;
         await pb.setJSON("vid/" + v.id, Object.assign({}, dd, { id: v.id, tieu_de: S(v.title, 200), kenh: S(v.channel || v.source, 80), ngay: S((v.published || "").slice(0, 10), 20), do_dai: Math.max(1, Math.round(tr.durMs / 60000)) + " phút", giai_doan: STAGES[d.giai_doan] ? d.giai_doan : "", lien_ket: [], auto: true, by: "Claude (từ phụ đề Firecrawl)", updatedAt: Date.now() }));
+        // bài đọc chi tiết soạn ở hàm nền riêng (không chiếm 15 phút của hàm học); giữ lại phụ đề để khỏi gọi Firecrawl lần nữa
+        try {
+          await pb.setJSON("tr/" + v.id, { text: tr.text, at: Date.now() });
+          const { startArticle } = await import("./article.mjs");
+          const a = await startArticle({ id: v.id, title: v.title, channel: v.channel || v.source });
+          if (a.error) console.log("[article] " + v.id + ": " + a.error);
+        } catch (e) { console.log("[article] " + v.id + ": " + e.message); }
         deepNote += "\n📘 Claude đã viết bản phân tích sâu: " + (Array.isArray(d.bai_hoc) ? d.bai_hoc.length : 0) + " bài học. Xem ở Playbook, thẻ Theo video.";
       }
       const head = (tr.ok ? "📄 Có phụ đề gốc (" + esc(tr.lang) + (tr.kind === "asr" ? ", tự sinh" : "") + ", ~" + Math.round(tr.durMs / 60000) + " phút), " + (viaClaude ? "Claude đọc và rút ý trực tiếp." : "Gemini rút ý, Claude đã đối chiếu.") : "⚠️ Không lấy được phụ đề (" + esc(S(tr.why, 100)) + "): Gemini xem video, chưa có bằng chứng gốc.");
