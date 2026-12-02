@@ -426,8 +426,8 @@ td,th,table{font-size:15px!important}
     <div>
       <div class="card">
         <h2>2. Thông tin ad</h2>
-        <label>Tên ad / thương hiệu</label>
-        <input type="text" id="title" placeholder="Ví dụ: Đèn cầu vân mây - unbox set quà">
+        <label>Thương hiệu</label>
+        <input type="text" id="title" list="brandlist" placeholder="Ví dụ: Lilforest (tên ad tự đặt = angle/format - thương hiệu)"><datalist id="brandlist"></datalist>
         <label>Loại ad</label>
         <select id="kind"><option value="ref">Ad của người khác (để học hỏi)</option><option value="own">Ad của LIGHTSOUL (để đưa số liệu, làm biến thể)</option></select>
         <label>Nguồn (link, ghi chú)</label>
@@ -632,7 +632,6 @@ async function handleImages(fs){
     $('msg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>';
     return;
   }
-  if (!$('title').value) $('title').value = fs[0].name.replace(/\.[^.]+$/, '');
   $('vinfo').textContent = fs.length + ' ảnh' + (fs.length > 1 ? ' (carousel, xếp theo tên file)' : '') + '. Gemini sẽ đọc cả chữ trên ảnh.';
 }
 async function handle(f){
@@ -643,7 +642,6 @@ async function handle(f){
   v.src = url; v.muted = true;
   $('vwrap').classList.remove('hidden');
   cur = {media: 'video', thumbs: [], frames: [], duration: 0, name: f.name, file: f};
-  if (!$('title').value) $('title').value = f.name.replace(/\.[^.]+$/, '');
   $('frames').innerHTML = '<span class="muted">Đang tách khung hình...</span>';
   const ok = await new Promise(r => { v.onloadedmetadata = () => r(true); v.onerror = () => r(false); setTimeout(() => r(false), 3000); });
   if (!ok || !v.duration){
@@ -803,12 +801,13 @@ ${MECH_SCHEMA}
 "lessons":["bài học áp dụng cho LIGHTSOUL"],"compliance":["điều cần tránh khi áp dụng"]}
 ${AW_RULE} Có đủ 9 beat và 5 đến 7 biến thể. Phần emotion để mảng rỗng vì ad ảnh không có dòng thời gian. Mọi chữ trên ảnh nếu không phải tiếng Việt thì dịch sang tiếng Việt tự nhiên (không dịch từng chữ) và ghi bản gốc trong ngoặc ở phần visual.`;
 
+$('title').addEventListener('focus', () => { try{ $('brandlist').innerHTML = wklBrandOpts(); }catch(e){} });
 $('go').onclick = async () => {
   const btn = $('go'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>' + (cur.media === 'image' ? 'Gemini đang xem ảnh...' : 'Gemini đang xem video...');
   $('msg').innerHTML = '';
   try{
     if (cur.media === 'image'){ if (!cur.images || !cur.images.length) throw new Error('Hãy tải ảnh lên trước.'); } else if (!cur.file) throw new Error('Hãy tải một video hoặc ảnh lên trước.');
-    const extra = {ten:$('title').value, nguon:$('source').value, loi_thoai:$('transcript').value.trim(), mo_ta:$('scenes').value.trim(), ghi_chu:$('notes').value.trim(), thoi_luong_giay: cur.media === 'image' ? 'ad ảnh, không có thời lượng' : (cur.duration?Math.round(cur.duration):'không rõ')};
+    const extra = {thuong_hieu:$('title').value.trim(), nguon:$('source').value, loi_thoai:$('transcript').value.trim(), mo_ta:$('scenes').value.trim(), ghi_chu:$('notes').value.trim(), thoi_luong_giay: cur.media === 'image' ? 'ad ảnh, không có thời lượng' : (cur.duration?Math.round(cur.duration):'không rõ')};
     const ctx = 'Thông tin người dùng cung cấp (có thể để trống): ' + JSON.stringify(extra);
     let parts, mode;
     if (cur.media === 'image'){
@@ -831,7 +830,7 @@ $('go').onclick = async () => {
     let an; try{ an = parseJSON(txt); }catch(e){ throw new Error('Gemini trả về dữ liệu không đúng định dạng. Bấm phân tích lại. Phản hồi: ' + txt.slice(0,200)); }
     awGuardApply(an.analysis || an);
     const entry = {
-      id: 'ad_' + Date.now(), title: extra.ten || cur.name || 'Ad không tên', source: extra.nguon,
+      id: 'ad_' + Date.now(), brand: extra.thuong_hieu || undefined, title: extra.thuong_hieu ? wklName({brand: extra.thuong_hieu, analysis: an, title: ''}) : (cur.name || 'Ad không tên'), source: extra.nguon,
       date: new Date().toISOString().slice(0, 10), duration: cur.duration || 0, media: cur.media === 'image' ? 'image' : undefined, images: cur.media === 'image' ? cur.images.map(im => ({d: im.d})) : undefined,
       thumbs: cur.media === 'image' ? cur.thumbs : cur.thumbs.filter((_, i, a) => a.length <= 6 || i % Math.ceil(a.length / 6) === 0).slice(0, 6),
       kind: $('kind').value, transcript: an.transcript || extra.loi_thoai || '', transcript_goc: an.transcript_goc || '', author: NAME, notes: extra.ghi_chu, analysis: an
@@ -1722,7 +1721,8 @@ function wkModal(id){
     (th.length > 1 ? '<div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto">' + th.slice(0, 6).map((f, i) => '<img data-wkth="' + i + '" src="' + f.d + '" style="height:56px;border-radius:6px;cursor:pointer;border:1px solid var(--line)">').join('') + '</div>' : '');
   const title = a.summary ? bbTrunc(a.summary, 130) : String(x.title);
   const link = /^https?:\/\//i.test(x.source || '') ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener" class="sec" style="padding:9px 14px;border-radius:10px;border:1px solid var(--line);color:inherit;text-decoration:none;font-size:13.5px;font-weight:600">Mở video gốc ↗</a>' : '';
-  const right = '<div style="min-width:0"><div style="font-weight:800;font-size:19px;line-height:1.3;padding-right:34px">' + esc(title) + '</div><div style="color:var(--mut);font-size:12.5px;margin:4px 0 12px">' + esc(String(x.title).replace(/\s+/g, ' ')) + (x.author ? ' · ' + esc(x.author) : '') + (x.date ? ' · ' + esc(x.date) : '') + '</div>' +
+  const right = '<div style="min-width:0"><div style="font-weight:800;font-size:19px;line-height:1.3;padding-right:34px">' + esc(title) + '</div><div style="color:var(--mut);font-size:12.5px;margin:4px 0 12px">' + esc(wklName(x).replace(/\s+/g, ' ')) + (x.author ? ' · ' + esc(x.author) : '') + (x.date ? ' · ' + esc(x.date) : '') + '</div>' +
+    (wklInfo(x).part ? '' : '<div style="display:flex;gap:8px;align-items:center;margin:-4px 0 12px"><span style="font-size:12.5px;color:var(--mut)">Thương hiệu</span><input id="wkbrand" list="wkbrandl" value="' + esc(x.brand || '') + '" placeholder="Nhập thương hiệu để gom nhóm" style="flex:1;max-width:260px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px"><datalist id="wkbrandl">' + wklBrandOpts() + '</datalist><button class="sec" id="wkbsave" style="padding:6px 12px;font-size:12.5px;border-radius:8px">Lưu</button></div>') +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' +
     card('Tầng nhận thức', d.awareness, (nTier ? nTier + ' ad ngoài cùng tầng' : '') + (a.awareness_reason ? '<br>' + esc(bbTrunc(a.awareness_reason, 110)) : '')) +
     card('Format', d.format, nFmt ? nFmt + ' ad ngoài cùng nhóm format' : '', fit >= 0 ? '<div style="font-size:11px;font-weight:800;margin-top:4px;color:' + fitC[fit] + '">HỢP ' + fitN[fit].toUpperCase() + ' VỚI TẦNG NÀY</div>' : '') +
@@ -1745,6 +1745,16 @@ function wkModal(id){
   ov.querySelector('#wkfull').onclick = () => { close(); showDetail(id, true); };
   ov.querySelector('#wkcp').onclick = async () => { const b = ov.querySelector('#wkcp'); try{ await navigator.clipboard.writeText(location.origin + '/#ad=' + id); b.textContent = 'Đã copy'; }catch(e){ b.textContent = 'Không copy được'; } setTimeout(() => { b.textContent = 'Copy link'; }, 2000); };
   ov.querySelectorAll('[data-wkth]').forEach(i => i.onclick = () => { const m = ov.querySelector('#wkimg'); if (m) m.src = i.src; });
+  const wkb = ov.querySelector('#wkbsave');
+  if (wkb) wkb.onclick = async () => {
+    const v = ov.querySelector('#wkbrand').value.trim(); wkb.disabled = true; wkb.textContent = 'Đang lưu...';
+    try{
+      let full = x; if (x._partial){ const r = await api('get', {id: x.id}); full = Object.assign({}, x, r); delete full._partial; }
+      full = Object.assign({}, full); if (v) full.brand = v; else delete full.brand;
+      await api('put', {entry: full}); if (v) x.brand = v; else delete x.brand;
+      close(); wklMount();
+    }catch(e){ wkb.disabled = false; wkb.textContent = 'Lưu'; alert('Không lưu được: ' + (e.message || e)); }
+  };
   if (x.media !== 'image'){
     const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.style.cssText = 'width:100%;max-height:560px;background:#000;display:block';
     v.onloadedmetadata = () => { const box = ov.querySelector('#wkv'); if (!box) return; const im = box.querySelector('#wkimg'); if (im) im.style.display = 'none'; const h = box.querySelector('#wkhk'); if (h) h.style.display = 'none'; box.insertBefore(v, box.firstChild); };
@@ -1857,13 +1867,18 @@ function wkBind(el, L){
 
 /* ===== Kho ad dạng thẻ: tab lọc, gom theo thương hiệu, thanh lọc dính, nút Công cụ ===== */
 const WKL = {tab: 'done', view: 'cards', group: true, q: '', tier: '', brand: ''};
-const wklInfo = x => { const m = /^ad_([a-z0-9]+)_(b|sp\d)_\d+_/.exec(String(x.id)); return {slug: m ? m[1] : 'khac', part: m ? m[2] : ''}; };
+// Ad thêm tay: gom theo thương hiệu người dùng nhập (cùng cách viết bỏ dấu = cùng nhóm, trùng tên shop Kalodata thì vào chung thư mục đó)
+const wklSlug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '');
+const wklInfo = x => { const m = /^ad_([a-z0-9]+)_(b|sp\d)_\d+_/.exec(String(x.id)); if (m) return {slug: m[1], part: m[2]}; return {slug: wklSlug(x.brand) || 'khac', part: ''}; };
+function wklBrandOpts(){ const seen = {}; lib.forEach(x => { const b = String(x.brand || '').trim(); if (b && !seen[wklSlug(b)]) seen[wklSlug(b)] = b; }); return Object.values(seen).sort().map(b => '<option value="' + esc(b) + '">').join(''); }
+// Tên hiển thị: angle (không có thì format) - thương hiệu; chưa nhập thương hiệu thì giữ tên cũ
+const wklName = x => { const b = String(x.brand || '').trim(); if (!b) return String(x.title || ''); const d = bbAdDims(x), a = String(d.angle || d.format || '').replace(/\s+/g, ' ').trim(); return (a ? bbTrunc(a, 45) + ' - ' : '') + b; };
 const wklAw = v => { const k = bbNorm(v); return k.indexOf('PROBLEM') === 0 ? '#FEF3C7' : k.indexOf('SOLUTION') === 0 ? '#DBEAFE' : k.indexOf('PRODUCT') === 0 ? '#DCFCE7' : k.indexOf('MOST') === 0 ? '#FCE7F3' : '#E5E7EB'; };
 const wklNeed = x => x.kind !== 'own' && x.mechBy !== 'Claude';
 function wklBrands(){
   const m = {};
-  lib.forEach(x => { const i = wklInfo(x); const e = m[i.slug] = m[i.slug] || {slug: i.slug, label: '', ads: [], t: 0}; e.ads.push(x); e.t = Math.max(e.t, Date.parse(x.savedAt || x.date || '') || 0); if (i.part === 'b' && !e.label) e.label = String(x.title).split(/\s+#\d/)[0].trim(); });
-  return Object.values(m).map(e => { if (!e.label) e.label = e.slug === 'khac' ? 'Thêm thủ công / khác' : e.slug.toUpperCase(); return e; }).sort((p, q) => q.t - p.t);
+  lib.forEach(x => { const i = wklInfo(x); const e = m[i.slug] = m[i.slug] || {slug: i.slug, label: '', bl: '', ads: [], t: 0}; e.ads.push(x); e.t = Math.max(e.t, Date.parse(x.savedAt || x.date || '') || 0); if (i.part === 'b' && !e.label) e.label = String(x.title).split(/\s+#\d/)[0].trim(); if (!i.part && x.brand && !e.bl) e.bl = String(x.brand).trim(); });
+  return Object.values(m).map(e => { if (!e.label) e.label = e.bl || (e.slug === 'khac' ? 'Chưa có thương hiệu' : e.slug.toUpperCase()); return e; }).sort((p, q) => (p.slug === 'khac') - (q.slug === 'khac') || q.t - p.t);
 }
 const wklRank = x => x.mechBy === 'Claude' ? 0 : x.kind === 'own' ? 1 : 2;
 function wklFiltered(){
@@ -1882,7 +1897,7 @@ function wklFiltered(){
     if (bbF.angle && d.angle !== bbF.angle) return false;
     if (bbF.aw && bbNorm(d.awareness) !== bbF.aw) return false;
     if (bbF.format && d.format !== bbF.format) return false;
-    if (q && !(String(x.title) + ' ' + d.angle + ' ' + d.persona + ' ' + d.format + ' ' + (((x.analysis || {}).hook || {}).text || '')).toLowerCase().includes(q)) return false;
+    if (q && !(String(x.title) + ' ' + (x.brand || '') + ' ' + d.angle + ' ' + d.persona + ' ' + d.format + ' ' + (((x.analysis || {}).hook || {}).text || '')).toLowerCase().includes(q)) return false;
     return true;
   }));
 }
@@ -1893,13 +1908,13 @@ function wklCard(x){
   const chip = (t, bg, c) => '<span style="display:inline-block;font-size:11px;background:' + bg + ';color:' + (c || '#1a1a1a') + ';border-radius:8px;padding:1px 7px;margin:0 4px 4px 0">' + esc(bbTrunc(t, 28)) + '</span>';
   return '<div data-wkc="' + esc(x.id) + '" style="cursor:pointer;background:rgba(127,127,127,.08);border:1px solid var(--line);border-radius:12px;overflow:hidden"><div style="position:relative;aspect-ratio:3/4;background:#0b0b10">' + (th && th.d ? '<img loading="lazy" src="' + th.d + '" style="width:100%;height:100%;object-fit:cover;display:block">' : '') +
     (an || own ? '' : '<span style="position:absolute;left:8px;top:8px;background:#F59E0B;color:#1a1a1a;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px">CHỜ CLAUDE</span>') + (own ? '<span style="position:absolute;right:8px;top:8px;background:#6C5CC4;color:#fff;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px">CỦA TÔI</span>' : '') + '</div>' +
-    '<div style="padding:9px 11px"><div style="font-weight:700;font-size:13px;line-height:1.3;max-height:2.6em;overflow:hidden;margin-bottom:5px">' + esc(String(x.title).replace(/\s+/g, ' ')) + '</div>' +
+    '<div style="padding:9px 11px"><div style="font-weight:700;font-size:13px;line-height:1.3;max-height:2.6em;overflow:hidden;margin-bottom:5px">' + esc(wklName(x).replace(/\s+/g, ' ')) + '</div>' +
     (hk.text ? '<div style="font-size:12px;color:var(--mut);line-height:1.35;margin-bottom:6px;max-height:3.2em;overflow:hidden">“' + esc(bbTrunc(hk.text, 80)) + '”</div>' : '') +
     (d.awareness ? chip(d.awareness, wklAw(d.awareness)) : '') + (d.format ? chip(d.format, 'rgba(108,92,196,.22)', 'inherit') : '') + (!an && !own ? '<span style="font-size:11.5px;color:var(--mut)">Chưa có tầng, format, angle</span>' : '') + '</div></div>';
 }
 function wklRow(x){
   const d = bbAdDims(x), an = x.mechBy === 'Claude', th = (x.thumbs || [])[0];
-  return '<tr data-wkc="' + esc(x.id) + '" style="cursor:pointer"><td style="width:46px">' + (th && th.d ? '<img src="' + th.d + '" style="width:38px;height:50px;object-fit:cover;border-radius:5px;display:block">' : '') + '</td><td style="white-space:normal;min-width:220px">' + esc(bbTrunc(String(x.title).replace(/\s+/g, ' '), 90)) + '</td><td>' + (d.awareness ? '<span style="background:' + wklAw(d.awareness) + ';color:#1a1a1a;border-radius:8px;padding:2px 8px;font-size:12px">' + esc(d.awareness) + '</span>' : '-') + '</td><td style="white-space:normal">' + esc(bbTrunc(d.format || '-', 50)) + '</td><td style="white-space:normal">' + esc(bbTrunc(d.angle || '-', 50)) + '</td><td>' + (an ? '<span style="color:#34D399;font-weight:700;font-size:12px">Đã phân tích</span>' : x.kind === 'own' ? 'Của tôi' : '<span style="color:#F59E0B;font-weight:700;font-size:12px">Chờ Claude</span>') + '</td></tr>';
+  return '<tr data-wkc="' + esc(x.id) + '" style="cursor:pointer"><td style="width:46px">' + (th && th.d ? '<img src="' + th.d + '" style="width:38px;height:50px;object-fit:cover;border-radius:5px;display:block">' : '') + '</td><td style="white-space:normal;min-width:220px">' + esc(bbTrunc(wklName(x).replace(/\s+/g, ' '), 90)) + '</td><td>' + (d.awareness ? '<span style="background:' + wklAw(d.awareness) + ';color:#1a1a1a;border-radius:8px;padding:2px 8px;font-size:12px">' + esc(d.awareness) + '</span>' : '-') + '</td><td style="white-space:normal">' + esc(bbTrunc(d.format || '-', 50)) + '</td><td style="white-space:normal">' + esc(bbTrunc(d.angle || '-', 50)) + '</td><td>' + (an ? '<span style="color:#34D399;font-weight:700;font-size:12px">Đã phân tích</span>' : x.kind === 'own' ? 'Của tôi' : '<span style="color:#F59E0B;font-weight:700;font-size:12px">Chờ Claude</span>') + '</td></tr>';
 }
 function wklBody(list){
   if (!list.length) return '<div class="muted" style="padding:28px 4px">Không có ad nào khớp bộ lọc.</div>';
