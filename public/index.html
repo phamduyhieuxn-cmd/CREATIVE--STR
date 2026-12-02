@@ -427,7 +427,7 @@ td,th,table{font-size:15px!important}
       <div class="card">
         <h2>2. Thông tin ad</h2>
         <label>Thương hiệu</label>
-        <input type="text" id="title" list="brandlist" placeholder="Ví dụ: Lilforest (tên ad tự đặt = angle/format - thương hiệu)"><datalist id="brandlist"></datalist>
+        <input type="text" id="title" list="brandlist" placeholder="Ví dụ: Lilforest (tên ad tự đặt = thương hiệu - angle - format)"><datalist id="brandlist"></datalist>
         <label>Loại ad</label>
         <select id="kind"><option value="ref">Ad của người khác (để học hỏi)</option><option value="own">Ad của LIGHTSOUL (để đưa số liệu, làm biến thể)</option></select>
         <label>Nguồn (link, ghi chú)</label>
@@ -830,7 +830,7 @@ $('go').onclick = async () => {
     let an; try{ an = parseJSON(txt); }catch(e){ throw new Error('Gemini trả về dữ liệu không đúng định dạng. Bấm phân tích lại. Phản hồi: ' + txt.slice(0,200)); }
     awGuardApply(an.analysis || an);
     const entry = {
-      id: 'ad_' + Date.now(), brand: extra.thuong_hieu || undefined, title: extra.thuong_hieu ? wklName({brand: extra.thuong_hieu, analysis: an, title: ''}) : (cur.name || 'Ad không tên'), source: extra.nguon,
+      id: 'ad_' + Date.now(), brand: extra.thuong_hieu || undefined, title: wklName({brand: extra.thuong_hieu, analysis: an, kind: $('kind').value, title: cur.name || 'Ad không tên'}) || 'Ad không tên', source: extra.nguon,
       date: new Date().toISOString().slice(0, 10), duration: cur.duration || 0, media: cur.media === 'image' ? 'image' : undefined, images: cur.media === 'image' ? cur.images.map(im => ({d: im.d})) : undefined,
       thumbs: cur.media === 'image' ? cur.thumbs : cur.thumbs.filter((_, i, a) => a.length <= 6 || i % Math.ceil(a.length / 6) === 0).slice(0, 6),
       kind: $('kind').value, transcript: an.transcript || extra.loi_thoai || '', transcript_goc: an.transcript_goc || '', author: NAME, notes: extra.ghi_chu, analysis: an
@@ -1871,8 +1871,8 @@ const WKL = {tab: 'done', view: 'cards', group: true, q: '', tier: '', brand: ''
 const wklSlug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '');
 const wklInfo = x => { const m = /^ad_([a-z0-9]+)_(b|sp\d)_\d+_/.exec(String(x.id)); if (m) return {slug: m[1], part: m[2]}; return {slug: wklSlug(x.brand) || 'khac', part: ''}; };
 function wklBrandOpts(){ const seen = {}; lib.forEach(x => { const b = String(x.brand || '').trim(); if (b && !seen[wklSlug(b)]) seen[wklSlug(b)] = b; }); return Object.values(seen).sort().map(b => '<option value="' + esc(b) + '">').join(''); }
-// Tên hiển thị: angle (không có thì format) - thương hiệu; chưa nhập thương hiệu thì giữ tên cũ
-const wklName = x => { const b = String(x.brand || '').trim(); if (!b) return String(x.title || ''); const d = bbAdDims(x), a = String(d.angle || d.format || '').replace(/\s+/g, ' ').trim(); return (a ? bbTrunc(a, 45) + ' - ' : '') + b; };
+// Tên hiển thị (theo phần phân tích): Thương hiệu - Angle - Format. Ad Kalodata và ad của tôi chưa nhập thương hiệu giữ tên cũ; chưa phân tích thì giữ tên cũ (có thương hiệu thì chỉ hiện thương hiệu)
+const wklName = x => { const b = String(x.brand || '').trim(), t = String(x.title || ''); if (!b && (wklInfo(x).part || x.kind === 'own')) return t; const d = bbAdDims(x), cl = v => String(v || '').replace(/\s+/g, ' ').trim(), a = cl(d.angle), f = cl(d.format); if (!a && !f) return b || t; return [b, a && bbTrunc(a, 45), f && bbTrunc(f, 35)].filter(Boolean).join(' - '); };
 const wklAw = v => { const k = bbNorm(v); return k.indexOf('PROBLEM') === 0 ? '#FEF3C7' : k.indexOf('SOLUTION') === 0 ? '#DBEAFE' : k.indexOf('PRODUCT') === 0 ? '#DCFCE7' : k.indexOf('MOST') === 0 ? '#FCE7F3' : '#E5E7EB'; };
 const wklNeed = x => x.kind !== 'own' && x.mechBy !== 'Claude';
 function wklBrands(){
