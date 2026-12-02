@@ -1869,16 +1869,38 @@ function wkBind(el, L){
 const WKL = {tab: 'done', view: 'cards', group: true, q: '', tier: '', brand: ''};
 // Ad thêm tay: gom theo thương hiệu người dùng nhập (cùng cách viết bỏ dấu = cùng nhóm, trùng tên shop Kalodata thì vào chung thư mục đó)
 const wklSlug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '');
-const wklInfo = x => { const m = /^ad_([a-z0-9]+)_(b|sp\d)_\d+_/.exec(String(x.id)); if (m) return {slug: m[1], part: m[2]}; return {slug: wklSlug(x.brand) || 'khac', part: ''}; };
+// Thương hiệu của ad: thư mục Kalodata (mã ad) > ô Thương hiệu > tự nhận từ tên (mã cũ ad_<shop>_<n>_..., "TÊN #1 ...", "TÊN - ...", hoặc cả tên trùng một thương hiệu đã có).
+// Tên tự nhận chỉ thành nhóm khi trùng thương hiệu đã có hoặc có ít nhất 2 ad cùng tên đầu; ad của tôi không tự nhận.
+const wklPre = x => { const m = /^\s*(.{2,30}?)\s+(#\d|-\s)/.exec(String(x.title || '')); return m && !/^\d+$/.test(wklSlug(m[1])) ? m[1].trim() : ''; };
+let _wkG = {};
+function wklKnown(){
+  if (_wkG.lib === lib && _wkG.n === lib.length) return _wkG;
+  const known = {}, cnt = {};
+  lib.forEach(x => { const m = /^ad_([a-z0-9]+)_(b|sp\d)_\d+_/.exec(String(x.id)); if (m) known[m[1]] = 1; const b = wklSlug(x.brand); if (b) known[b] = 1; if (x.kind !== 'own'){ const p = wklSlug(wklPre(x)); if (p) cnt[p] = (cnt[p] || 0) + 1; } });
+  return (_wkG = {lib, n: lib.length, known, cnt});
+}
+const wklInfo = x => {
+  const id = String(x.id), m = /^ad_([a-z0-9]+)_(b|sp\d)_\d+_/.exec(id); if (m) return {slug: m[1], part: m[2]};
+  const b = String(x.brand || '').trim(); if (wklSlug(b)) return {slug: wklSlug(b), part: '', lab: b};
+  if (x.kind !== 'own'){
+    const g = wklKnown(), pre = wklPre(x), ps = wklSlug(pre), o = /^ad_([a-z][a-z0-9]*)_\d+_[a-z0-9]+$/.exec(id);
+    if (o) return {slug: o[1], part: '', lab: pre || o[1].toUpperCase()};
+    if (ps && (g.known[ps] || g.cnt[ps] >= 2)) return {slug: ps, part: '', lab: pre};
+    const w = String(x.title || '').trim(); if (wklSlug(w) && g.known[wklSlug(w)]) return {slug: wklSlug(w), part: '', lab: w};
+  }
+  // ad của tôi chưa nhập thương hiệu: chung nhóm LIGHTSOUL, giữ tên chiến dịch
+  if (x.kind === 'own') return {slug: 'lightsoul', part: ''};
+  return {slug: 'khac', part: ''};
+};
 function wklBrandOpts(){ const seen = {}; lib.forEach(x => { const b = String(x.brand || '').trim(); if (b && !seen[wklSlug(b)]) seen[wklSlug(b)] = b; }); return Object.values(seen).sort().map(b => '<option value="' + esc(b) + '">').join(''); }
 // Tên hiển thị (theo phần phân tích): Thương hiệu - Angle - Format. Ad Kalodata và ad của tôi chưa nhập thương hiệu giữ tên cũ; chưa phân tích thì giữ tên cũ (có thương hiệu thì chỉ hiện thương hiệu)
-const wklName = x => { const b = String(x.brand || '').trim(), t = String(x.title || ''); if (!b && (wklInfo(x).part || x.kind === 'own')) return t; const d = bbAdDims(x), cl = v => String(v || '').replace(/\s+/g, ' ').trim(), a = cl(d.angle), f = cl(d.format); if (!a && !f) return b || t; return [b, a && bbTrunc(a, 45), f && bbTrunc(f, 35)].filter(Boolean).join(' - '); };
+const wklName = x => { const i = wklInfo(x), b = String(x.brand || i.lab || '').trim(), t = String(x.title || ''); if (!b && (i.part || x.kind === 'own')) return t; const d = bbAdDims(x), cl = v => String(v || '').replace(/\s+/g, ' ').trim(), a = cl(d.angle), f = cl(d.format); if (!a && !f) return b || t; return [b, a && bbTrunc(a, 45), f && bbTrunc(f, 35)].filter(Boolean).join(' - '); };
 const wklAw = v => { const k = bbNorm(v); return k.indexOf('PROBLEM') === 0 ? '#FEF3C7' : k.indexOf('SOLUTION') === 0 ? '#DBEAFE' : k.indexOf('PRODUCT') === 0 ? '#DCFCE7' : k.indexOf('MOST') === 0 ? '#FCE7F3' : '#E5E7EB'; };
 const wklNeed = x => x.kind !== 'own' && x.mechBy !== 'Claude';
 function wklBrands(){
   const m = {};
-  lib.forEach(x => { const i = wklInfo(x); const e = m[i.slug] = m[i.slug] || {slug: i.slug, label: '', bl: '', ads: [], t: 0}; e.ads.push(x); e.t = Math.max(e.t, Date.parse(x.savedAt || x.date || '') || 0); if (i.part === 'b' && !e.label) e.label = String(x.title).split(/\s+#\d/)[0].trim(); if (!i.part && x.brand && !e.bl) e.bl = String(x.brand).trim(); });
-  return Object.values(m).map(e => { if (!e.label) e.label = e.bl || (e.slug === 'khac' ? 'Chưa có thương hiệu' : e.slug.toUpperCase()); return e; }).sort((p, q) => (p.slug === 'khac') - (q.slug === 'khac') || q.t - p.t);
+  lib.forEach(x => { const i = wklInfo(x); const e = m[i.slug] = m[i.slug] || {slug: i.slug, label: '', bl: '', ads: [], t: 0}; e.ads.push(x); e.t = Math.max(e.t, Date.parse(x.savedAt || x.date || '') || 0); if (i.part === 'b' && !e.label) e.label = String(x.title).split(/\s+#\d|\s+-\s/)[0].trim(); if (!i.part && i.lab && (!e.bl || x.brand)) e.bl = String(i.lab).trim(); });
+  return Object.values(m).map(e => { if (!e.label) e.label = e.bl || (e.slug === 'khac' ? 'Chưa có thương hiệu' : e.slug === 'lightsoul' ? 'LIGHTSOUL (ad của tôi)' : e.slug.toUpperCase()); return e; }).sort((p, q) => (p.slug === 'khac') - (q.slug === 'khac') || q.t - p.t);
 }
 const wklRank = x => x.mechBy === 'Claude' ? 0 : x.kind === 'own' ? 1 : 2;
 function wklFiltered(){
