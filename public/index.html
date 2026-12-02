@@ -935,10 +935,14 @@ function takeBB(j){ const all = (j && j.ads) || []; BB = all.find(x => x.id === 
 let DUP = {};
 function dedupLib(ads){
   DUP = {};
-  const vid = x => String(x.vid || ((/video\/detail\?id=(\d{8,})/.exec(x.source || '') || /tiktok\.com\/@[^/]*\/video\/(\d{8,})/.exec(x.source || '') || [])[1]) || '');
+  const vid = x => String(x.vid || ((/video\/detail\?id=(\d{8,})/.exec(x.source || '') || /tiktok\.com\/@[^/]*\/video\/(\d{8,})/.exec(x.source || '') || /(\d{17,20})/.exec(x.source || '') || [])[1]) || '');
   const nt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '');
   const ck = x => { const c = nt(String(x.title || '').split(' - ').slice(1).join(' - ')).slice(0, 50); return c.length >= 15 && Number(x.duration) > 0 ? c + '|' + Math.round(Number(x.duration)) : ''; };
-  const isK = x => /^ad_[a-z0-9]+_(b|sp\d)_\d+_/.test(String(x.id)) && x.kind !== 'own';
+  // mọi ad bên ngoài (Kalodata, thêm tay, mã cũ ad_<shop>_<n>_...); ad của tôi không gộp
+  const isK = x => x.kind !== 'own';
+  const dur = x => Math.round(Number(x.duration) || 0);
+  const hk = x => { const h = nt(((x.analysis || {}).hook || {}).text).slice(0, 40); return h.length >= 15 && dur(x) > 0 ? h + '|' + dur(x) : ''; };
+  const tk = x => { const t = nt(((x.audio || {}).transcript || []).map(s => typeof s === 'string' ? s : (s && s.text) || '').join(' ')).slice(0, 60); return t.length >= 40 && dur(x) > 0 ? t + '|' + dur(x) : ''; };
   const rank = x => (x.mechBy === 'Claude' ? 4 : 0) + (x.analysis && x.analysis.pending ? 0 : 2) + (x.audio && x.audio.transcript && x.audio.transcript.length ? 1 : 0);
   const byId = {}; ads.forEach(x => { byId[x.id] = x; });
   ads.forEach(x => { if (x.dupOf && byId[x.dupOf]) DUP[x.id] = x.dupOf; });
@@ -948,6 +952,8 @@ function dedupLib(ads){
   K.forEach(x => { const v = vid(x); if (!v) return; if (key['v' + v]) par[f(x.id)] = f(key['v' + v]); else key['v' + v] = x.id; });
   K.forEach(x => { const c = ck(x); if (c && vid(x) && !key['c' + c]) key['c' + c] = x.id; });
   K.forEach(x => { const c = ck(x); if (!c || vid(x)) return; if (key['c' + c]) par[f(x.id)] = f(key['c' + c]); else key['c' + c] = x.id; });
+  // cùng câu hook (hoặc đầu lời thoại) + cùng số giây = cùng video; hai mã video khác nhau vẫn không gộp
+  [['h', hk], ['t', tk]].forEach(([p, fn]) => K.forEach(x => { const c = fn(x); if (!c) return; const o = key[p + c]; if (!o) { key[p + c] = x.id; return; } const a = vid(x), b = vid(byId[o]); if (a && b && a !== b) return; par[f(x.id)] = f(o); }));
   const g = {}; Object.keys(par).forEach(i => { (g[f(i)] = g[f(i)] || []).push(byId[i]); });
   Object.values(g).filter(a => a.length > 1).forEach(a => { const c = a.slice().sort((p, q) => rank(q) - rank(p) || (p.savedAt || 0) - (q.savedAt || 0))[0]; a.forEach(x => { if (x !== c) DUP[x.id] = c.id; }); });
   Object.keys(DUP).forEach(i => { let t = DUP[i], n = 0; while (DUP[t] && n++ < 5) t = DUP[t]; DUP[i] = t; });
@@ -1850,7 +1856,7 @@ function wkBind(el, L){
 }
 
 /* ===== Kho ad dạng thẻ: tab lọc, gom theo thương hiệu, thanh lọc dính, nút Công cụ ===== */
-const WKL = {tab: 'need', view: 'cards', group: true, q: '', tier: '', brand: ''};
+const WKL = {tab: 'done', view: 'cards', group: true, q: '', tier: '', brand: ''};
 const wklInfo = x => { const m = /^ad_([a-z0-9]+)_(b|sp\d)_\d+_/.exec(String(x.id)); return {slug: m ? m[1] : 'khac', part: m ? m[2] : ''}; };
 const wklAw = v => { const k = bbNorm(v); return k.indexOf('PROBLEM') === 0 ? '#FEF3C7' : k.indexOf('SOLUTION') === 0 ? '#DBEAFE' : k.indexOf('PRODUCT') === 0 ? '#DCFCE7' : k.indexOf('MOST') === 0 ? '#FCE7F3' : '#E5E7EB'; };
 const wklNeed = x => x.kind !== 'own' && x.mechBy !== 'Claude';
@@ -1859,9 +1865,10 @@ function wklBrands(){
   lib.forEach(x => { const i = wklInfo(x); const e = m[i.slug] = m[i.slug] || {slug: i.slug, label: '', ads: [], t: 0}; e.ads.push(x); e.t = Math.max(e.t, Date.parse(x.savedAt || x.date || '') || 0); if (i.part === 'b' && !e.label) e.label = String(x.title).split(/\s+#\d/)[0].trim(); });
   return Object.values(m).map(e => { if (!e.label) e.label = e.slug === 'khac' ? 'Thêm thủ công / khác' : e.slug.toUpperCase(); return e; }).sort((p, q) => q.t - p.t);
 }
+const wklRank = x => x.mechBy === 'Claude' ? 0 : x.kind === 'own' ? 1 : 2;
 function wklFiltered(){
   const q = WKL.q.trim().toLowerCase();
-  return lib.filter(x => {
+  return wklSort(lib.filter(x => {
     if (WKL.tab === 'need' && !wklNeed(x)) return false;
     if (WKL.tab === 'done' && x.mechBy !== 'Claude') return false;
     if (WKL.tab === 'own' && x.kind !== 'own') return false;
@@ -1877,8 +1884,10 @@ function wklFiltered(){
     if (bbF.format && d.format !== bbF.format) return false;
     if (q && !(String(x.title) + ' ' + d.angle + ' ' + d.persona + ' ' + d.format + ' ' + (((x.analysis || {}).hook || {}).text || '')).toLowerCase().includes(q)) return false;
     return true;
-  });
+  }));
 }
+// đã phân tích trước, rồi ad của tôi, rồi ad chờ phân tích; giữ thứ tự cũ trong cùng nhóm
+function wklSort(a){ return a.map((x, i) => [x, i]).sort((p, q) => wklRank(p[0]) - wklRank(q[0]) || p[1] - q[1]).map(p => p[0]); }
 function wklCard(x){
   const th = (x.thumbs || [])[0], d = bbAdDims(x), hk = ((x.analysis || {}).hook || {}), an = x.mechBy === 'Claude', own = x.kind === 'own';
   const chip = (t, bg, c) => '<span style="display:inline-block;font-size:11px;background:' + bg + ';color:' + (c || '#1a1a1a') + ';border-radius:8px;padding:1px 7px;margin:0 4px 4px 0">' + esc(bbTrunc(t, 28)) + '</span>';
@@ -1900,7 +1909,7 @@ function wklBody(list){
   const filtering = !!(WKL.q.trim() || WKL.tier !== '' || WKL.brand || bbF.fk || bbF.awp || bbF.persona || bbF.angle || bbF.aw || bbF.format || bbF.src);
   const ids = new Set(list.map(x => x.id)), partName = {b: 'Video của thương hiệu', sp1: 'Sản phẩm 1', sp2: 'Sản phẩm 2'};
   return wklBrands().map((b, gi) => {
-    const items = b.ads.filter(x => ids.has(x.id)); if (!items.length) return '';
+    const items = wklSort(b.ads.filter(x => ids.has(x.id))); if (!items.length) return '';
     const dn = b.ads.filter(x => x.mechBy === 'Claude' || x.kind === 'own').length, pct = Math.round(dn / b.ads.length * 100);
     const parts = {}; items.forEach(x => { (parts[wklInfo(x).part || 'x'] = parts[wklInfo(x).part || 'x'] || []).push(x); });
     const inner = Object.keys(parts).sort().map(p => (Object.keys(parts).length > 1 ? '<div style="font-weight:700;font-size:13px;margin:10px 0 8px;color:var(--mut)">' + (partName[p] || 'Khác') + ' (' + parts[p].length + ')</div>' : '<div style="height:8px"></div>') + cards(parts[p])).join('');
@@ -1913,7 +1922,7 @@ function wklMount(){
   const box = $('wkl'); if (!box) return;
   const g = $('wkorig') || box;
   const L0 = lib.filter(x => true), nNeed = lib.filter(wklNeed).length, nDone = lib.filter(x => x.mechBy === 'Claude').length, nOwn = lib.filter(x => x.kind === 'own').length;
-  const tabs = [['need', 'Cần phân tích', nNeed], ['done', 'Đã phân tích', nDone], ['own', 'Ad của tôi', nOwn], ['all', 'Tất cả', lib.length]];
+  const tabs = [['done', 'Đã phân tích', nDone], ['need', 'Cần phân tích', nNeed], ['own', 'Ad của tôi', nOwn], ['all', 'Tất cả', lib.length]];
   const sel = 'padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px';
   const bar = '<div style="position:sticky;top:0;z-index:30;background:var(--bg,#0d0e14);padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:14px"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">' + tabs.map(t => '<button data-wkt="' + t[0] + '" class="' + (WKL.tab === t[0] ? 'pri' : 'sec') + '" style="padding:7px 14px;font-size:13px">' + t[1] + ' <span style="opacity:.8">(' + t[2] + ')</span></button>').join('') + '</div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input data-wkq type="text" placeholder="Tìm tên ad, hook, angle, persona..." value="' + esc(WKL.q) + '" style="' + sel + ';flex:1;min-width:220px">' +
@@ -1976,7 +1985,7 @@ function renderStats(){
   if (typeof WKL !== 'undefined' && WKL.tab === 'own'){
     const nO = lib.filter(x => x.kind === 'own').length;
     const chip = (k, l) => '<button data-wkt2="' + k + '" class="' + (k === 'own' ? 'pri' : 'sec') + '" style="padding:7px 14px;font-size:13px">' + l + '</button>';
-    el.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">' + chip('all', '← Tất cả ad (' + lib.length + ')') + chip('need', 'Cần phân tích') + chip('done', 'Đã phân tích') + chip('own', 'Ad của tôi (' + nO + ')') + '</div>' + bbHtml();
+    el.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">' + chip('all', '← Tất cả ad (' + lib.length + ')') + chip('done', 'Đã phân tích') + chip('need', 'Cần phân tích') + chip('own', 'Ad của tôi (' + nO + ')') + '</div>' + bbHtml();
     el.querySelectorAll('[data-wkt2]').forEach(b => b.onclick = () => { WKL.tab = b.dataset.wkt2; renderLib(); $('libtop').scrollIntoView({block: 'start'}); });
     el.querySelectorAll('[data-mx]').forEach(c => c.onclick = () => { const p = c.dataset.mx.split('|'); bbF = bbFNew(); bbF.fk = p[0]; bbF.awp = p[1]; bbF.src = 'own'; renderLib(); const t = $('wkl'); if (t) t.scrollIntoView({block: 'start'}); });
     el.querySelectorAll('tr.clk').forEach(r => r.onclick = () => showDetail(r.dataset.id));
