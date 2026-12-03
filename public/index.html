@@ -2085,8 +2085,68 @@ async function ownCopy(){
     $('bmsg').innerHTML = '<div class="card">' + (ok ? 'Đã copy ' + n + ' ad' : 'Không tự copy được, hãy copy ô bên dưới') + (todo.length > n ? ' (còn ' + (todo.length - n) + ' ad, làm lô tiếp sau)' : '') + '. Dán vào chat với Claude, rồi quay lại bấm "2. Dán kế hoạch từ Claude".' + (ok ? '' : '<textarea rows="6" style="min-height:0">' + esc(text) + '</textarea>') + '</div>';
   }catch(e){ $('bmsg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; }
 }
-const CLAUDE_ASK = 'Hãy làm phần "cơ chế và áp dụng" cho các ad dưới đây theo đúng kiến thức LIGHTSOUL: tách lớp (persona, angle, hook, format, offer, proof), tìm lớp tạo hiệu quả, viết cơ chế một câu không gắn sản phẩm, rồi áp dụng cho Đèn Mây Xoay và Đèn Vũ Trụ Spacelamp (hook + script đủ 9 beat, chỗ cần dữ liệu thật để [chèn ...]). Tuân thủ compliance: hook là câu khẳng định, không claim sức khỏe/tâm lý, không tuyệt đối hóa, không bịa số liệu hay lời khách. ' +
-  'Với mỗi ad, thêm "key_factor" (một yếu tố quyết định nhất, 1-2 câu), "awareness_check" (kiểm tra lại tầng nhận thức: Problem aware chỉ khi ad mở bằng nỗi đau và khoét sâu nó; ad mở bằng kết quả hoặc loại giải pháp là Solution aware; nếu khác tag hiện tại thì sửa trong tags.awareness và nêu lý do), "fit" ({"level":"tốt|tạm|lệch","note":"format hợp hay không hợp với tầng nhận thức, 1-2 câu"}), "emotion" (6 đến 9 mốc cảm xúc người xem theo thời gian, level 0-10 là ước lượng) và "hypotheses" (giả thuyết cần kiểm chứng cho từng biến thể, theo mã). Chỉ trả về MỘT khối JSON dạng mảng, mỗi phần tử: {"id":"(giữ nguyên id)","key_factor":"","emotion":[{"time":"0:00","level":3,"label":""}],"hypotheses":{"_H1":""},"hook":{"type","concept","first3s"},"tags":{"awareness","format"},"mechanism":{"sentence","driver","needs":[],"keep":[],"change":[],"drop":[]},"adaptations":[{"product","fits":true,"ingredients":[],"hook","script":[{"beat","line"}],"note"}]}.';
+const CLAUDE_ASK = `Hãy phân tích các ad dưới đây theo khung gộp của LIGHTSOUL: "cơ chế và áp dụng" + skill Winning Ad Rebuild (lightsoul-winning-ad-rebuild). Nếu có skill đó thì làm theo skill, kèm các luật dưới đây.
+Nguyên tắc gốc: không chép lời ad. Chép VIỆC mà từng phần của ad đảm nhận, rồi lấp bằng khách hàng, sản phẩm và bằng chứng thật của LIGHTSOUL.
+
+LUẬT BẮT BUỘC
+- Hook (và chữ phụ của hook) là CÂU KHẲNG ĐỊNH, không dùng câu hỏi. Lời khách dạng câu hỏi thì chuyển thành câu khẳng định.
+- Compliance: không claim sức khỏe/tâm lý (không "chữa lành", "ngủ ngon", "dịu mắt", "giúp tập trung", "giảm căng thẳng"), không tuyệt đối hóa ("cực kỳ", "nhất", "100%"), không bịa số liệu, số đơn, review, lời khách, chuyên gia. Cần bằng chứng thật thì ghi [chèn ...].
+- Chỉ dùng thông số sản phẩm có thật ở mục SẢN PHẨM. Điều chưa có thì ghi [chèn ...].
+- Tầng nhận thức: Problem aware chỉ khi ad mở bằng nỗi đau và khoét sâu nó. Ad mở bằng kết quả hoặc loại giải pháp là Solution aware. Ad không nêu tên thương hiệu thì không phải Product aware. Nếu khác tag hiện tại thì sửa trong tags.awareness và ghi lý do ở awareness_check.
+- "fit" và "fits" chỉ nhận "tốt", "tạm" hoặc "lệch".
+- Script giữ đúng format và độ dài của ad gốc (clip không lời 12 giây thì bản mới cũng không lời khoảng 12 giây). Dùng 9 beat (Hook, Problem, Promise, Mechanism, Objection, Proof, Offer, Risk reversal, CTA) làm DANH SÁCH KIỂM TRA: mỗi dòng script ghi nó gánh beat nào; beat bỏ vì format thì ghi vào skipped_beats kèm lý do, không ép vào.
+- Mỗi bản áp dụng phải lấy angle từ LỜI KHÁCH bên dưới và trích nguyên văn câu làm nền. Lời khách của đối thủ chỉ dùng làm angle; không nói "khách bảo" nếu khách LIGHTSOUL chưa nói câu đó.
+- Viết như nói tiếng Việt đời thường, câu ngắn. Bỏ giọng AI: "Hãy tưởng tượng", "Kết quả?", "Không chỉ là X mà còn là Y", liệt kê 3 ý cho có nhịp, slogan, chơi chữ.
+
+QUY TRÌNH CHO MỖI AD
+1. Tổng quan: format, độ dài, viết cho ai (mong muốn + tình huống), angle (MỘT lý do mua; nhiều lý do là điểm yếu), điều làm angle đáng tin, authority (ai bảo chứng, trước hay trong lúc pitch). Kiểm tra tầng nhận thức và độ khớp format.
+2. Mổ xẻ từng beat: hook, bridge, hold (có thể nhiều), pitch, close. Mỗi beat: chuyện gì xảy ra, việc của nó, vì sao hiệu quả, thuộc beat nào trong 9, cách áp dụng cho LIGHTSOUL. Không chỉ mô tả. Ghi vòng tò mò mở ở đâu, đóng ở đâu.
+3. Chấm 9 thành phần (mạnh/yếu/thiếu + một dòng lý do): Khớp tầng nhận thức, Cảm xúc, Mong muốn, Avatar, Angle, Mechanism, Niềm tin, Định vị, Urgency.
+4. key_factor: MỘT yếu tố quyết định nhất, 1-2 câu, nêu tên thành phần (trong 9) đang gánh và chi tiết cụ thể trong ad.
+5. Cơ chế: một câu KHÔNG nhắc sản phẩm hay ngành của ad gốc, lớp tạo hiệu quả, nguyên liệu cần có, đổi gì, bỏ gì vì compliance. Bộ khung: mỗi beat một dòng theo thứ tự, việc của beat trong [ngoặc vuông], đánh dấu "(Thêm)" chỗ ad gốc thiếu.
+6. emotion: 6 đến 9 mốc cảm xúc người xem theo thời gian (level 0-10 là ước lượng). hypotheses: giả thuyết cần kiểm chứng cho từng biến thể, theo mã có sẵn.
+7. Áp dụng cho Đèn Mây Xoay và Đèn Vũ Trụ Spacelamp (sản phẩm nào lệch thì ghi fits "lệch" và lý do, không ép). Mỗi bản: giả thuyết H1-H5 gần nhất, angle, câu khách làm nền, hook chính, script (thời gian, hình, lời, chữ trên màn hình, beat), beat bỏ, 3 hook thay thế (mỗi hook có chữ phụ dưới 8 chữ mở vòng tò mò thứ hai), beat nên test trước và vì sao.
+8. Kiểm tra và SỬA LUÔN: swap test (thay sản phẩm đối thủ vào mà vẫn ổn thì chưa đủ cụ thể); "người này làm sao biết điều đó?"; câu ai cũng nói được thì thay bằng danh từ và con số; ghi lại đã đổi gì và vì sao.
+
+SẢN PHẨM LIGHTSOUL (chỉ dùng điều có thật)
+- Đèn Mây Xoay: quả cầu thủy tinh bề mặt nhám mịn, cao 16 cm, vân mây trên thủy tinh. Đế xoay tự động: quả cầu tự xoay trên đế (đèn KHÔNG chiếu vân lên tường hay trần). Công tắc trên dây có 2 chế độ: xoay tự động hoặc đứng yên. 3 tone ánh sáng: Cool, Natural, Warm (lạnh, trung tính, ấm). Đầu cắm USB. 3 phiên bản vân: Pink, Macaron, Blue. Có hộp đựng in họa tiết, có quai xách. Khách khen thiết kế thủ công, ánh sáng dịu không quá sáng, đóng gói chỉn chu. Giá, mỗi chiếc có khác nhau không, có pin hay không: [chèn ...].
+- Đèn Vũ Trụ Spacelamp: lấy cảm hứng từ hành tinh, làm thủ công nên không chiếc nào giống nhau, giá hơn 300k, có hộp quà thiết kế riêng và thiệp. Giá chính xác, hộp và thiệp có kèm trong giá không: [chèn ...].
+- Offer đang dùng: khách mới giảm 10%.
+
+LỜI KHÁCH (tài liệu Nghiên cứu insight khách hàng và thị trường; A1 = khách LIGHTSOUL, A2 = Threads và review đối thủ)
+- A1#1 thư khách: "Hy vọng chiếc đèn này sẽ làm góc ngủ mới của anh ấm hơn một chút, để mỗi ngày khép lại đều nhẹ nhàng"
+- A1#3: "Vì là quà tặng thầy giáo nên nếu có mẫu móc khóa nào với câu chữ phù hợp thì b chọn giúp mình"
+- A1#4 Shopee: "có 3 màu tủy chỉnh siêu đẹp lun"
+- A1#5 Shopee (lặp 3): "ánh sáng vừa phải, không quá sáng nên ngủ rất dễ chịu"
+- A1#6 Shopee (lặp 4): "đèn dịu nhẹ, chill chill đáng giá đồng tiền"
+- A1#8 Shopee (lặp 3): "thiết kế đèn rất độc đáo, thiết kế thủ công khiến đèn trở nên nổi bật, sáng đẹp"
+- A1#10 Shopee (lặp 4): "tôi thích vẻ ngoài ấm áp sang trọng của đèn, đóng gói cẩn thận, chỉn chu"
+- A2#1 Threads: "phòng t bh nhìn chán qu bây ơi,ai gợi ý cho t nên làm/mua gi để decor đi"
+- A2#2 Threads: "Mng cho t ý tưởng quà tốt nghiệp cho bạn (nữ) vứiiiii. Hiện tại t chỉ nghĩ ra hoa vs nến thơm thui, có gì độc lạ hơn k?"
+- A2#5 Threads: "Sau một ngày dài bận rộn, chẳng gì tuyệt bằng việc trở về căn phòng nhỏ với ánh sáng ấm áp"
+- A2#14 Threads: "Chẳng cần ra quán cà phê tìm cảm hứng, chiều tối về nhà chỉ muốn lao ngay vào góc này"
+- A2#16 Threads: "Decor xong góc làm việc/học tập là thấy chịu khó ngồi vào bàn liền. Dù cho nhiều lúc ngồi vào chỉ để chơi liên quân =))"
+- A2#25 review đối thủ: "Chưa bật đèn nhìn xấu xấu vậy thui chứ bật đèn lên là siu xinh luôn"
+- A2#26 review đối thủ: "Chưa lên đèn với lên đèn là 1 trời 1 vực nhen ^^ xinh lém"
+- A2#28a review đối thủ (lặp 3): "Khi chưa bật thấy cũng bình thường mà mở đèn lên buổi tối đẹp bất ngờ luôn"
+- A2#37 review đối thủ: "set quà xinh mình mang tặng luôn không cần gói gì thêm cả, mọi thứ đều rất chỉn chu okay ạ"
+- A2#39 review đối thủ: "Mua tặng đám cưới mà chắc phải mua cho mình một chiếc thui. Quá ưng."
+Giả thuyết đang test: H1 quà có tâm ý, mang tặng ngay; H2 tắt đèn bình thường, bật lên khác hẳn; H3 góc làm việc khiến mình muốn ngồi vào bàn; H4 phòng ngủ ánh sáng dịu, không quá sáng; H5 phòng chán, bật đèn là đổi không khí.
+
+CHỈ TRẢ VỀ MỘT KHỐI JSON dạng mảng, mỗi phần tử đúng các khóa sau (không thêm khóa trùng ý):
+{"id":"(giữ nguyên id)",
+"tags":{"awareness":"","format":""},
+"awareness_check":"",
+"fit":{"level":"tốt|tạm|lệch","note":""},
+"key_factor":"",
+"emotion":[{"time":"0:00","level":3,"label":""}],
+"hypotheses":{"MÃ_BIẾN_THỂ":""},
+"hook":{"type":"","concept":"","first3s":""},
+"mechanism":{"sentence":"","driver":"","needs":[],"change":[],"drop":[]},
+"rebuild":{"overview":{"format":"","length":"","audience":"","angle":"","belief":"điều làm angle đáng tin","authority":""},"beats":[{"beat":"Hook 0:00-0:03","beat9":"Hook","what":"","job":"","why":"","adapt":""}],"open_loop":"","components":[{"name":"Khớp tầng nhận thức","score":"mạnh|yếu|thiếu","why":""}],"skeleton":["... [việc của beat]"]},
+"adaptations":[{"product":"Đèn Mây Xoay|Đèn Vũ Trụ Spacelamp","fits":"tốt|tạm|lệch","hypothesis":"H1..H5","angle":"","quote":"câu khách nguyên văn + mã","hook":"","script":[{"time":"0-3s","beat9":"Hook","visual":"","spoken":"","onscreen":""}],"skipped_beats":[{"beat":"","why":""}],"hooks":[{"line":"","overlay":""}],"test_first":"","checks":[""],"note":""}]}
+Viết gọn, đủ để brief cho team quay ngay.`;
+const CLAUDE_REBUILD = '';
 function briefOf(x){
   const a = x.analysis || {};
   return {id: x.id, title: x.title, summary: a.summary, tags: a.tags, hook: a.hook, beats: a.beats, variants: a.variants, lessons: a.lessons, transcript: x.transcript_goc ? (x.transcript + '\n' + x.transcript_goc) : x.transcript, ghi_chu_cua_doi: x.myIdea || ''};
@@ -2098,14 +2158,14 @@ async function copyClip(text){
 $('bcopy').onclick = () => copyMech();
 $('bcopy2').onclick = () => ownCopy();
 async function copyMech(){
-  const todo = scoped().filter(x => x.mechBy !== 'Claude' || !(x.analysis && x.analysis.key_factor));
+  const todo = scoped().filter(x => x.mechBy !== 'Claude' || !(x.analysis && x.analysis.key_factor && x.analysis.rebuild));
   if (!todo.length){ $('bmsg').innerHTML = '<div class="card">Tất cả ad đã có phần Claude.</div>'; return; }
-  const n = Math.min(8, todo.length), pick = todo.slice(0, n);
+  const n = Math.min(3, todo.length), pick = todo.slice(0, n);
   const full = [];
   $('bmsg').innerHTML = '<div class="card muted">Đang gom ' + n + ' ad...</div>';
   try{
     for (const x of pick){ if (x._partial){ Object.assign(x, await api('get', {id: x.id})); delete x._partial; } full.push(briefOf(x)); }
-    const text = CLAUDE_ASK + '\n\nDANH SÁCH AD:\n' + JSON.stringify(full);
+    const text = CLAUDE_ASK + CLAUDE_REBUILD + '\n\nDANH SÁCH AD:\n' + JSON.stringify(full);
     const ok = await copyClip(text);
     $('bmsg').innerHTML = '<div class="card">' + (ok ? 'Đã copy ' + n + ' ad' : 'Không tự copy được, hãy copy ô bên dưới') + (todo.length > n ? ' (còn ' + (todo.length - n) + ' ad chưa có, làm lô tiếp sau khi dán xong)' : '') + '. Dán vào chat với Claude, rồi quay lại bấm "2. Dán kết quả từ Claude".' + (ok ? '' : '<textarea rows="6" style="min-height:0">' + esc(text) + '</textarea>') + '</div>';
   }catch(e){ $('bmsg').innerHTML = '<div class="err">' + esc(e.message || e) + '</div>'; }
@@ -2134,7 +2194,7 @@ $('bpaste').onclick = () => {
   (async () => {
     try{
       const t = await navigator.clipboard.readText();
-      if (t && /"mechanism"|"adaptations"|"key_factor"|"plan"/.test(t) && /"id"/.test(t)){ $('bpta').value = t; $('bpgo').onclick(); }
+      if (t && /"mechanism"|"adaptations"|"key_factor"|"plan"|"rebuild"/.test(t) && /"id"/.test(t)){ $('bpta').value = t; $('bpgo').onclick(); }
     }catch(e){ $('bpmsg').innerHTML = '<div class="muted">Trình duyệt chưa cho đọc clipboard, hãy dán tay vào ô rồi bấm Lưu.</div>'; }
   })();
 };
@@ -2173,6 +2233,8 @@ function applyClaude(x, o){
   if (Array.isArray(o.emotion) && o.emotion.length){ a.emotion = o.emotion; did = mech = true; }
   if (o.hypotheses && a.variants){ a.variants.forEach(v => { if (o.hypotheses[v.code]) v.hypothesis = o.hypotheses[v.code]; }); did = mech = true; }
   if (o.plan && typeof o.plan === 'object'){ a.plan = o.plan; x.planAt = lastAt(x); did = true; }
+  if (o.rebuild && typeof o.rebuild === 'object'){ a.rebuild = o.rebuild; a.rebuildAt = new Date().toISOString(); did = mech = true; }
+  if (o.awareness_check) a.awareness_check = o.awareness_check;
   if (!did) return false;
   if (o.hook) a.hook = Object.assign({}, a.hook || {}, o.hook);
   if (o.tags) a.tags = Object.assign({}, a.tags || {}, o.tags);
@@ -2236,6 +2298,46 @@ function mechCard(a){
     h += '<div class="row"><div><h3>Nguyên liệu cần có</h3>' + list(m.needs) + '<h3>Bỏ vì compliance</h3>' + list(m.drop) + '</div><div><h3>Giữ (khoảng 80%)</h3>' + list(m.keep) + '<h3>Đổi (khoảng 20%)</h3>' + list(m.change) + '</div></div>';
   }
   (ad || []).forEach(p => { h += '<div class="card" style="margin:10px 0 0"><h3 style="margin-top:0">' + esc(p.product) + ' ' + (p.fits === false ? '<span class="tag r">Không hợp</span>' : '<span class="tag g">Hợp</span>') + '</h3>' + ((p.ingredients || []).length ? '<div class="muted">Nguyên liệu: ' + esc(p.ingredients.join('; ')) + '</div>' : '') + (p.hook ? '<div style="margin-top:6px"><b>Hook:</b> ' + esc(p.hook) + '</div>' : '') + ((p.script || []).length ? '<table style="margin-top:6px"><tr><th style="width:120px">Beat</th><th>Lời / cảnh</th></tr>' + p.script.map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + esc(r.line) + '</td></tr>').join('') + '</table>' : '') + (p.note ? '<div class="muted" style="margin-top:6px">' + esc(p.note) + '</div>' : '') + '</div>'; });
+  return h + '</div>';
+}
+function rebuildCard(a){
+  const r = a.rebuild || {}, m = a.mechanism, ads = a.adaptations || [];
+  if (!a.rebuild && !m && !ads.length) return '';
+  const o = r.overview || {};
+  const ok = v => v != null && String(v).trim() !== '';
+  const sc = s => { const v = String(s || '').toLowerCase(); return v.indexOf('mạnh') === 0 || v === 'tốt' ? '<span class="tag g">' + esc(s) + '</span>' : v.indexOf('thiếu') === 0 || v === 'lệch' || v === 'false' ? '<span class="tag r">' + esc(s === false || v === 'false' ? 'Không hợp' : s) + '</span>' : '<span class="tag">' + esc(s === true || v === 'true' ? 'Hợp' : (s || 'Yếu')) + '</span>'; };
+  const tbl = (head, rows) => '<div style="overflow-x:auto"><table><tr>' + head.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr>' + rows.join('') + '</table></div>';
+  let h = '<div class="card" style="border-color:#6C5CC4"><h2>Phân tích và dựng lại cho LIGHTSOUL</h2>';
+  const ov = [['Format', [o.format, o.length].filter(ok).join(' · ')], ['Tầng nhận thức', (a.tags && a.tags.awareness ? a.tags.awareness : '') + (a.awareness_check ? ': ' + a.awareness_check : '')], ['Độ khớp format', a.fit && a.fit.level ? a.fit.level + (a.fit.note ? ': ' + a.fit.note : '') : ''], ['Viết cho ai', o.audience], ['Angle', o.angle], ['Điều làm angle đáng tin', o.belief || o.mechanism], ['Authority', o.authority]].filter(p => ok(p[1]));
+  if (ov.length) h += '<h3>Tổng quan ad</h3><ul>' + ov.map(p => '<li><b>' + p[0] + ':</b> ' + esc(p[1]) + '</li>').join('') + '</ul>';
+  if ((r.beats || []).length) h += '<h3>Mổ xẻ từng beat</h3>' + tbl(['Beat', 'Thuộc 9 beat', 'Chuyện gì xảy ra', 'Việc của nó', 'Vì sao hiệu quả', 'Cách áp dụng cho LIGHTSOUL'], r.beats.map(b => '<tr><td>' + esc(b.beat) + '</td><td>' + esc(b.beat9) + '</td><td>' + esc(b.what) + '</td><td>' + esc(b.job) + '</td><td>' + esc(b.why) + '</td><td>' + esc(b.adapt) + '</td></tr>'));
+  if (ok(r.open_loop)) h += '<div class="muted" style="margin-top:6px">Vòng tò mò: ' + esc(r.open_loop) + '</div>';
+  if ((r.components || []).length) h += '<h3>9 thành phần</h3>' + tbl(['Thành phần', 'Điểm', 'Lý do'], r.components.map(c => '<tr><td>' + esc(c.name) + '</td><td>' + sc(c.score) + '</td><td>' + esc(c.why) + '</td></tr>'));
+  if (m || (r.skeleton || []).length){
+    h += '<h3>Cơ chế</h3>' + (m && ok(m.sentence) ? '<div>' + esc(m.sentence) + '</div>' : '') + (m && ok(m.driver) ? '<div class="muted" style="margin-top:4px">Lớp tạo hiệu quả: ' + esc(m.driver) + '</div>' : '');
+    const skel = (r.skeleton || []).length ? '<h3>Bộ khung (giữ theo thứ tự)</h3><ol>' + r.skeleton.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' : (m && (m.keep || []).length ? '<h3>Giữ (khoảng 80%)</h3>' + list(m.keep) : '');
+    h += '<div class="row"><div>' + skel + '</div><div>' + (m ? '<h3>Nguyên liệu cần có</h3>' + list(m.needs) + '<h3>Đổi</h3>' + list(m.change) + '<h3>Bỏ vì compliance</h3>' + list(m.drop) : '') + '</div></div>';
+  }
+  ads.forEach(v => {
+    h += '<div class="card" style="margin:12px 0 0"><h3 style="margin-top:0">Bản của LIGHTSOUL: ' + esc(v.product) + ' ' + sc(v.fits) + (ok(v.hypothesis) ? ' <span class="tag">' + esc(v.hypothesis) + '</span>' : '') + '</h3>';
+    if (ok(v.angle)) h += '<div><b>Angle:</b> ' + esc(v.angle) + '</div>';
+    if (ok(v.quote)) h += '<div class="muted" style="margin-top:4px">Lời khách làm nền: ' + esc(v.quote) + '</div>';
+    if ((v.ingredients || []).length) h += '<div class="muted" style="margin-top:4px">Nguyên liệu: ' + esc(v.ingredients.join('; ')) + '</div>';
+    if (ok(v.hook)) h += '<div style="margin-top:6px"><b>Hook:</b> ' + esc(v.hook) + '</div>';
+    const sc2 = v.script || [];
+    if (sc2.length){
+      const isNew = sc2.some(s => ok(s.visual) || ok(s.spoken) || ok(s.time));
+      h += '<h3>Script</h3>' + (isNew
+        ? tbl(['Thời gian', 'Beat', 'Hình', 'Lời', 'Chữ trên màn hình'], sc2.map(s => '<tr><td>' + esc(s.time) + '</td><td>' + esc(s.beat9 || s.beat) + '</td><td>' + esc(s.visual) + '</td><td>' + esc(s.spoken) + '</td><td>' + esc(s.onscreen) + '</td></tr>'))
+        : tbl(['Beat', 'Lời / cảnh'], sc2.map(s => '<tr><td>' + esc(s.beat) + '</td><td>' + esc(s.line) + '</td></tr>')));
+    }
+    if ((v.skipped_beats || []).length) h += '<div class="muted" style="margin-top:6px">Beat bỏ có chủ đích: ' + esc(v.skipped_beats.map(b => b.beat + (b.why ? ' (' + b.why + ')' : '')).join('; ')) + '</div>';
+    if ((v.hooks || []).length) h += '<h3>3 hook thay thế</h3>' + tbl(['Hook', 'Chữ phụ dưới 8 chữ'], v.hooks.map(k => '<tr><td>' + esc(k.line) + '</td><td>' + esc(k.overlay) + '</td></tr>'));
+    if (ok(v.test_first)) h += '<div style="margin-top:8px"><b>Test gì trước:</b> ' + esc(v.test_first) + '</div>';
+    if ((v.checks || []).length) h += '<h3>Kiểm tra</h3>' + list(v.checks);
+    if (ok(v.note)) h += '<div class="muted" style="margin-top:6px">' + esc(v.note) + '</div>';
+    h += '</div>';
+  });
   return h + '</div>';
 }
 function list(arr){ return (arr && arr.length) ? '<ul>' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<span class="muted">Không có</span>'; }
@@ -2349,14 +2451,14 @@ function showDetail(id, switchTab){
     '<div id="nbox" style="margin-top:14px;padding:12px;border:1px solid #6C5CC4;border-radius:10px;background:#FAF9FF"><div style="font-weight:700;color:#4B3F8F;margin-bottom:6px">Nhận xét và ý tưởng (cả đội cùng xem)</div>' +
     '<textarea id="nnote" rows="3" style="min-height:0" placeholder="Viết nhận xét, ý tưởng của bạn về ad này để cả đội hiểu rõ hơn...">' + esc(x.myIdea) + '</textarea>' +
     '<div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="pri" id="nsave" style="padding:6px 14px;font-size:13px">Lưu nhận xét</button><span class="muted" id="nmeta">' + (x.noteBy ? 'Cập nhật bởi ' + esc(x.noteBy) + (x.noteAt ? ' lúc ' + esc(x.noteAt.slice(0, 16).replace('T', ' ')) : '') : 'Chưa có nhận xét') + '</span></div></div></div>' +
-    '<div class="dtabs">' + (own ? '<button class="dtab on" data-p="my">Số liệu và cải tiến</button>' : '') + '<button class="dtab' + (own ? '' : ' on') + '" data-p="ov">Tổng quan</button><button class="dtab" data-p="vs">Visual và Script</button><button class="dtab" data-p="mc">Cơ chế và áp dụng</button><button class="dtab" data-p="vr">Biến thể</button><button class="dtab" data-p="tx">Lời thoại</button></div>' +
+    '<div class="dtabs">' + (own ? '<button class="dtab on" data-p="my">Số liệu và cải tiến</button>' : '') + '<button class="dtab' + (own ? '' : ' on') + '" data-p="ov">Tổng quan</button><button class="dtab" data-p="vs">Visual và Script</button><button class="dtab" data-p="mc">Phân tích và dựng lại</button><button class="dtab" data-p="vr">Biến thể</button><button class="dtab" data-p="tx">Lời thoại</button></div>' +
     (own ? '<div class="dpanel" data-p="my">' + ownPanel(x) + '</div>' : '') + '<div class="dpanel' + (own ? ' hidden' : '') + '" data-p="ov">' + (emoChart(a) || '') + '<div class="row"><div class="card"><h2>Điểm mạnh</h2>' + list(a.strengths) + '</div><div class="card"><h2>Điểm yếu</h2>' + list(a.weaknesses) + '</div></div>' +
     '<div class="row"><div class="card"><h2>Bài học áp dụng</h2>' + list(a.lessons) + '</div><div class="card"><h2>Lưu ý compliance</h2>' + list(a.compliance) + '</div></div></div>' +
     '<div class="dpanel hidden" data-p="vs">' + prodBrief(x) + '<div class="card"><h2>Visual breakdown</h2><div style="overflow-x:auto"><table><tr>' + (x.media === 'image' ? '<th style="width:90px">Ảnh</th><th>Nội dung và chữ trên ảnh</th><th>Bố cục, màu và ánh sáng</th>' : '<th style="width:90px">Thời gian</th><th>Cảnh quay</th><th>Chuyển động máy và ánh sáng</th>') + '<th>Tác dụng</th></tr>' +
     (a.visual || []).map(r => '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.scene) + '</td><td>' + esc(r.camera) + '</td><td>' + esc(r.purpose) + '</td></tr>').join('') + '</table></div></div>' +
     '<div class="card"><h2>Script theo 9 beat</h2><table><tr><th style="width:120px">Beat</th><th style="width:70px">Có?</th><th>Nhận xét</th></tr>' +
     (a.beats || []).map(r => '<tr><td>' + esc(r.beat) + '</td><td>' + (r.present ? '<span class="tag g">Có</span>' : '<span class="tag r">Thiếu</span>') + '</td><td>' + esc(r.note) + '</td></tr>').join('') + '</table></div></div>' +
-    '<div class="dpanel hidden" data-p="mc">' + (mc || '<div class="card muted">Chưa có phần cơ chế và áp dụng. Bấm "Copy để hỏi Claude" ở trên.</div>') + '</div>' +
+    '<div class="dpanel hidden" data-p="mc">' + (rebuildCard(a) || mc || '<div class="card muted">Chưa có phần phân tích và dựng lại. Bấm "Copy để hỏi Claude" ở trên.</div>') + '</div>' +
     '<div class="dpanel hidden" data-p="vr"><div class="card"><h2>Ý tưởng biến thể cho LIGHTSOUL</h2><div style="overflow-x:auto"><table><tr><th style="width:70px">Mã</th><th style="width:70px">Ưu tiên</th><th>Đổi gì</th><th>Ý tưởng</th><th>Giả thuyết cần kiểm chứng</th></tr>' +
     (a.variants || []).map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.priority) + '</td><td>' + esc(r.change) + '</td><td>' + esc(r.idea) + '</td><td>' + esc(r.hypothesis) + '</td></tr>').join('') + '</table></div></div></div>' +
     '<div class="dpanel hidden" data-p="tx">' + (x.transcript ? '<div class="card"><h2>Lời thoại / chữ trên video (tiếng Việt)</h2><div style="white-space:pre-wrap">' + esc(x.transcript) + '</div></div>' : '<div class="card muted">Chưa có lời thoại.</div>') +
@@ -2423,7 +2525,7 @@ function showDetail(id, switchTab){
     b.disabled = false; b.textContent = 'Lưu nhận xét';
   };
   $('ask').onclick = async () => {
-    const ok = await copyClip(own ? CLAUDE_ASK_OWN + '\n\nDANH SÁCH AD:\n' + JSON.stringify([ownBrief(x)]) : CLAUDE_ASK + '\n\nDANH SÁCH AD:\n' + JSON.stringify([briefOf(x)]));
+    const ok = await copyClip(own ? CLAUDE_ASK_OWN + '\n\nDANH SÁCH AD:\n' + JSON.stringify([ownBrief(x)]) : CLAUDE_ASK + CLAUDE_REBUILD + '\n\nDANH SÁCH AD:\n' + JSON.stringify([briefOf(x)]));
     $('msg2').innerHTML = '<div class="card">' + (ok ? 'Đã copy. Dán vào chat với Claude, rồi bấm "Dán phần do Claude viết" và dán kết quả.' : 'Không tự copy được trình duyệt này.') + '</div>';
   };
   $('pad').onclick = () => {
@@ -2433,7 +2535,7 @@ function showDetail(id, switchTab){
       try{
         const raw = $('padta').value.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
         let o = JSON.parse(raw); if (Array.isArray(o)) o = o.find(i => String(i.id) === String(id)) || o[0] || {};
-        if (!applyClaude(x, o)) throw new Error('Cần có ít nhất một trong: mechanism, adaptations, key_factor, emotion, plan.');
+        if (!applyClaude(x, o)) throw new Error('Cần có ít nhất một trong: rebuild, mechanism, adaptations, key_factor, emotion, plan.');
         await api('put', {entry: x});
         showDetail(id);
       }catch(e){ $('padmsg').innerHTML = '<div class="err">Không lưu được: ' + esc(e.message || e) + '</div>'; }
