@@ -378,6 +378,7 @@ td,th,table{font-size:15px!important}
 .keybox .kb-t,.fitbox .kb-t{font-size:16px!important}.keybox .kb-l,.fitbox .kb-l{font-size:12px!important}
 .dtab{font-size:14px!important}
 </style>
+<link rel="stylesheet" href="nav.css">
 </head>
 <body>
 <header>
@@ -394,17 +395,20 @@ td,th,table{font-size:15px!important}
   </div>
 </div>
 <div id="sandbox" class="hidden" style="background:#FDE7DD;border-bottom:1px solid #F4B9A0;color:#7A2E0E;padding:10px 24px;font-size:13px"><b>Bạn đang mở trang trong khung xem trước bị giới hạn.</b> Khung này chặn phát video và chặn kết nối Gemini. Hãy bấm <b>Open in Cốc Cốc</b> (hoặc nhấp đúp file này để mở bằng Chrome/Cốc Cốc) rồi dùng ở đó.</div>
-<div class="tabs">
+<div class="tabs gnav">
   <button class="tab on" data-t="new">Phân tích mới</button>
   <button class="tab" data-t="lib">Kho ad (<span id="cnt">0</span>)</button>
-
-  <button class="tab" data-t="stapp">Static (ad ảnh) (<span id="cntS">0</span>)</button>
-
   <button class="tab" data-t="bang">Bảng ý tưởng</button>
-  
-  <a href="quet.html" style="padding:9px 16px;font-size:14px;color:#4B3F8F;font-weight:700;text-decoration:none;border-bottom:3px solid transparent">Quét đối thủ ↗</a>
-  <a href="playbook.html" style="padding:9px 16px;font-size:14px;color:#4B3F8F;font-weight:700;text-decoration:none;border-bottom:3px solid transparent">Playbook Meta Ads ↗</a>
+  <a class="gt" href="quet.html#tab=kalo">Kalodata</a>
+  <a class="gt" href="quet.html#tab=hk">Nghiên cứu thị trường &amp; hiểu khách hàng</a>
+  <button class="tab gmeta" data-t="stapp">Meta Ads</button>
   <button class="tab gemB" data-t="set" title="Kết nối Gemini">✦ Gemini</button>
+</div>
+<div class="gsub hidden" id="metasub">
+  <a class="gt on" href="#tab=stapp">Kho ảnh (<span id="cntS">0</span>)</a>
+  <a class="gt" href="quet.html#tab=scan">Quét Meta Ads</a>
+  <a class="gt" href="quet.html#tab=mkt">Thương hiệu theo thị trường</a>
+  <a class="gt" href="playbook.html">Playbook Meta Ads</a>
 </div>
 <main>
 
@@ -561,13 +565,18 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   $('lib').classList.toggle('hidden', !isLibTab);
   $('set').classList.toggle('hidden', b.dataset.t !== 'set');
   $('exps').classList.toggle('hidden', b.dataset.t !== 'exp');
-  $('stapp').classList.toggle('hidden', b.dataset.t !== 'stapp');
+  $('stapp').classList.toggle('hidden', b.dataset.t !== 'stapp'); $('metasub').classList.toggle('hidden', b.dataset.t !== 'stapp');
+  if (!/^#ad=/.test(location.hash) || b.dataset.t !== 'lib') history.replaceState(null, '', '#tab=' + b.dataset.t); // tải lại trang vẫn ở đúng tab
   if (b.dataset.t === 'stapp'){ if (!$('stf').getAttribute('src')) $('stf').src = 'static.html?embed=1&v=' + Date.now(); /* luôn tải bản mới nhất của Kho static (tránh bản cũ trong bộ nhớ đệm) */ }
   $('bangs').classList.toggle('hidden', b.dataset.t !== 'bang');
   if (b.dataset.t === 'bang'){ if (!$('bangf').getAttribute('src')) $('bangf').src = 'bang.html?embed=1'; }
   if (b.dataset.t === 'exp'){ renderExpPage(); refresh().then(renderExpPage); }
   if (isLibTab) { setMode(b.dataset.t); $('detail').classList.add('hidden'); $('grid').classList.remove('hidden'); renderLib(); refresh().then(renderLib); }
 });
+
+// link từ trang quet và playbook: #tab=new|lib|bang|stapp
+function openHashTab(){ const m = /^#tab=(new|lib|bang|stapp|set)$/.exec(location.hash); const t = m && document.querySelector('.tab[data-t="' + m[1] + '"]'); if (t && !t.classList.contains('on')) t.click(); }
+window.addEventListener('hashchange', openHashTab); if (PASS) setTimeout(openHashTab, 0); // chưa đăng nhập thì chờ boot() xong
 
 // upload + frames
 const drop = $('drop'), file = $('file');
@@ -2694,7 +2703,7 @@ async function boot(msg){
   try{
     const j = await api('init'); lib = takeBB(j); SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback;
     updCounts(); $('gmodel_show').textContent = SRV.model;
-    $('login').classList.add('hidden'); renderLib(); setTimeout(autoSync, 1500); setTimeout(openHashAd, 400);
+    $('login').classList.add('hidden'); renderLib(); openHashTab(); setTimeout(autoSync, 1500); setTimeout(openHashAd, 400);
   }catch(e){
     $('login').classList.remove('hidden');
     $('lmsg').innerHTML = (msg || e.auth || PASS) ? '<div class="err">' + esc(e.message || e) + '</div>' : '';

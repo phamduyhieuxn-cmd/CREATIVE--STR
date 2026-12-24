@@ -278,10 +278,12 @@ tr.hk-sel td,.hk-c.hk-sel{opacity:.55}
 .hk-cm summary{cursor:pointer;color:#C6F432;font-size:12.5px;padding:2px 0}.hk-c{padding:6px 0;border-bottom:1px dashed #262626;font-size:12.5px;line-height:1.45}.hk-c b{color:#F2F2F2;font-weight:700;margin-right:4px}
 .hk-cost{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.hk-cost div{background:#141414;border:1px solid #2A2A2A;border-radius:12px;padding:10px 12px}.hk-cost b{display:block;font-size:18px;color:#F2F2F2}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="nav.css">
+</head>
 <body>
 <header><div><h1>Quét đối thủ</h1><p>Meta Ads Library · Kalodata · theo dõi định kỳ. Thư viện không có chi tiêu: "ad win" là suy luận từ ngày chạy + 2 × biến thể.</p></div><div class="sp"></div><span id="rstat" style="color:#DDD7F7;font-size:12.5px"></span><a href="./">← Kho ad</a></header>
-<div class="tabs"><button class="tab on" data-t="scan">Quét Meta Ads</button><button class="tab" data-t="kalo">Kalodata</button><button class="tab" data-t="mkt">Thương hiệu theo thị trường</button><button class="tab" data-t="hk">Nghiên cứu thị trường &amp; hiểu khách hàng</button></div>
+<div class="tabs gnav"><a class="gt" href="./#tab=new">Phân tích mới</a><a class="gt" href="./#tab=lib">Kho ad</a><a class="gt" href="./#tab=bang">Bảng ý tưởng</a><button class="tab" data-t="kalo">Kalodata</button><button class="tab" data-t="hk">Nghiên cứu thị trường &amp; hiểu khách hàng</button><a class="gt gmeta on" id="gmeta" href="./#tab=stapp">Meta Ads</a></div>
+<div class="gsub" id="metasub"><a class="gt" href="./#tab=stapp">Kho ảnh</a><button class="tab on" data-t="scan">Quét Meta Ads</button><button class="tab" data-t="mkt">Thương hiệu theo thị trường</button><a class="gt" href="playbook.html">Playbook Meta Ads</a></div>
 <main>
 <div id="nologin" class="hidden card"><h2>Chưa đăng nhập</h2><p>Mở <a href="./">trang Kho ad</a>, đăng nhập bằng tên và mật khẩu team, rồi quay lại trang này.</p></div>
 
@@ -374,7 +376,7 @@ async function api(action, body){
   if (!r.ok) throw new Error(j.error || ('Lỗi máy chủ ' + r.status));
   return j;
 }
-document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); ['scan','kalo','mkt','hk'].forEach(s => $(s).classList.toggle('hidden', s !== t.dataset.t)); if (t.dataset.t === 'kalo') loadKalo(); if (t.dataset.t === 'mkt') loadMkt(); if (t.dataset.t === 'hk') loadHk(); });
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); ['scan','kalo','mkt','hk'].forEach(s => $(s).classList.toggle('hidden', s !== t.dataset.t)); const T = t.dataset.t, meta = T === 'scan' || T === 'mkt'; $('metasub').classList.toggle('hidden', !meta); $('gmeta').classList.toggle('on', meta); if (!new RegExp('^#(' + (T === 'kalo' ? 'kd|kalo' : T) + ')=').test(location.hash)) history.replaceState(null, '', '#tab=' + T); if (t.dataset.t === 'kalo') loadKalo(); if (t.dataset.t === 'mkt') loadMkt(); if (t.dataset.t === 'hk') loadHk(); });
 // ===== Bảng thương hiệu theo thị trường (số ad đang chạy từng nước) =====
 const MK_C = [['US', 'Mỹ'], ['GB', 'Anh'], ['CA', 'Canada'], ['AU', 'Úc'], ['DE', 'Đức'], ['FR', 'Pháp'], ['NL', 'Hà Lan'], ['IT', 'Ý'], ['ES', 'TBN'], ['SE', 'Thụy Điển'], ['DK', 'Đan Mạch'], ['PL', 'Ba Lan']];
 const MK_G = {MULTI: 'Đa thị trường', US: 'Mỹ', GB: 'Anh', CA: 'Canada', AU: 'Úc', DE: 'Đức', FR: 'Pháp', NL: 'Hà Lan', IT: 'Ý', ES: 'Tây Ban Nha', SE: 'Thụy Điển', DK: 'Đan Mạch', PL: 'Ba Lan'};
@@ -1300,6 +1302,9 @@ $('hk').addEventListener('click', async e => {
   if (del && confirm('Xóa lượt quét này?')) { await hkApi('del', {id: del.dataset.hkdel}); HK.cur = null; $('hkres').innerHTML = '<div class="card"><p class="muted">Đã xóa.</p></div>'; hkList(); return; }
   if (e.target.id === 'hkcopy' && HK.data) { try { await navigator.clipboard.writeText(hkMarkdown(HK.data)); e.target.textContent = 'Đã copy ✓'; } catch (_) { e.target.textContent = 'Không copy được'; } }
 });
+// link tới từng tab: #tab=scan|mkt|kalo|hk (không dùng #scan trần vì trùng id của section, trang sẽ tự cuộn)
+function openHashTab(){ const m = /^#tab=(scan|mkt|kalo|hk)$/.exec(location.hash); const t = m && document.querySelector('.tab[data-t="' + m[1] + '"]'); if (t && !t.classList.contains('on')) t.click(); }
+window.addEventListener('hashchange', openHashTab); setTimeout(openHashTab, 0);
 if (/#hk=/.test(location.hash)) setTimeout(() => { const t = document.querySelector('.tab[data-t="hk"]'); if (t) t.click(); }, 0);
 </script>
 </body>

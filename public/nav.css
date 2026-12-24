@@ -1,0 +1,17 @@
+/* Thanh điều hướng chung của index, quet và playbook: hàng 1 = các phần, hàng 2 (.gsub) = các mục chỉ dùng cho Meta Ads */
+.gnav,.gsub{display:flex!important;flex-wrap:nowrap!important;gap:4px!important;overflow-x:auto;scrollbar-width:none;position:static!important;background:#0E0E0E!important;border-bottom:1px solid #222!important;box-shadow:none!important;padding:8px 32px 0!important}
+.gnav::-webkit-scrollbar,.gsub::-webkit-scrollbar{display:none}
+.gnav{align-items:stretch}
+.gnav>*,.gsub>*{flex:0 0 auto;white-space:nowrap}
+.gnav .tab:not(.gemB),.gnav .gt{display:flex;align-items:center;gap:0;padding:11px 18px!important;border:0;border-bottom:3px solid transparent!important;border-radius:0!important;background:none!important;color:#9A9A9A;font-family:inherit;font-size:15.5px!important;font-weight:600;line-height:1.6;letter-spacing:-.01em;text-decoration:none;cursor:pointer}
+.gnav .tab:hover,.gnav .gt:hover{color:#F2F2F2}
+.gnav .tab.on:not(.gemB),.gnav .gt.on{color:#C6F432!important;border-bottom-color:#C6F432!important}
+.gnav .gmeta{margin-left:14px;position:relative}
+.gnav .gmeta::before{content:"";position:absolute;left:-9px;top:14px;bottom:14px;width:1px;background:#333}
+.gsub{gap:8px!important;align-items:center;padding:10px 32px!important;background:#141414!important}
+.gsub.hidden{display:none!important}
+.gsub .tab,.gsub .gt{padding:5px 14px!important;border:1px solid #333!important;border-radius:999px!important;background:transparent!important;color:#CFCFCF;font-family:inherit;font-size:14px!important;font-weight:600;line-height:1.6;text-decoration:none;cursor:pointer}
+.gsub .tab:hover,.gsub .gt:hover{border-color:#C6F432!important;color:#C6F432}
+.gsub .tab.on,.gsub .gt.on{background:#C6F432!important;border-color:#C6F432!important;color:#0E0E0E!important}
+/* điện thoại: xuống dòng để luôn thấy đủ các phần, không phải vuốt ngang mới thấy Meta Ads */
+@media(max-width:760px){.gnav,.gsub{flex-wrap:wrap!important;padding-left:14px!important;padding-right:14px!important}.gnav{gap:0 2px!important;padding-top:4px!important}.gnav .tab:not(.gemB),.gnav .gt{padding:6px 9px!important;font-size:14.5px!important}.gnav .gmeta{margin-left:0}.gnav .gmeta::before{display:none}.gsub{gap:6px!important}}
