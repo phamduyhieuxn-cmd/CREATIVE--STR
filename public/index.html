@@ -386,7 +386,8 @@ td,th,table{font-size:15px!important}
   <p>Thư viện chung của đội: tải video ad hay, Gemini xem và nghe video, phân tích visual breakdown, script 9 beat, gắn thẻ và gợi ý biến thể. Mọi người cùng xem và cùng thêm.</p>
 </header>
 <div id="login" style="position:fixed;inset:0;background:#F6F5FB;z-index:50;align-items:center;justify-content:center">
-  <div class="card" style="width:340px;margin:0">
+  <div class="card hidden" id="ldbox" role="status" style="width:340px;margin:0;text-align:center"></div>
+  <div class="card" id="lform" style="width:340px;margin:0">
     <h2>Đăng nhập thư viện của đội</h2>
     <label>Tên của bạn</label><input type="text" id="lname" placeholder="Ví dụ: Hiếu">
     <label>Mật khẩu của đội</label><input type="password" id="lpass">
@@ -2699,12 +2700,18 @@ function openHashAd(){
   if (isOwn(x) && typeof WKL !== 'undefined') WKL.tab = 'own'; const tb = document.querySelector('.tab[data-t="lib"]'); if (tb) tb.click();
   setTimeout(() => showDetail(id), 50);
 }
+// đang tải: thay ô đăng nhập bằng chữ "Đang tải"; lỗi mạng hoặc máy chủ: báo lỗi kèm nút Thử lại (không bắt đăng nhập lại)
+function bootBox(html){ $('ldbox').innerHTML = html; $('ldbox').classList.toggle('hidden', !html); $('lform').classList.toggle('hidden', !!html); }
 async function boot(msg){
+  bootBox('<b>Đang tải kho...</b><div class="muted" style="margin-top:6px">Kho nhiều ad nên có thể mất 10 đến 20 giây.</div>');
+  $('login').classList.remove('hidden');
   try{
     const j = await api('init'); lib = takeBB(j); SRV.key = j.key; SRV.model = j.model; SRV.fallback = j.fallback;
     updCounts(); $('gmodel_show').textContent = SRV.model;
     $('login').classList.add('hidden'); renderLib(); openHashTab(); setTimeout(autoSync, 1500); setTimeout(openHashAd, 400);
   }catch(e){
+    if (!e.auth){ bootBox('<div class="err">Không tải được kho: ' + esc(e.message || e) + '</div><button class="pri" id="ldre" style="margin-top:12px">Thử lại</button>'); $('ldre').onclick = () => boot(); return; }
+    bootBox('');
     $('login').classList.remove('hidden');
     $('lmsg').innerHTML = (msg || e.auth || PASS) ? '<div class="err">' + esc(e.message || e) + '</div>' : '';
   }

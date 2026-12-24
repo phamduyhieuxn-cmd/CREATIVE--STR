@@ -1197,7 +1197,8 @@ function hashGo(){
 window.addEventListener('hashchange', () => { if (HASHDONE) hashGo(); });
 let HASHDONE = false;
 async function load(){
-  try{ D = await api('playbook_list'); render(); if (!HASHDONE){ HASHDONE = true; hashGo(); } }catch(e){ $('view').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+  if (!HASHDONE) $('view').innerHTML = '<div class="card" role="status"><b>Đang tải Playbook...</b></div>';
+  try{ D = await api('playbook_list'); render(); if (!HASHDONE){ HASHDONE = true; hashGo(); } }catch(e){ $('view').innerHTML = '<div class="err">Không tải được Playbook: ' + esc(e.message) + '</div><button class="pri" id="ldre" style="margin-top:12px">Thử lại</button>'; $('ldre').onclick = () => load(); }
 }
 if (!PASS){ $('nologin').classList.remove('hidden'); $('app').classList.add('hidden'); } else load();
 </script>

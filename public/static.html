@@ -396,6 +396,7 @@ details.fjob>summary:hover b{color:#C6F432}
   <a href="index.html" style="padding:9px 16px;font-size:14px;color:#C6F432;font-weight:700;text-decoration:none">Kho ad ↗</a>
 </div>
 <main>
+<div id="ldmsg" role="status"></div>
 <section id="s_find"><div class="sw"><button id="sw_auto" class="on">Quét tự động từ Meta Ads Library</button><button id="sw_up">Tự tải ảnh lên</button></div><div id="f_auto"></div><div id="s_new" class="hidden"></div></section>
 <section id="s_scout" class="hidden"></section>
 <section id="s_lib" class="hidden"></section>
@@ -1892,18 +1893,26 @@ $('lgo').onclick = async () => {
   PASS = $('lpass').value; NAME = $('lname').value.trim();
   if (!NAME){ $('lmsg').innerHTML = '<div class="err">Nhập tên của bạn.</div>'; return; }
   try{ localStorage.setItem('ls_team_pass', PASS); localStorage.setItem('ls_team_name', NAME); }catch(e){}
-  try{ await refresh(); $('login').style.display = 'none'; }catch(e){ showLogin(e.auth ? 'Sai mật khẩu.' : (e.message || String(e))); }
+  $('login').style.display = 'none'; start('Sai mật khẩu.');
 };
 $('sw_auto').onclick = () => swFind('auto'); $('sw_up').onclick = () => swFind('up');
-(async () => {
-  renderNew();
-  if (!PASS){ showLogin(''); return; }
-  try{ await refresh(); }catch(e){ if (e.auth) showLogin('Sai mật khẩu hoặc phiên hết hạn.'); else $('n_msg').innerHTML = '<div class="err">' + E(e.message || e) + '</div>'; return; }
+// tải kho: báo "Đang tải" và lỗi ở đầu trang để tab nào cũng thấy
+async function start(badPass){
+  $('ldmsg').innerHTML = '<div class="card"><b>Đang tải kho ảnh...</b> <span class="muted">Kho nhiều ad nên có thể mất 10 đến 20 giây.</span></div>';
+  try{ await refresh(); }catch(e){
+    if (e.auth){ $('ldmsg').innerHTML = ''; showLogin(badPass || 'Sai mật khẩu hoặc phiên hết hạn.'); return; }
+    $('ldmsg').innerHTML = '<div class="card"><div class="err">Không tải được kho: ' + E(e.message || e) + '</div><button class="pri" id="ldre" style="margin-top:12px">Thử lại</button></div>';
+    $('ldre').onclick = () => start(); return;
+  }
+  $('ldmsg').innerHTML = '';
   // link "Copy link" (static.html#ad=<id>): mở tab Kho và thẻ xem nhanh của ad đó
-  renderFind();
+  const cur = document.querySelector('.tab.on').dataset.t;
+  if (cur === 'find') renderFind(); else go(cur); // đã chuyển tab trong lúc tải thì vẽ lại tab đó
   const hm = /#ad=([\w-]+)/.exec(location.hash);
   if (hm && lib.find(i => i.id === hm[1])){ go('lib'); sQuick(hm[1]); }
-})();
+}
+renderNew();
+if (PASS) start(); else showLogin('');
 </script>
 </body>
 </html>
