@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thư viện ad hay - LIGHTSOUL</title>
+<title>Kho creative - LIGHTSOUL</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--acc:#4B3F8F;--acc2:#6C5CC4;--bg:#F6F5FB;--card:#fff;--line:#E4E0F2;--tx:#25223A;--mut:#6B6784;--ok:#1E8E5A;--warn:#C2410C}
@@ -381,7 +381,7 @@ td,th,table{font-size:15px!important}
 </head>
 <body>
 <header>
-  <h1>Thư viện ad hay (Swipe file) - LIGHTSOUL</h1>
+  <h1>Kho creative - LIGHTSOUL</h1>
   <p>Thư viện chung của đội: tải video ad hay, Gemini xem và nghe video, phân tích visual breakdown, script 9 beat, gắn thẻ và gợi ý biến thể. Mọi người cùng xem và cùng thêm.</p>
 </header>
 <div id="login" style="position:fixed;inset:0;background:#F6F5FB;z-index:50;align-items:center;justify-content:center">
@@ -2640,8 +2640,8 @@ $('pub').onclick = () => {
   const data = refs.map(x => Object.assign({}, x, {notes: ''}));
   const css = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n') + '\na.item{display:block;text-decoration:none;color:inherit}a.sec{display:inline-block;text-decoration:none}main{padding-top:20px}';
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  const html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thư viện ad hay - LIGHTSOUL</title><style>' + css + '</style></head><body>' +
-    '<header><h1>Thư viện ad hay - LIGHTSOUL</h1><p>Phân tích visual breakdown, script 9 beat, tag và ý tưởng biến thể. Cập nhật ' + new Date().toISOString().slice(0, 10) + '</p></header><main>' +
+  const html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kho creative - LIGHTSOUL</title><style>' + css + '</style></head><body>' +
+    '<header><h1>Kho creative - LIGHTSOUL</h1><p>Phân tích visual breakdown, script 9 beat, tag và ý tưởng biến thể. Cập nhật ' + new Date().toISOString().slice(0, 10) + '</p></header><main>' +
     '<div id="list"><div class="bar"><input type="text" id="q" placeholder="Tìm theo tên, nội dung..."><select id="fAw"></select><select id="fFo"></select></div><div class="grid" id="grid"></div></div><div id="detail" class="hidden"></div></main>' +
     '<script>' + [keyBox, emoChart, beatMeter].map(f => f.toString()).join('\n') + '\n(' + viewerMain.toString() + ')(' + json + ')<\/script></body></html>';
   download('Thu-vien-ad-LIGHTSOUL.html', html, 'text/html');
